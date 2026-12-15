@@ -287,7 +287,11 @@ A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice wi
 
 ![The Android payment sheet](.github/assets/android-sheet.png)
 
-Preview, Android 7.0 and newer. Read [sdk/android](sdk/android/README.md) to add it to your app.
+```kotlin
+implementation("co.nativia:passerelle-android:0.2.0")
+```
+
+Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.
 
 ## Repository layout
 
@@ -322,7 +326,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Docker image on GitHub Container Registry and npm release workflow
 - [x] First release on npm (`@nativia/passerelle`)
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)
-- [ ] Android SDK on Maven Central
+- [x] Android SDK on Maven Central (`co.nativia:passerelle-android`)
 - [ ] Flutter SDK, then iOS and React Native
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
@@ -335,7 +339,25 @@ Passerelle handles payment flows. Please report vulnerabilities privately, as de
 
 ## Contributing
 
-Contributions of every size are welcome: a connector for your country, a fix, a translation, a test. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the issues labeled `good first issue`.
+Contributions of every size are welcome: a connector for your country, a fix, a translation, a test. No operator account is needed: the simulator covers every flow. Issues and pull requests in French are welcome too.
+
+**Start here.** Each of these issues is small, explains where to look and says when it is done:
+
+| Issue | What you will touch |
+| --- | --- |
+| [#12 Phone prefixes for Senegal](https://github.com/nativia-co/passerelle/issues/12) | One table in the core, with a source |
+| [#15 Swahili text for the payment sheet](https://github.com/nativia-co/passerelle/issues/15) | Customer copy, web and Android |
+| [#16 `passerelle scenarios --json`](https://github.com/nativia-co/passerelle/issues/16) | The command line tool |
+| [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
+| [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
+| [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
+| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5), [#6](https://github.com/nativia-co/passerelle/issues/6) Test a connector against a real sandbox | Nothing but your sandbox account and a report |
+
+Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.
+
+### Contributors
+
+Thank you to everyone who has tested, reviewed or written code for Passerelle, including [@daniel-oyoo](https://github.com/daniel-oyoo) (M-Pesa sandbox tests) and [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack) (Côte d'Ivoire prefixes). The full list is on the [contributors page](https://github.com/nativia-co/passerelle/graphs/contributors). Sandbox reports count as contributions: we add your name here.
 
 ## License
 

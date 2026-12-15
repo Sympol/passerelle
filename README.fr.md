@@ -156,7 +156,11 @@ Un SDK Kotlin avec une feuille de paiement Jetpack Compose prête à l'emploi : 
 
 ![La feuille de paiement Android](.github/assets/android-sheet.png)
 
-Aperçu, Android 7.0 et plus. Mode d'emploi dans [sdk/android](sdk/android/README.md).
+```kotlin
+implementation("co.nativia:passerelle-android:0.2.0")
+```
+
+Aperçu, Android 7.0 et plus, sur Maven Central. Mode d'emploi dans [sdk/android](sdk/android/README.md).
 
 ## API, webhooks et mise en production
 
@@ -182,14 +186,32 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
 - [x] SDK Android (Kotlin) avec feuille de paiement prête à l'emploi (aperçu)
-- [ ] SDK Android sur Maven Central
+- [x] SDK Android sur Maven Central (`co.nativia:passerelle-android`)
 - [ ] SDK Flutter, puis iOS et React Native
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
 
 ## Contribuer
 
-Toutes les contributions comptent : un connecteur pour votre pays, un correctif, une traduction, un test. Commencez par [CONTRIBUTING.md](CONTRIBUTING.md). Les issues et les pull requests en français sont les bienvenues.
+Toutes les contributions comptent : un connecteur pour votre pays, un correctif, une traduction, un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
+
+**Par où commencer.** Chacune de ces issues est courte, dit où regarder et quand c'est terminé :
+
+| Issue | Ce que vous toucherez |
+| --- | --- |
+| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du cœur, avec une source |
+| [#15 Textes en swahili pour la feuille de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes client, web et Android |
+| [#16 `passerelle scenarios --json`](https://github.com/nativia-co/passerelle/issues/16) | L'outil en ligne de commande |
+| [#17 Partager une requête du bac à sable par un lien](https://github.com/nativia-co/passerelle/issues/17) | Le bac à sable du site |
+| [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
+| [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
+| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5), [#6](https://github.com/nativia-co/passerelle/issues/6) Tester un connecteur sur un vrai bac à sable | Votre compte sandbox et un compte rendu, rien de plus |
+
+Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le même travail. Lisez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation tient en un `npm install`.
+
+### Contributeurs
+
+Merci à toutes les personnes qui ont testé, relu ou écrit du code pour Passerelle, dont [@daniel-oyoo](https://github.com/daniel-oyoo) (tests M-Pesa sur la sandbox) et [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack) (préfixes de Côte d'Ivoire). La liste complète est sur la [page des contributeurs](https://github.com/nativia-co/passerelle/graphs/contributors). Un compte rendu de sandbox compte comme une contribution : nous ajoutons votre nom ici.
 
 ## Licence
 

@@ -4,7 +4,17 @@ A Kotlin SDK and a ready made Jetpack Compose payment sheet for mobile money: op
 
 ![The payment sheet: operator choice, waiting, paid, dark theme](../../.github/assets/android-sheet.png)
 
-> **Status: preview.** The API can still change and the library is not on Maven Central yet. For now, add it to your project as a module (see below). Feedback is welcome on [issue #10](https://github.com/nativia-co/passerelle/issues/10).
+> **Status: preview.** The API can still change before 1.0. Feedback is welcome on [issue #10](https://github.com/nativia-co/passerelle/issues/10).
+
+## Install
+
+The library is on [Maven Central](https://central.sonatype.com/artifact/co.nativia/passerelle-android):
+
+```kotlin
+dependencies {
+    implementation("co.nativia:passerelle-android:0.2.0")
+}
+```
 
 ## Requirements
 

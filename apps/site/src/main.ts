@@ -74,6 +74,37 @@ for (const photo of document.querySelectorAll<HTMLElement>('[data-photo]')) {
   paint();
 }
 
+// The gallery checkout is the real component too. The buttons beside it play the customer's
+// phone, because on mobile money the confirmation always happens on the phone, never on the page.
+for (const checkout of document.querySelectorAll<PasCheckout>('pas-checkout[data-demo]')) {
+  if (checkout.closest('[data-zz]')) continue;
+  const fresh = (): CheckoutTransaction => ({
+    id: 'pay_demo',
+    operator: checkout.dataset.operator ?? 'mtn_momo',
+    amount: Number(checkout.dataset.amount ?? 15000),
+    currency: checkout.dataset.currency ?? 'XAF',
+    phone: checkout.dataset.phone ?? '+237670000000',
+    reference: checkout.dataset.reference ?? 'CMD-1042',
+    status: 'pending',
+    expires_at: new Date(Date.now() + 4 * 60_000).toISOString(),
+  });
+  checkout.transaction = fresh();
+  const controls = checkout.parentElement?.querySelector<HTMLElement>('[data-demo-controls]');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  for (const b of controls?.querySelectorAll<HTMLElement>('[data-outcome]') ?? []) {
+    b.addEventListener('click', () => {
+      if (!controls || checkout.transaction?.status !== 'pending') return;
+      checkout.transaction = { ...checkout.transaction, status: b.dataset.outcome as CheckoutTransaction['status'] };
+      controls.toggleAttribute('data-settled', true);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        checkout.transaction = fresh();
+        controls.toggleAttribute('data-settled', false);
+      }, 4200);
+    });
+  }
+}
+
 // The path: a line that zigzags down through the four places a payment goes, drawn up to
 // where the reader is. It follows the scroll and never holds it. The checkout is the real
 // component; on mobile money the customer confirms on the phone, so the phone's buttons work

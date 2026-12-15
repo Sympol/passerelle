@@ -124,11 +124,11 @@
 
       <section class="specimen" aria-labelledby="c-crossing">
         <div class="col"><pas-text id="c-crossing" variant="title" as="h2">The two banks</pas-text><pas-text variant="body" tone="muted" as="p">The symbol, on a golden rectangle: two quarter discs of radius 1/φ and 1/φ² that touch at one point, the moment of the payment. As a status, the merchant's bank breathes while the customer decides; paid turns both green as it rises into place, the one 890ms motion of the system; failed parts them in red; expired fades them.</pas-text></div>
-        <div class="row">
-          <div style="width:89px"><pas-crossing state="pending"></pas-crossing></div>
-          <div style="width:89px"><pas-crossing state="succeeded"></pas-crossing></div>
-          <div style="width:89px"><pas-crossing state="failed"></pas-crossing></div>
-          <div style="width:89px"><pas-crossing state="expired"></pas-crossing></div>
+        <div class="states">
+          <figure><pas-crossing state="pending"></pas-crossing><figcaption>pending</figcaption></figure>
+          <figure><pas-crossing state="succeeded"></pas-crossing><figcaption>succeeded</figcaption></figure>
+          <figure><pas-crossing state="failed"></pas-crossing><figcaption>failed</figcaption></figure>
+          <figure><pas-crossing state="expired"></pas-crossing><figcaption>expired</figcaption></figure>
         </div>
       </section>
 

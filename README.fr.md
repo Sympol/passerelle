@@ -222,6 +222,8 @@ Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le mê
 
 Merci à toutes les personnes qui testent, relisent ou écrivent du code pour Passerelle. La liste complète est sur la [page des contributeurs](https://github.com/nativia-co/passerelle/graphs/contributors). Dès que votre contribution est fusionnée, nous ajoutons votre nom ici. Un compte rendu de sandbox repris dans la documentation compte aussi.
 
+- [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack) : préfixes téléphoniques de la Côte d'Ivoire ([#14](https://github.com/nativia-co/passerelle/pull/14))
+
 ## Licence
 
 [Apache 2.0](LICENSE), sauf les logos des opérateurs dans `sdk/android/passerelle/src/brand`, qui sont des marques de leurs propriétaires ([avis](sdk/android/passerelle/brand/NOTICE.md)). Construit au Cameroun par [Nativia](https://nativia.co) et ses contributeurs.

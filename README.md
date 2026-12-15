@@ -369,6 +369,8 @@ Comment on the issue to take it, so two people do not work on the same thing. Th
 
 Thank you to everyone who tests, reviews or writes code for Passerelle. The full list is on the [contributors page](https://github.com/nativia-co/passerelle/graphs/contributors). Once your contribution is merged, we add your name here. A sandbox report that ends up in the docs counts too.
 
+- [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack): Côte d'Ivoire phone prefixes ([#14](https://github.com/nativia-co/passerelle/pull/14))
+
 ## License
 
 [Apache 2.0](LICENSE), except the operator logos shipped with the SDKs and the web components, which are trademarks of their owners ([Android](sdk/android/passerelle/brand/NOTICE.md), [Flutter](sdk/flutter/brand/NOTICE.md), [iOS](sdk/ios/brand/NOTICE.md), [web](packages/ui/brand/NOTICE.md)). Built in Cameroon by [Nativia](https://nativia.co) and contributors.

@@ -149,7 +149,9 @@ for (const zz of document.querySelectorAll<HTMLElement>('[data-zz]')) {
     const mobile = matchMedia('(max-width: 987px)').matches;
     // On a phone the line runs down one edge per step, alternating, and loops across the gap
     // between two steps, like the zigzag on a wide screen.
-    const edge = (i: number) => (i % 2 === 0 ? 8 : box.width - 8);
+    // It sits on the page margin, in line with the logo.
+    const gutter = Number.parseFloat(getComputedStyle(wrap).paddingLeft);
+    const edge = (i: number) => (i % 2 === 0 ? gutter : box.width - gutter);
     pts = steps.map((li, i) => {
       const r = li.querySelector('.vis')?.getBoundingClientRect() ?? li.getBoundingClientRect();
       return [mobile ? edge(i) : r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];

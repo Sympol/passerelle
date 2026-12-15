@@ -1,0 +1,164 @@
+/**
+ * The API playground: the real engine, simulator and HTTP API handler of Passerelle, bundled
+ * for the browser. Requests never leave the page; webhooks are shown instead of being sent.
+ */
+import { Engine, OPERATORS, type PasserelleEvent, type Transaction } from '@nativia/passerelle-core';
+import { handleApiRequest } from '@nativia/passerelle-server/api';
+import { SCENARIOS, ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
+
+const API_KEY = 'sk_test_playground';
+
+const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+const root = $('[data-playground]');
+if (root) start();
+
+function start() {
+  const events = $<HTMLOListElement>('[data-events]');
+  const network = new SimulatedNetwork({ confirmDelayMs: 3_000, slowDelayMs: 20_000, timeoutMs: 15_000, statusOutageMs: 8_000 });
+  const engine = new Engine({
+    connectors: network.connectors(OPERATORS),
+    publishers: [new ScenarioWebhookPublisher({ publish: (e) => showEvent(e) }, 300, 15_000)],
+    pollIntervalMs: 1_000,
+    maxPollIntervalMs: 3_000,
+    expireAfterMs: 5 * 60_000,
+  });
+  const api = { engine, apiKey: API_KEY, routes: simulatorRoutes({ network, engine }) };
+
+  const method = $<HTMLSelectElement>('[data-method]');
+  const path = $<HTMLInputElement>('[data-path]');
+  const key = $<HTMLInputElement>('[data-key]');
+  const body = $<HTMLTextAreaElement>('[data-body]');
+  const bodyWrap = $('[data-body-wrap]');
+  const res = $('[data-response]');
+  const code = $('[data-code]');
+  const took = $('[data-took]');
+  const live = $('[data-live]');
+  let scenario = '0000';
+  let last: Transaction | null = null;
+
+  // Scenario chips: the last four digits of the customer's number.
+  const chips = $('[data-scenarios]');
+  for (const s of SCENARIOS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.suffix = s.suffix;
+    b.title = s.description;
+    b.innerHTML = `<code>${s.suffix}</code><span>${s.name.replace(/_/g, ' ')}</span>`;
+    b.addEventListener('click', () => {
+      scenario = s.suffix;
+      preset('create');
+    });
+    chips.append(b);
+  }
+
+  const PRESETS: Record<string, () => { m: 'GET' | 'POST'; p: string; b?: object; key?: boolean }> = {
+    create: () => ({
+      m: 'POST',
+      p: '/v1/payments',
+      b: { amount: 15000, currency: 'XAF', phone: `+237670${scenario.padStart(6, '0')}`, reference: 'order-1042', description: 'Boutique Akwa' },
+      key: true,
+    }),
+    get: () => ({ m: 'GET', p: `/v1/payments/${last?.id ?? 'pay_…'}` }),
+    refresh: () => ({ m: 'POST', p: `/v1/payments/${last?.id ?? 'pay_…'}/refresh` }),
+    refund: () => ({ m: 'POST', p: `/v1/payments/${last?.id ?? 'pay_…'}/refunds`, b: { amount: 5000, reason: 'Article returned' }, key: true }),
+    checkout: () => ({ m: 'GET', p: `/v1/checkout/${last?.id ?? 'pay_…'}` }),
+    list: () => ({ m: 'GET', p: '/v1/payments?limit=5' }),
+    operators: () => ({ m: 'GET', p: '/v1/operators' }),
+  };
+
+  function preset(name: string) {
+    const r = PRESETS[name]!();
+    method.value = r.m;
+    path.value = r.p;
+    body.value = r.b ? JSON.stringify(r.b, null, 2) : '';
+    key.value = r.key ? `key-${Math.random().toString(36).slice(2, 10)}` : '';
+    for (const b of root.querySelectorAll<HTMLElement>('[data-preset]')) b.setAttribute('aria-pressed', String(b.dataset.preset === name));
+    for (const b of chips.querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(name === 'create' && b.dataset.suffix === scenario));
+    const s = SCENARIOS.find((x) => x.suffix === scenario)!;
+    $('[data-scenario-note]').textContent = `${s.suffix}: ${s.description}.`;
+    sync();
+  }
+
+  function sync() {
+    bodyWrap.hidden = method.value !== 'POST';
+    body.rows = Math.max(3, body.value.split('\n').length);
+  }
+
+  for (const b of root.querySelectorAll<HTMLElement>('[data-preset]')) b.addEventListener('click', () => preset(b.dataset.preset!));
+  method.addEventListener('change', sync);
+  body.addEventListener('input', sync);
+
+  async function send() {
+    const t0 = performance.now();
+    const r = await handleApiRequest(api, {
+      method: method.value,
+      url: path.value.trim(),
+      headers: { authorization: `Bearer ${API_KEY}`, ...(key.value.trim() ? { 'idempotency-key': key.value.trim() } : {}) },
+      body: method.value === 'POST' ? body.value : undefined,
+    });
+    took.textContent = `${Math.max(1, Math.round(performance.now() - t0))} ms`;
+    code.textContent = `${r.status} ${REASONS[r.status] ?? ''}${r.headers['idempotent-replayed'] ? ' · replayed' : ''}`.trim();
+    code.dataset.tone = r.status < 300 ? 'ok' : r.status < 500 ? 'warn' : 'ko';
+    res.innerHTML = highlight(JSON.stringify(r.body, null, 2));
+    const tx = r.body as Transaction;
+    if (r.status < 300 && tx && typeof tx === 'object' && 'object' in tx && tx.object === 'payment') follow(tx);
+  }
+
+  $('[data-send]').addEventListener('click', () => void send());
+  $('[data-curl]').addEventListener('click', async () => {
+    const lines = [`curl -X ${method.value} http://localhost:8787${path.value.trim()}`, `  -H "Authorization: Bearer sk_test_passerelle"`];
+    if (key.value.trim()) lines.push(`  -H "Idempotency-Key: ${key.value.trim()}"`);
+    if (method.value === 'POST' && body.value.trim()) lines.push(`  -d '${JSON.stringify(JSON.parse(body.value))}'`);
+    await navigator.clipboard?.writeText(lines.join(' \\\n'));
+    const b = $('[data-curl]');
+    b.setAttribute('label', 'Copied');
+    b.textContent = 'Copied';
+    setTimeout(() => {
+      b.textContent = 'Copy as curl';
+    }, 1_600);
+  });
+  root.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send();
+  });
+
+  // The payment being followed: its status changes live, as the engine polls the simulator.
+  function follow(tx: Transaction) {
+    last = tx;
+    live.hidden = false;
+    draw(tx);
+  }
+  function draw(tx: Transaction) {
+    $('[data-live-id]').textContent = tx.id;
+    $('[data-live-status]').setAttribute('status', tx.status);
+    $('[data-live-crossing]').setAttribute('state', tx.status);
+    $('[data-live-detail]').textContent = tx.failure_code ?? (tx.operator_reference ? `operator reference ${tx.operator_reference}` : 'operator reference unknown yet');
+  }
+  engine.onEvent((e) => {
+    if (e.data.id === last?.id) draw(e.data);
+  });
+  // A lost answer (scenario 0010) is recovered without any event: keep the card in step.
+  setInterval(async () => {
+    if (last?.status !== 'pending') return;
+    const now = await engine.get(last.id);
+    last = now;
+    draw(now);
+  }, 1_000);
+
+  function showEvent(e: PasserelleEvent) {
+    events.querySelector('[data-empty]')?.remove();
+    const li = document.createElement('li');
+    const when = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    li.innerHTML = `<details><summary><time>${when}</time><b data-tone="${e.data.status}">${e.type}</b><code>${e.id}</code></summary><pre class="code">${highlight(JSON.stringify(e, null, 2))}</pre></details>`;
+    events.prepend(li);
+  }
+
+  preset('create');
+}
+
+const REASONS: Record<number, string> = { 200: 'OK', 201: 'Created', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 409: 'Conflict', 502: 'Bad Gateway' };
+
+/** Escapes, then colours keys and strings the way the site's code blocks do. */
+function highlight(json: string): string {
+  const esc = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/("(?:\\.|[^"\\])*")(\s*:)?/g, (_m, str: string, colon?: string) => (colon ? `<span class="k">${str}</span>${colon}` : `<span class="s">${str}</span>`));
+}

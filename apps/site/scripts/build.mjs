@@ -10,7 +10,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
 
 await build({
-  entryPoints: { site: join(root, 'src/main.ts'), 'site-styles': join(root, 'src/styles.css') },
+  entryPoints: { site: join(root, 'src/main.ts'), playground: join(root, 'src/playground/playground.ts'), 'site-styles': join(root, 'src/styles.css') },
   outdir: join(out, 'assets'),
   bundle: true,
   minify: true,
@@ -18,6 +18,8 @@ await build({
   target: 'es2022',
   loader: { '.woff2': 'file', '.woff': 'empty' },
   assetNames: '[name]-[hash]',
+  // The playground runs the real engine in the browser: node:crypto gets a small shim.
+  alias: { 'node:crypto': join(root, 'src/playground/node-crypto.ts') },
   logLevel: 'warning',
 });
 renameSync(join(out, 'assets/site-styles.css'), join(out, 'assets/site.css'));

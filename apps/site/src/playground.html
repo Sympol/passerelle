@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Passerelle · Playground</title>
+    <meta name="description" content="Try the Passerelle mobile money API in your browser: the real engine and simulator, nothing to install." />
+    <link rel="icon" href="logo.svg" />
+    <script>
+      (() => { const t = localStorage.getItem('pas-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; })();
+    </script>
+    <link rel="stylesheet" href="assets/site.css" />
+    <script type="module" src="assets/site.js"></script>
+    <script type="module" src="assets/playground.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="wrap">
+        <a href="./" aria-label="Passerelle home"><pas-logo></pas-logo></a>
+        <nav aria-label="Main">
+          <a href="./">Product</a>
+          <a href="components.html">Design system</a>
+          <a class="keep" href="https://github.com/nativia-co/passerelle">GitHub</a>
+        </nav>
+        <pas-button variant="ghost" size="sm" label="Switch theme" data-toggle-theme><pas-icon name="moon"></pas-icon></pas-button>
+      </div>
+    </header>
+
+    <main class="wrap pg" data-playground>
+      <div class="split">
+        <pas-text variant="display-m" as="h1">Playground</pas-text>
+        <pas-text variant="lead" as="p" tone="muted">The real Passerelle engine, simulator and API, running in this page. Pick how the customer behaves, send the request, and watch the payment move. Nothing is installed and nothing leaves your browser.</pas-text>
+      </div>
+
+      <div class="pg-grid">
+        <section class="pg-col" aria-labelledby="pg-req">
+          <pas-text id="pg-req" variant="title" as="h2">Request</pas-text>
+
+          <div class="pg-presets" role="group" aria-label="Endpoints">
+            <button type="button" data-preset="create">Create a payment</button>
+            <button type="button" data-preset="get">Get it</button>
+            <button type="button" data-preset="refresh">Refresh</button>
+            <button type="button" data-preset="checkout">Customer view</button>
+            <button type="button" data-preset="refund">Refund</button>
+            <button type="button" data-preset="list">List</button>
+            <button type="button" data-preset="operators">Operators</button>
+          </div>
+
+          <div class="pg-block">
+            <pas-text variant="caption" tone="muted" as="h3">The customer's number ends with</pas-text>
+            <div class="pg-scenarios" role="group" aria-label="Scenarios" data-scenarios></div>
+            <pas-text variant="caption" tone="muted" as="p" data-scenario-note></pas-text>
+          </div>
+
+          <div class="pg-editor">
+            <div class="pg-line">
+              <label class="sr" for="pg-method">Method</label>
+              <select id="pg-method" data-method><option>GET</option><option>POST</option></select>
+              <label class="sr" for="pg-path">Path</label>
+              <input id="pg-path" data-path spellcheck="false" autocomplete="off" />
+            </div>
+            <div class="pg-headers">
+              <span><i>Authorization:</i> Bearer sk_test_playground</span>
+              <label><i>Idempotency-Key:</i> <input data-key spellcheck="false" autocomplete="off" placeholder="none" /></label>
+            </div>
+            <div data-body-wrap>
+              <label class="sr" for="pg-body">JSON body</label>
+              <textarea id="pg-body" data-body spellcheck="false"></textarea>
+            </div>
+          </div>
+
+          <div class="pg-actions">
+            <pas-button data-send>Send request</pas-button>
+            <pas-button variant="secondary" data-curl>Copy as curl</pas-button>
+            <pas-text variant="caption" tone="muted" as="span">or Ctrl + Enter</pas-text>
+          </div>
+        </section>
+
+        <section class="pg-col" aria-labelledby="pg-res" aria-live="polite">
+          <div class="pg-head">
+            <pas-text id="pg-res" variant="title" as="h2">Response</pas-text>
+            <span class="pg-code" data-code>Waiting</span>
+            <span class="pg-took" data-took></span>
+          </div>
+          <div class="pg-live" data-live hidden>
+            <pas-crossing data-live-crossing state="pending"></pas-crossing>
+            <div>
+              <code data-live-id></code>
+              <pas-status data-live-status status="pending"></pas-status>
+              <pas-text variant="caption" tone="muted" as="p" data-live-detail></pas-text>
+            </div>
+          </div>
+
+          <pre class="code pg-json" data-response><span class="c">// Send a request to see Passerelle's answer here.</span></pre>
+
+          <pas-text variant="title" as="h2">Webhooks</pas-text>
+          <ol class="pg-events" data-events>
+            <li data-empty><pas-text variant="body" tone="muted" as="p">Each final status is delivered here, signed and retried in real use. Scenario 0005 sends one twice, 0013 sends one late.</pas-text></li>
+          </ol>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>Built in Cameroon by <a href="https://nativia.co">Nativia</a> and contributors.</span>
+        <span>Operator names belong to their owners. Passerelle is not affiliated with them.</span>
+      </div>
+    </footer>
+  </body>
+</html>

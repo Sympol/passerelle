@@ -68,7 +68,7 @@ export class PasSheet extends LitElement {
       @starting-style { :host([side='right']) dialog[open] { transform: translateX(var(--pas-space-8)); } }
       :host([side='bottom']) dialog { inset: auto 0 0 0; width: 100%; max-height: 89vh; border-radius: var(--pas-radius-sheet) var(--pas-radius-sheet) 0 0; transform: translateY(var(--pas-space-8)); }
       @starting-style { :host([side='bottom']) dialog[open] { transform: translateY(var(--pas-space-8)); } }
-      :host([side='center']) dialog { inset: 0; margin: auto; width: min(var(--pas-size-sheet), calc(100vw - 2 * var(--pas-space-5))); height: fit-content; max-height: calc(100vh - 2 * var(--pas-space-5)); border-radius: var(--pas-shape-sheet); transform: scale(0.98); }
+      :host([side='center']) dialog { inset: 0; margin: auto; width: min(var(--pas-size-sheet), calc(100vw - 2 * var(--pas-space-5))); height: fit-content; max-height: calc(100dvh - 2 * var(--pas-space-5)); border-radius: var(--pas-shape-sheet); transform: scale(0.98); }
       @starting-style { :host([side='center']) dialog[open] { transform: scale(0.98); } }
 
       /* After the side rules, and as specific, so the open state wins. */

@@ -6,8 +6,13 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-toggle-theme]')) {
   b.addEventListener('click', () => {
     const root = document.documentElement;
     const dark = (root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-    root.dataset.theme = dark ? 'light' : 'dark';
-    localStorage.setItem('pas-theme', root.dataset.theme);
+    const apply = () => {
+      root.dataset.theme = dark ? 'light' : 'dark';
+    };
+    localStorage.setItem('pas-theme', dark ? 'light' : 'dark');
+    // The page cross-fades where the browser can; elsewhere, or with reduced motion, it just switches.
+    if (motion && document.startViewTransition) document.startViewTransition(apply);
+    else apply();
   });
 }
 
@@ -144,7 +149,9 @@ for (const zz of document.querySelectorAll<HTMLElement>('[data-zz]')) {
     const mobile = matchMedia('(max-width: 987px)').matches;
     // On a phone the line runs down one edge per step, alternating, and loops across the gap
     // between two steps, like the zigzag on a wide screen.
-    const edge = (i: number) => (i % 2 === 0 ? 8 : box.width - 8);
+    // It sits on the page margin, in line with the logo.
+    const gutter = Number.parseFloat(getComputedStyle(wrap).paddingLeft);
+    const edge = (i: number) => (i % 2 === 0 ? gutter : box.width - gutter);
     pts = steps.map((li, i) => {
       const r = li.querySelector('.vis')?.getBoundingClientRect() ?? li.getBoundingClientRect();
       return [mobile ? edge(i) : r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];

@@ -211,7 +211,7 @@ Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le mê
 
 ### Contributeurs
 
-Merci à toutes les personnes qui ont testé, relu ou écrit du code pour Passerelle, dont [@daniel-oyoo](https://github.com/daniel-oyoo) (tests M-Pesa sur la sandbox) et [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack) (préfixes de Côte d'Ivoire). La liste complète est sur la [page des contributeurs](https://github.com/nativia-co/passerelle/graphs/contributors). Un compte rendu de sandbox compte comme une contribution : nous ajoutons votre nom ici.
+Merci à toutes les personnes qui testent, relisent ou écrivent du code pour Passerelle. La liste complète est sur la [page des contributeurs](https://github.com/nativia-co/passerelle/graphs/contributors). Dès que votre contribution est fusionnée, nous ajoutons votre nom ici. Un compte rendu de sandbox repris dans la documentation compte aussi.
 
 ## Licence
 

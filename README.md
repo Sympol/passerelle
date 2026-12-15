@@ -357,7 +357,7 @@ Comment on the issue to take it, so two people do not work on the same thing. Th
 
 ### Contributors
 
-Thank you to everyone who has tested, reviewed or written code for Passerelle, including [@daniel-oyoo](https://github.com/daniel-oyoo) (M-Pesa sandbox tests) and [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack) (Côte d'Ivoire prefixes). The full list is on the [contributors page](https://github.com/nativia-co/passerelle/graphs/contributors). Sandbox reports count as contributions: we add your name here.
+Thank you to everyone who tests, reviews or writes code for Passerelle. The full list is on the [contributors page](https://github.com/nativia-co/passerelle/graphs/contributors). Once your contribution is merged, we add your name here. A sandbox report that ends up in the docs counts too.
 
 ## License
 

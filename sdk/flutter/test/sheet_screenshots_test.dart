@@ -9,10 +9,19 @@ import 'support.dart';
 
 /// Pictures of every step of the sheet, light and dark, French and English, written to
 /// screenshots/. Run: flutter test --update-goldens test/sheet_screenshots_test.dart
-const checkout = Checkout(amount: 15000, currency: 'XAF', merchant: 'Boutique Akwa', reference: 'CMD-1042');
+const checkout = Checkout(
+  amount: 15000,
+  currency: 'XAF',
+  merchant: 'Boutique Akwa',
+  reference: 'CMD-1042',
+);
 
 class _Screen extends StatelessWidget {
-  const _Screen({required this.controller, required this.dark, required this.locale});
+  const _Screen({
+    required this.controller,
+    required this.dark,
+    required this.locale,
+  });
 
   final PaymentSheetController controller;
   final bool dark;
@@ -21,20 +30,26 @@ class _Screen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = dark ? PasserelleColors.dark : PasserelleColors.light;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Localizations(
-        locale: locale,
-        delegates: const [DefaultWidgetsLocalizations.delegate],
-        child: PasserelleTheme(
-          colors: colors,
-          child: ColoredBox(
-            color: Color.alphaBlend(colors.scrim, colors.bg),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 34),
-                child: PaymentSheet(controller: controller, onResult: (_) {}),
+    // Screenshots show the symbol at rest: no breathing, so every platform captures the same frame.
+    return MediaQuery(
+      data: MediaQueryData.fromView(
+        View.of(context),
+      ).copyWith(disableAnimations: true),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Localizations(
+          locale: locale,
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: PasserelleTheme(
+            colors: colors,
+            child: ColoredBox(
+              color: Color.alphaBlend(colors.scrim, colors.bg),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 34),
+                  child: PaymentSheet(controller: controller, onResult: (_) {}),
+                ),
               ),
             ),
           ),
@@ -74,17 +89,25 @@ void main() {
     });
     await tester.pumpWidget(_Screen(controller: c, dark: dark, locale: locale));
     await setup(c);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 2));
-    await expectLater(find.byType(_Screen), matchesGoldenFile('../screenshots/$name.png'));
+    await expectLater(
+      find.byType(_Screen),
+      matchesGoldenFile('../screenshots/$name.png'),
+    );
     // Let a pending status poll run out once the controller stops.
     c.stop();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(hours: 2));
   }
 
-  final waiting = payment(PaymentStatus.pending, expiresAt: DateTime.utc(2026, 12, 15, 9, 3, 57));
+  final waiting = payment(
+    PaymentStatus.pending,
+    expiresAt: DateTime.utc(2026, 12, 15, 9, 3, 57),
+  );
 
   testWidgets(
     'choose',
@@ -97,12 +120,20 @@ void main() {
         currency: 'XAF',
         merchant: 'Boutique Akwa',
         reference: 'CMD-1042',
-        operators: [Operator.mtnMomo, Operator.orangeMoney, Operator.wave, Operator.mpesa],
+        operators: [
+          Operator.mtnMomo,
+          Operator.orangeMoney,
+          Operator.wave,
+          Operator.mpesa,
+        ],
       ),
     ).then((_) {}),
   );
 
-  testWidgets('filled', (t) => shoot(t, 'filled', (c) async => c.typeNumber('670000000')));
+  testWidgets(
+    'filled',
+    (t) => shoot(t, 'filled', (c) async => c.typeNumber('670000000')),
+  );
 
   testWidgets(
     'waiting',
@@ -130,10 +161,20 @@ void main() {
 
   testWidgets(
     'failed',
-    (t) => shoot(t, 'failed', (c) async {
-      c.typeNumber('670000000');
-      c.pay();
-    }, backend: FakeBackend(created: payment(PaymentStatus.failed, failureCode: 'insufficient_funds'))),
+    (t) => shoot(
+      t,
+      'failed',
+      (c) async {
+        c.typeNumber('670000000');
+        c.pay();
+      },
+      backend: FakeBackend(
+        created: payment(
+          PaymentStatus.failed,
+          failureCode: 'insufficient_funds',
+        ),
+      ),
+    ),
   );
 
   testWidgets(
@@ -157,7 +198,12 @@ void main() {
         amount: 15000,
         currency: 'XAF',
         merchant: 'Boutique Akwa',
-        operators: [Operator.mtnMomo, Operator.orangeMoney, Operator.wave, Operator.mpesa],
+        operators: [
+          Operator.mtnMomo,
+          Operator.orangeMoney,
+          Operator.wave,
+          Operator.mpesa,
+        ],
       ),
     ),
   );
@@ -172,7 +218,12 @@ void main() {
         c.selectOperator(Operator.mpesa);
       },
       locale: const Locale('en'),
-      checkout: const Checkout(amount: 150000, currency: 'KES', merchant: 'Duka la Mama', country: Country.kenya),
+      checkout: const Checkout(
+        amount: 150000,
+        currency: 'KES',
+        merchant: 'Duka la Mama',
+        country: Country.kenya,
+      ),
     ),
   );
 }

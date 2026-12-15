@@ -8,7 +8,7 @@ struct ButtonPrimitive: View {
     let background: Color?
     let corners: PasCorners
     let minHeight: CGFloat
-    let padding: CGFloat
+    let padding: EdgeInsets
     let disabledOpacity: Double
     let expand: Bool
     let onTap: () -> Void

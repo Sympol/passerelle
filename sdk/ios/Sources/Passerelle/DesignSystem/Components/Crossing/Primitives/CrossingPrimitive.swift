@@ -14,6 +14,7 @@ struct CrossingPrimitive: View {
 
     @State private var low = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pasStill) private var still
 
     var body: some View {
         ZStack {
@@ -31,10 +32,23 @@ struct CrossingPrimitive: View {
     }
 
     private func startBreathing() {
-        guard breathing, !reduceMotion else {
+        guard breathing, !reduceMotion, !still else {
             low = false
             return
         }
         withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: breathe).repeatForever(autoreverses: true)) { low = true }
+    }
+}
+
+/// Holds the symbol at rest, as with Reduce Motion: screenshot tests use it so that every
+/// platform captures the same frame.
+private struct PasStillKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var pasStill: Bool {
+        get { self[PasStillKey.self] }
+        set { self[PasStillKey.self] = newValue }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -59,6 +60,8 @@ internal fun Text(text: String, style: TextStyle, color: Color = PasserelleTheme
     BasicText(text, modifier, style.copy(color = color, textAlign = align ?: style.textAlign))
 }
 
+private const val GROUP_GAP_EM = 0.3f
+
 /** "15 000 FCFA": the figures in Martian Mono, the unit smaller and muted. */
 @Composable
 internal fun AmountText(amount: Long, currency: String, french: Boolean, modifier: Modifier = Modifier, style: TextStyle = PasserelleTheme.type.amount) {
@@ -66,7 +69,12 @@ internal fun AmountText(amount: Long, currency: String, french: Boolean, modifie
     val figures = Money.formatAmount(amount, currency, french)
     val unit = Money.currencyLabel(currency)
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = "$figures $unit" }, verticalAlignment = Alignment.Bottom) {
-        Text(figures, style)
+        // Martian Mono has no narrow no-break space: the gap between digit groups is laid out
+        // here, the same 0.3 em as on Flutter and iOS, instead of a fallback font's glyph.
+        figures.split('\u202F').forEachIndexed { i, group ->
+            if (i > 0) Spacer(Modifier.width(with(LocalDensity.current) { (style.fontSize * GROUP_GAP_EM).toDp() }))
+            Text(group, style)
+        }
         Spacer(Modifier.width(Space.s4))
         Text(unit, PasserelleTheme.type.lead.copy(fontWeight = FontWeight.Medium), c.textMuted, Modifier.padding(bottom = 4.dp))
     }

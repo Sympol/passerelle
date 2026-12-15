@@ -92,10 +92,28 @@ extension PasTypeToken {
 
 extension View {
     /// Applies a type token: font, tracking and line height.
+    ///
+    /// Every line takes exactly `lineHeight`, as on Flutter, Android and the web: the gap between
+    /// lines and half of it above the first and below the last line. The fonts' own line is
+    /// ascender + descender: 1.25 em for Lexend, 1.2 em for Martian Mono.
     func pasType(_ token: PasTypeToken) -> some View {
-        font(token.font)
+        let extra = token.lineHeight - token.size * (token.mono ? 1.2 : 1.25)
+        return font(token.font)
             .tracking(token.tracking * token.size)
-            .lineSpacing(max(0, token.lineHeight - token.size * 1.25))
+            .lineSpacing(max(0, extra))
+            .padding(.vertical, extra / 2)
+    }
+}
+
+extension Text {
+    /// The same as the View version, with font and tracking set on the text itself, so that
+    /// line breaking measures the tracked text: a title then wraps where Flutter and Android wrap it.
+    func pasType(_ token: PasTypeToken) -> some View {
+        let extra = token.lineHeight - token.size * (token.mono ? 1.2 : 1.25)
+        return font(token.font)
+            .tracking(token.tracking * token.size)
+            .lineSpacing(max(0, extra))
+            .padding(.vertical, extra / 2)
     }
 }
 

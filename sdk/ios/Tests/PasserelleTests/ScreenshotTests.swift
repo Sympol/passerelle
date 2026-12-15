@@ -30,6 +30,7 @@ final class ScreenshotTests: XCTestCase {
         .passerelleColors(colors)
         .environment(\.colorScheme, dark ? .dark : .light)
         .environment(\.dynamicTypeSize, textSize)
+        .environment(\.pasStill, true)
         .transaction { $0.disablesAnimations = true }
 
         let size = CGSize(width: 390, height: 844)

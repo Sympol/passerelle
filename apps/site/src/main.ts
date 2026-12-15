@@ -74,19 +74,23 @@ for (const photo of document.querySelectorAll<HTMLElement>('[data-photo]')) {
   paint();
 }
 
-// The story: the payment plays as the page scrolls, one beat per quarter of the section,
-// and rewinds when it scrolls back. The checkout is the real component. On mobile money the
-// customer always confirms on the phone, never on the page: the phone's buttons work, and
-// pick the ending.
-for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) {
-  const flow = story.querySelector<HTMLElement>('[data-scene]');
-  const checkout = story.querySelector<PasCheckout>('pas-checkout[data-demo]');
-  if (!flow || !checkout) continue;
-  const beats = [...story.querySelectorAll<HTMLElement>('[data-beat]')];
-  const wires = [...story.querySelectorAll<HTMLElement>('[data-wire]')];
-  const done = story.querySelector<HTMLElement>('[data-done]');
-  const log = story.querySelector<HTMLElement>('[data-log]');
-  const bar = story.querySelector<HTMLElement>('.progress');
+// The path: a line that zigzags down through the four places a payment goes, drawn up to
+// where the reader is. It follows the scroll and never holds it. The checkout is the real
+// component; on mobile money the customer confirms on the phone, so the phone's buttons work
+// and choose the ending.
+for (const zz of document.querySelectorAll<HTMLElement>('[data-zz]')) {
+  const wrap = zz.querySelector<HTMLElement>('.zz-wrap');
+  const svgEl = zz.querySelector<SVGSVGElement>('.zz-path');
+  const checkout = zz.querySelector<PasCheckout>('pas-checkout[data-demo]');
+  if (!wrap || !svgEl || !checkout) continue;
+  const track = svgEl.querySelector<SVGPathElement>('.track');
+  const drawn = svgEl.querySelector<SVGPathElement>('.drawn');
+  const stopsG = svgEl.querySelector<SVGGElement>('.stops');
+  const packet = svgEl.querySelector<SVGCircleElement>('.packet');
+  const steps = [...zz.querySelectorAll<HTMLElement>('.zz-steps > li')];
+  const done = zz.querySelector<HTMLElement>('[data-done]');
+  const log = zz.querySelector<HTMLElement>('[data-log]');
+  if (!track || !drawn || !stopsG || !packet) continue;
   const base: CheckoutTransaction = {
     id: 'pay_demo',
     operator: checkout.dataset.operator ?? 'mtn_momo',
@@ -99,11 +103,56 @@ for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) {
   };
   checkout.transaction = base;
   let outcome: 'succeeded' | 'failed' = 'succeeded';
-  let shown = 0;
+  let reached = -1;
   let lines: string[] = [];
+  let pts: [number, number][] = [];
+  let total = 0;
 
+  const layout = () => {
+    const box = wrap.getBoundingClientRect();
+    const mobile = matchMedia('(max-width: 987px)').matches;
+    pts = steps.map((li) => {
+      const r = li.querySelector('.vis')?.getBoundingClientRect() ?? li.getBoundingClientRect();
+      return [mobile ? 8 : r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+    });
+    if (!pts.length) return;
+    let d = `M${pts[0][0]},${pts[0][1] - 233} L${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const my = (y0 + y1) / 2;
+      d += mobile ? ` L${x1},${y1}` : ` C${x0},${my} ${x1},${my} ${x1},${y1}`;
+    }
+    track.setAttribute('d', d);
+    drawn.setAttribute('d', d);
+    total = drawn.getTotalLength();
+    drawn.style.strokeDasharray = `${total} ${total}`;
+    stopsG.innerHTML = pts.map(([x, y]) => `<circle class="stop" cx="${x}" cy="${y}" r="7"/>`).join('');
+    reached = -2;
+    update();
+  };
+  // The length along the path whose point sits at the given height (the path only goes down).
+  const lengthAt = (y: number) => {
+    let lo = 0;
+    let hi = total;
+    for (let i = 0; i < 22; i++) {
+      const mid = (lo + hi) / 2;
+      if (drawn.getPointAtLength(mid).y < y) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
   const time = (s: number) => `09:41:${String(s).padStart(2, '0')}`;
-  const logFor = (step: number) => {
+  const render = (n: number) => {
+    if (n === reached) return;
+    reached = n;
+    for (const [i, li] of steps.entries()) li.classList.toggle('on', i <= n);
+    for (const [i, c] of [...stopsG.children].entries()) c.classList.toggle('on', i <= n);
+    zz.dataset.phase = n < 2 ? 'idle' : n === 2 ? 'ring' : 'done';
+    zz.dataset.outcome = n >= 3 ? outcome : '';
+    const status = n >= 3 ? outcome : 'pending';
+    if (checkout.transaction?.status !== status) checkout.transaction = { ...base, status };
+    if (done) done.textContent = outcome === 'succeeded' ? 'Paiement confirmé' : 'Paiement refusé';
     const paid = outcome === 'succeeded';
     const all = [
       `<time>${time(2)}</time><span>POST /v1/payments <span class="ok">201</span></span><span class="sub">pay_demo · 15000 XAF · pending</span>`,
@@ -111,66 +160,51 @@ for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) {
       `<time>${time(9)}</time><span>← MTN MoMo <span class="${paid ? 'ok' : 'ko'}">${paid ? 'SUCCESSFUL' : 'REJECTED'}</span></span>`,
       `<time>${time(9)}</time><span>POST /webhooks <span class="ok">200</span></span><span class="sub"><span class="ev">payment.${outcome}</span> · signed</span>`,
     ];
-    return all.slice(0, [1, 2, 3, 4][step - 1]);
-  };
-  const render = (step: number) => {
-    if (step === shown) return;
-    shown = step;
-    flow.dataset.step = String(step);
-    for (const [i, b] of beats.entries()) b.classList.toggle('on', i === step - 1);
-    flow.dataset.phase = step === 1 ? 'idle' : step === 2 ? 'ring' : 'done';
-    const settled = step >= 3;
-    const status = settled ? outcome : 'pending';
-    if (checkout.transaction?.status !== status) checkout.transaction = { ...base, status };
-    if (done) done.textContent = outcome === 'succeeded' ? 'Paiement confirmé' : 'Paiement refusé';
-    const tone = settled ? (outcome === 'succeeded' ? 'paid' : 'ko') : '';
-    for (const [i, w] of wires.entries()) {
-      w.classList.toggle('on', i === 0 ? step >= 2 : step >= 4);
-      w.classList.toggle('paid', tone === 'paid');
-      w.classList.toggle('ko', tone === 'ko');
-    }
-    // The log only appends what is new, so lines animate once; rewinding trims it.
-    const next = logFor(step);
+    const next = n < 0 ? [] : n < 3 ? all.slice(0, Math.min(2, n + 1)) : all;
     if (!log) return;
-    const keep = lines.findIndex((l, i) => l !== next[i]);
-    const common = keep === -1 ? Math.min(lines.length, next.length) : keep;
-    while (log.children.length > common) log.lastElementChild?.remove();
-    for (const l of next.slice(common)) {
+    // Only new lines are appended, so each animates once; scrolling back trims the log.
+    const diverge = lines.findIndex((l, i) => l !== next[i]);
+    const keep = diverge === -1 ? Math.min(lines.length, next.length) : diverge;
+    while (log.children.length > keep) log.lastElementChild?.remove();
+    for (const l of next.slice(keep)) {
       const li = document.createElement('li');
       li.innerHTML = l;
       log.append(li);
     }
     lines = next;
   };
-  const progress = () => {
-    const r = story.getBoundingClientRect();
-    const total = r.height - innerHeight;
-    return Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
-  };
-  let ticking = false;
+  let queued = false;
   const update = () => {
-    ticking = false;
-    const p = progress();
-    bar?.style.setProperty('--p', String(p));
-    render(p < 0.22 ? 1 : p < 0.48 ? 2 : p < 0.74 ? 3 : 4);
+    queued = false;
+    if (!pts.length) return;
+    const box = wrap.getBoundingClientRect();
+    const y = innerHeight * 0.66 - box.top;
+    const len = Math.max(0, Math.min(total, lengthAt(y)));
+    drawn.style.strokeDashoffset = String(total - len);
+    const pt = drawn.getPointAtLength(len);
+    packet.setAttribute('cx', String(pt.x));
+    packet.setAttribute('cy', String(pt.y));
+    packet.style.opacity = len > 0 && len < total ? '1' : '0';
+    let n = -1;
+    for (const [i, p] of pts.entries()) if (y >= p[1] - 8) n = i;
+    render(n);
   };
   addEventListener('scroll', () => {
-    if (!ticking) requestAnimationFrame(update);
-    ticking = true;
+    if (!queued) requestAnimationFrame(update);
+    queued = true;
   }, { passive: true });
-  addEventListener('resize', update);
-  update();
-
-  // Taking the phone: the visitor chooses the ending, and the story moves on to it.
-  for (const b of story.querySelectorAll<HTMLElement>('[data-outcome]')) {
+  addEventListener('resize', layout);
+  new ResizeObserver(layout).observe(wrap);
+  for (const b of zz.querySelectorAll<HTMLElement>('[data-outcome]')) {
     b.addEventListener('click', () => {
       outcome = b.dataset.outcome as 'succeeded' | 'failed';
-      shown = 0;
-      const top = story.getBoundingClientRect().top + scrollY;
-      scrollTo({ top: top + (story.offsetHeight - innerHeight) * 0.6, behavior: motion ? 'smooth' : 'auto' });
-      update();
+      const target = pts[3];
+      if (!target) return;
+      const top = wrap.getBoundingClientRect().top + scrollY + target[1] - innerHeight * 0.66 + 8;
+      scrollTo({ top, behavior: motion ? 'smooth' : 'auto' });
     });
   }
+  layout();
 }
 
 // Copy buttons on code blocks.

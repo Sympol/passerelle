@@ -6,16 +6,27 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Re-publish an existing tag by hand, with this workflow from main. Versions already on npm are skipped.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish, e.g. v0.2.0
+        required: true
 
 permissions:
   contents: read
   id-token: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   npm:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -25,7 +36,7 @@ jobs:
       - run: npm test
       - name: Check that the tag matches the package versions
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${TAG#v}"
           for p in packages/*/package.json; do
             v=$(node -p "require('./$p').version")
             [ "$v" = "$tag" ] || { echo "$p is $v, tag is $tag"; exit 1; }
@@ -57,6 +68,8 @@ jobs:
         working-directory: sdk/android
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
         if: env.HAS_CENTRAL == 'true'
       - uses: actions/setup-java@v4
         if: env.HAS_CENTRAL == 'true'
@@ -68,6 +81,19 @@ jobs:
       - name: Install the Android platform
         if: env.HAS_CENTRAL == 'true'
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.1.0" > /dev/null
+      - name: Check the signing key format
+        if: env.HAS_CENTRAL == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          # Prints only the armor lines and the line count, never the key itself.
+          first=$(printf '%s\n' "$SIGNING_KEY" | sed -n '1p' | tr -d '\r')
+          last=$(printf '%s\n' "$SIGNING_KEY" | grep -v '^\s*$' | tail -n 1 | tr -d '\r')
+          echo "first line: $first"
+          echo "last line: $last"
+          echo "lines: $(printf '%s\n' "$SIGNING_KEY" | wc -l)"
+          [ "$first" = "-----BEGIN PGP PRIVATE KEY BLOCK-----" ] || { echo "::error::SIGNING_KEY must start with -----BEGIN PGP PRIVATE KEY BLOCK-----"; exit 1; }
+          [ "$last" = "-----END PGP PRIVATE KEY BLOCK-----" ] || { echo "::error::SIGNING_KEY must end with -----END PGP PRIVATE KEY BLOCK-----"; exit 1; }
       - name: Publish to Maven Central
         if: env.HAS_CENTRAL == 'true'
         env:
@@ -75,7 +101,7 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :passerelle:testDebugUnitTest :passerelle:publishToMavenCentral -PVERSION_NAME="${GITHUB_REF_NAME#v}"
+        run: ./gradlew --no-daemon :passerelle:testDebugUnitTest :passerelle:publishToMavenCentral -PVERSION_NAME="${TAG#v}"
       - name: Not configured
         if: env.HAS_CENTRAL != 'true'
         working-directory: .

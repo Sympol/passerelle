@@ -23,7 +23,7 @@ The UUID is `MTN_MOMO_API_USER`; the returned `apiKey` is `MTN_MOMO_API_KEY`.
 ```bash
 MTN_MOMO_SUBSCRIPTION_KEY=... MTN_MOMO_API_USER=... MTN_MOMO_API_KEY=... \
 MTN_MOMO_TARGET_ENVIRONMENT=sandbox PASSERELLE_API_KEY=$(openssl rand -hex 24) \
-node dist/src/cli/index.js start
+node packages/passerelle/dist/cli.js start
 ```
 
 The sandbox only accepts the `EUR` currency and uses MTN's own test numbers (see the portal's documentation).

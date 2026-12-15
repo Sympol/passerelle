@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Passerelle · Design system</title>
+    <link rel="icon" href="logo.svg" />
+    <script>
+      (() => { const t = localStorage.getItem('pas-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; })();
+    </script>
+    <link rel="stylesheet" href="assets/site.css" />
+    <script type="module" src="assets/site.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="wrap">
+        <a href="./" aria-label="Passerelle home"><pas-logo></pas-logo></a>
+        <nav aria-label="Main">
+          <a href="./">Product</a>
+          <a class="keep" href="https://github.com/nativia-co/passerelle/tree/main/docs/design">Design docs</a>
+        </nav>
+        <pas-button variant="ghost" size="sm" label="Switch theme" data-toggle-theme><pas-icon name="moon"></pas-icon></pas-button>
+      </div>
+    </header>
+    <main class="wrap gallery">
+      <div class="split">
+        <div>
+          <pas-text variant="display-m" as="h1">Design system</pas-text>
+        </div>
+        <pas-text variant="lead" as="p" tone="muted">Every screen of Passerelle is built from these tokens and Web Components. They work in plain HTML, React, Vue, Angular and Svelte. Switch the theme at the top right to see both themes.</pas-text>
+      </div>
+
+      <section class="specimen" aria-labelledby="c-color">
+        <div class="col"><pas-text id="c-color" variant="title" as="h2">Color</pas-text><pas-text variant="body" tone="muted" as="p">Paper and ink for the page. Kola means paid, ochre means waiting, clay means it failed, adire marks information and focus. One meaning per color, everywhere. Operator colors appear only in operator marks.</pas-text></div>
+        <div class="col">
+          <pas-text variant="caption" tone="muted" as="h3">By meaning. Use these in components: they switch with the theme.</pas-text>
+          <div class="swatches"><div class="swatch"><span style="background:var(--pas-color-bg)"></span><b>page</b><code>bg</code></div>
+<div class="swatch"><span style="background:var(--pas-color-surface)"></span><b>cards</b><code>surface</code></div>
+<div class="swatch"><span style="background:var(--pas-color-surface-sunken)"></span><b>wells, hover</b><code>surface-sunken</code></div>
+<div class="swatch"><span style="background:var(--pas-color-text)"></span><b>text</b><code>text</code></div>
+<div class="swatch"><span style="background:var(--pas-color-text-muted)"></span><b>secondary text</b><code>text-muted</code></div>
+<div class="swatch"><span style="background:var(--pas-color-line)"></span><b>dividers</b><code>line</code></div>
+<div class="swatch"><span style="background:var(--pas-color-control-border)"></span><b>input borders</b><code>control-border</code></div>
+<div class="swatch"><span style="background:var(--pas-color-primary)"></span><b>main action</b><code>primary</code></div>
+<div class="swatch"><span style="background:var(--pas-color-success)"></span><b>paid</b><code>success</code></div>
+<div class="swatch"><span style="background:var(--pas-color-success-surface)"></span><b>paid, background</b><code>success-surface</code></div>
+<div class="swatch"><span style="background:var(--pas-color-pending)"></span><b>waiting</b><code>pending</code></div>
+<div class="swatch"><span style="background:var(--pas-color-pending-surface)"></span><b>waiting, background</b><code>pending-surface</code></div>
+<div class="swatch"><span style="background:var(--pas-color-danger)"></span><b>failed</b><code>danger</code></div>
+<div class="swatch"><span style="background:var(--pas-color-danger-surface)"></span><b>failed, background</b><code>danger-surface</code></div>
+<div class="swatch"><span style="background:var(--pas-color-info)"></span><b>information</b><code>info</code></div>
+<div class="swatch"><span style="background:var(--pas-color-focus)"></span><b>focus ring</b><code>focus</code></div></div>
+          <pas-text variant="caption" tone="muted" as="h3">Primitives. Only semantic tokens point to them.</pas-text>
+        <div class="swatches"><div class="swatch"><span style="background:var(--pas-color-ink-50)"></span><b>ink 50</b><code>#F7F6F2</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-100)"></span><b>ink 100</b><code>#ECEAE3</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-200)"></span><b>ink 200</b><code>#DAD7CD</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-300)"></span><b>ink 300</b><code>#B9B5A8</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-400)"></span><b>ink 400</b><code>#8C887C</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-500)"></span><b>ink 500</b><code>#6B675C</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-600)"></span><b>ink 600</b><code>#535047</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-700)"></span><b>ink 700</b><code>#3B3933</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-800)"></span><b>ink 800</b><code>#26251F</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-900)"></span><b>ink 900</b><code>#171712</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ink-950)"></span><b>ink 950</b><code>#0E0E0A</code></div>
+<div class="swatch"><span style="background:var(--pas-color-paper-50)"></span><b>paper 50</b><code>#FBF9F4</code></div>
+<div class="swatch"><span style="background:var(--pas-color-paper-100)"></span><b>paper 100</b><code>#F4F1EA</code></div>
+<div class="swatch"><span style="background:var(--pas-color-paper-200)"></span><b>paper 200</b><code>#EAE5D9</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-100)"></span><b>kola 100</b><code>#E6EFE8</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-200)"></span><b>kola 200</b><code>#CFE0D3</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-300)"></span><b>kola 300</b><code>#9DC2A8</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-500)"></span><b>kola 500</b><code>#2F7A55</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-700)"></span><b>kola 700</b><code>#1F5A3E</code></div>
+<div class="swatch"><span style="background:var(--pas-color-kola-900)"></span><b>kola 900</b><code>#12301F</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-100)"></span><b>ochre 100</b><code>#FBF1E0</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-200)"></span><b>ochre 200</b><code>#F3DFBB</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-300)"></span><b>ochre 300</b><code>#E9BE73</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-500)"></span><b>ochre 500</b><code>#D98E2B</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-700)"></span><b>ochre 700</b><code>#8F5A12</code></div>
+<div class="swatch"><span style="background:var(--pas-color-ochre-900)"></span><b>ochre 900</b><code>#36230A</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-100)"></span><b>clay 100</b><code>#FAEAE3</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-200)"></span><b>clay 200</b><code>#F2D3C4</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-300)"></span><b>clay 300</b><code>#E3A189</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-500)"></span><b>clay 500</b><code>#C0603D</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-700)"></span><b>clay 700</b><code>#963F22</code></div>
+<div class="swatch"><span style="background:var(--pas-color-clay-900)"></span><b>clay 900</b><code>#3A1A0F</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-100)"></span><b>adire 100</b><code>#E9ECF5</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-200)"></span><b>adire 200</b><code>#D6DCEB</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-300)"></span><b>adire 300</b><code>#A9B5D6</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-500)"></span><b>adire 500</b><code>#4B5D9A</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-700)"></span><b>adire 700</b><code>#2D3A6B</code></div>
+<div class="swatch"><span style="background:var(--pas-color-adire-900)"></span><b>adire 900</b><code>#151B33</code></div></div>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-type">
+        <div class="col"><pas-text id="c-type" variant="title" as="h2">Type</pas-text><pas-text variant="body" tone="muted" as="p">Schibsted Grotesk, self hosted. Sizes follow a √φ scale (×1.272) from 15px. Numbers use tabular figures.</pas-text></div>
+        <div class="col"><pas-text variant="display-xl">display-xl · 81px</pas-text>
+<pas-text variant="display-l">display-l · 64px</pas-text>
+<pas-text variant="display-m">display-m · 50px</pas-text>
+<pas-text variant="display-s">display-s · 39px</pas-text>
+<pas-text variant="headline">headline · 31px</pas-text>
+<pas-text variant="title">title · 24px</pas-text>
+<pas-text variant="lead">lead · 19px</pas-text>
+<pas-text variant="body">body · 15px</pas-text>
+<pas-text variant="caption">caption · 12px</pas-text></div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-space">
+        <div class="col"><pas-text id="c-space" variant="title" as="h2">Space and radius</pas-text><pas-text variant="body" tone="muted" as="p">Spacing follows Fibonacci. Radius follows the role: inputs 8, buttons 13, cards 21, sheets 34. Different things get different shapes.</pas-text></div>
+        <div class="scale"><div><code>space-3</code><i style="width:5px"></i>5px</div>
+<div><code>space-4</code><i style="width:8px"></i>8px</div>
+<div><code>space-5</code><i style="width:13px"></i>13px</div>
+<div><code>space-6</code><i style="width:21px"></i>21px</div>
+<div><code>space-7</code><i style="width:34px"></i>34px</div>
+<div><code>space-8</code><i style="width:55px"></i>55px</div>
+<div><code>space-9</code><i style="width:89px"></i>89px</div>
+<div><code>space-10</code><i style="width:144px"></i>144px</div></div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-arch">
+        <div class="col"><pas-text id="c-arch" variant="title" as="h2">The arch</pas-text><pas-text variant="body" tone="muted" as="p">The only decorative shape: its height is 0.382 of its span. Waiting sends an ochre stroke across; paid draws it in green, the one 890ms motion of the system; failed breaks it in clay; expired fades it.</pas-text></div>
+        <div class="row">
+          <div style="width:144px"><pas-arch state="pending"></pas-arch></div>
+          <div style="width:144px"><pas-arch state="succeeded"></pas-arch></div>
+          <div style="width:144px"><pas-arch state="failed"></pas-arch></div>
+          <div style="width:144px"><pas-arch state="expired"></pas-arch></div>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-button">
+        <div class="col"><pas-text id="c-button" variant="title" as="h2">Button</pas-text><pas-text variant="body" tone="muted" as="p">One component, 4 variants and 3 sizes. With <code>href</code> it renders a link.</pas-text></div>
+        <div class="col">
+          <div class="row"><pas-button>Primary</pas-button><pas-button variant="secondary">Secondary</pas-button><pas-button variant="ghost">Ghost</pas-button><pas-button variant="glass">Glass</pas-button></div>
+          <div class="row"><pas-button size="sm">Small</pas-button><pas-button>Medium</pas-button><pas-button size="lg">Large</pas-button><pas-button loading>Sending</pas-button><pas-button disabled>Disabled</pas-button></div>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-status">
+        <div class="col"><pas-text id="c-status" variant="title" as="h2">Status, amount, operator</pas-text><pas-text variant="body" tone="muted" as="p">Status never relies on color alone: icon, word and color together.</pas-text></div>
+        <div class="col">
+          <div class="row"><pas-status status="pending"></pas-status><pas-status status="succeeded"></pas-status><pas-status status="failed"></pas-status><pas-status status="expired"></pas-status></div>
+          <div class="row"><pas-amount value="1500000" currency="XAF" size="display-s"></pas-amount><pas-amount value="2500" currency="KES" size="title"></pas-amount><pas-amount value="7500" currency="XOF"></pas-amount></div>
+          <div class="row"><pas-operator operator="mtn_momo"></pas-operator><pas-operator operator="orange_money"></pas-operator><pas-operator operator="wave"></pas-operator><pas-operator operator="mpesa"></pas-operator><pas-operator operator="airtel_money"></pas-operator><pas-operator operator="moov_money"></pas-operator></div>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-field">
+        <div class="col"><pas-text id="c-field" variant="title" as="h2">Field</pas-text><pas-text variant="body" tone="muted" as="p">Wraps a native input, so autofill, numeric keyboards and forms keep working on every phone.</pas-text></div>
+        <div class="col">
+          <pas-field label="Phone number" hint="International format, for example +237 6 70 00 00 00"><input type="tel" value="+237 6 70 00 00 00" /></pas-field>
+          <pas-field label="Amount" error="Enter an amount above 0"><input type="number" value="0" /></pas-field>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-checkout">
+        <div class="col"><pas-text id="c-checkout" variant="title" as="h2">Checkout</pas-text><pas-text variant="body" tone="muted" as="p">What the customer reads while paying: the amount, who receives it, then what to do on their phone. It never asks for a PIN, which is typed on the phone only. French by default.</pas-text></div>
+        <div class="demo">
+          <pas-checkout data-demo merchant="Boutique Akwa" data-operator="orange_money" data-amount="9900" data-reference="CMD-1048"></pas-checkout>
+          <div class="demo-controls" data-demo-controls>
+            <span>Play the customer's phone</span>
+            <pas-button size="sm" data-outcome="succeeded">Approve</pas-button>
+            <pas-button size="sm" variant="secondary" data-outcome="failed">Decline</pas-button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer><div class="wrap"><span>Passerelle design system · Apache 2.0</span></div></footer>
+  </body>
+</html>

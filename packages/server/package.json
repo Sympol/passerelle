@@ -1,0 +1,34 @@
+{
+  "name": "@nativia/passerelle-server",
+  "version": "0.1.0",
+  "description": "HTTP API and signed webhook delivery for Passerelle.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nativia-co/passerelle.git",
+    "directory": "packages/server"
+  },
+  "dependencies": {
+    "@nativia/passerelle-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@nativia/passerelle-simulator": "0.1.0"
+  }
+}

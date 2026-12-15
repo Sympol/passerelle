@@ -12,7 +12,7 @@ Status: **experimental**. Payments through Safaricom **Daraja M-Pesa Express** (
 ```bash
 MPESA_CONSUMER_KEY=... MPESA_CONSUMER_SECRET=... MPESA_SHORTCODE=174379 MPESA_PASSKEY=... \
 MPESA_CALLBACK_URL=https://your-shop.example/mpesa PASSERELLE_API_KEY=$(openssl rand -hex 24) \
-node dist/src/cli/index.js start
+node packages/passerelle/dist/cli.js start
 ```
 
 Then create a payment in `KES` for a Kenyan number, for example the Daraja test number `+254708374149`.

@@ -1,0 +1,25 @@
+// Static site: plain HTML pages + one bundled script and stylesheet. Deployed to GitHub Pages.
+import { copyFileSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'dist');
+rmSync(out, { recursive: true, force: true });
+mkdirSync(join(out, 'assets'), { recursive: true });
+
+await build({
+  entryPoints: { site: join(root, 'src/main.ts'), 'site-styles': join(root, 'src/styles.css') },
+  outdir: join(out, 'assets'),
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  target: 'es2022',
+  loader: { '.woff2': 'file', '.woff': 'empty' },
+  assetNames: '[name]-[hash]',
+  logLevel: 'warning',
+});
+renameSync(join(out, 'assets/site-styles.css'), join(out, 'assets/site.css'));
+for (const f of readdirSync(join(root, 'src'))) if (f.endsWith('.html') || f.endsWith('.svg') || f.endsWith('.png')) copyFileSync(join(root, 'src', f), join(out, f));
+console.log('site: built dist/');

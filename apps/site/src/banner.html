@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Passerelle · banner source</title>
+    <!--
+      Source of .github/assets/banner.png and social-preview.png (1280 x 640).
+      The right column is the real <pas-checkout>, not a drawing of it.
+      Regenerate: npm run build, serve apps/site/dist, screenshot banner.html at 1280x640, scale 2.
+    -->
+    <link rel="stylesheet" href="assets/site.css" />
+    <script type="module" src="assets/site.js"></script>
+    <style>
+      html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; background: var(--pas-color-paper-100); }
+      .banner { position: relative; width: 1280px; height: 640px; }
+      .left { position: absolute; left: 89px; top: 89px; width: calc(1280px * 0.618 - 89px - 55px); height: calc(640px - 178px); display: grid; grid-template-rows: auto 1fr auto; }
+      .left pas-logo { font-size: var(--pas-font-size-title); }
+      h1 { margin: 55px 0 0; font-size: 64px; line-height: 1.05; font-weight: 800; letter-spacing: -0.025em; color: var(--pas-color-ink-900); }
+      p.sub { margin: 21px 0 0; font-size: 24px; line-height: 1.35; color: var(--pas-color-ink-600); max-width: 26em; }
+      code { font: 500 19px var(--pas-font-family-mono); color: var(--pas-color-ink-900); }
+      .right { position: absolute; left: calc(1280px * 0.618 + 21px); top: 89px; width: 377px; }
+      .right pas-checkout { --pas-shadow-overlay: var(--pas-shadow-raised); }
+    </style>
+  </head>
+  <body data-theme="light">
+    <div class="banner">
+      <div class="left">
+        <pas-logo></pas-logo>
+        <div>
+          <h1>One API for mobile money in Africa.</h1>
+          <p class="sub">MTN MoMo, Orange Money, Wave and M-Pesa. Open source, self hosted.</p>
+        </div>
+        <code>POST /v1/payments</code>
+      </div>
+      <div class="right">
+        <pas-checkout data-banner merchant="Boutique Akwa"></pas-checkout>
+      </div>
+    </div>
+    <script type="module">
+      await customElements.whenDefined('pas-checkout');
+      document.querySelector('[data-banner]').transaction = {
+        id: 'pay_01JF8Z3K', operator: 'mtn_momo', amount: 15000, currency: 'XAF',
+        phone: '+237670000000', reference: 'CMD-1042', status: 'succeeded',
+      };
+    </script>
+  </body>
+</html>

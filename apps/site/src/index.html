@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Passerelle · One open source API for MTN MoMo, Orange Money, Wave and M-Pesa</title>
+    <meta name="description" content="Open source API for MTN MoMo, Orange Money, Wave and M-Pesa. Self hosted, with a local simulator. Apache 2.0." />
+    <meta property="og:title" content="Passerelle · One open source API for MTN MoMo, Orange Money, Wave and M-Pesa" />
+    <meta property="og:description" content="Open source API for MTN MoMo, Orange Money, Wave and M-Pesa. Self hosted, with a local simulator." />
+    <meta property="og:image" content="social-preview.png" />
+    <link rel="icon" href="logo.svg" />
+    <script>
+      (() => { const t = localStorage.getItem('pas-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; })();
+    </script>
+    <link rel="stylesheet" href="assets/site.css" />
+    <script type="module" src="assets/site.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="wrap">
+        <a href="./" aria-label="Passerelle home"><pas-logo></pas-logo></a>
+        <nav aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#operators">Operators</a>
+          <a href="components.html">Design system</a>
+          <a class="keep" href="https://github.com/nativia-co/passerelle">GitHub</a>
+        </nav>
+        <pas-button variant="ghost" size="sm" label="Switch theme" data-toggle-theme><pas-icon name="moon"></pas-icon></pas-button>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <div class="copy">
+          <pas-text variant="display-l" as="h1">One API for MTN MoMo, Orange Money, Wave and M-Pesa.</pas-text>
+          <pas-text class="lead" variant="lead" as="p" tone="muted">
+            Send an amount and a phone number. Passerelle asks the right operator, follows the payment and signs a webhook when it ends.
+            You host it, and the money goes from your customer to your merchant account without passing through us.
+          </pas-text>
+          <div class="actions">
+            <pas-button size="lg" href="https://github.com/nativia-co/passerelle#quick-start">Quick start</pas-button>
+            <pas-button size="lg" variant="secondary" href="https://github.com/nativia-co/passerelle">
+              <pas-icon slot="start" name="github"></pas-icon>Source code
+            </pas-button>
+          </div>
+        </div>
+        <div class="demo">
+          <pas-checkout data-demo merchant="Boutique Akwa" data-operator="mtn_momo" data-amount="15000" data-reference="CMD-1042"></pas-checkout>
+          <div class="demo-controls" data-demo-controls>
+            <span>The real component, in French as customers see it. Play their phone:</span>
+            <pas-button size="sm" data-outcome="succeeded">Approve</pas-button>
+            <pas-button size="sm" variant="secondary" data-outcome="failed">Decline</pas-button>
+          </div>
+        </div>
+      </div>
+
+      <section class="band" id="how">
+        <div class="wrap split">
+          <div>
+            <pas-text variant="display-s" as="h2">Build offline, ship with the same code.</pas-text>
+            <pas-text variant="body" as="p" tone="muted">The simulator answers like a real operator. The last 4 digits of the phone number choose what happens, so every failure is reproducible.</pas-text>
+          </div>
+          <ol class="steps">
+            <li><div><h3>Run the simulator</h3><p>No operator account, no contract. <code>npm run dev</code> starts the API and a dashboard on your machine.</p></div></li>
+            <li><div><h3>Ask for a payment</h3><p>One <code>POST /v1/payments</code> with an amount and a phone number. Passerelle picks the operator from the number when it can.</p></div></li>
+            <li><div><h3>Receive one webhook</h3><p><code>payment.succeeded</code>, <code>payment.failed</code> or <code>payment.expired</code>, signed with HMAC-SHA256 and retried until your server says 200.</p></div></li>
+            <li><div><h3>Go live</h3><p>Add your operator credentials. Your code does not change.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap split">
+          <div>
+            <pas-text variant="display-s" as="h2">One request.</pas-text>
+            <pas-text variant="body" as="p" tone="muted">Amounts are integers in the currency's minor unit, as ISO 4217 defines it. Send the same <code>Idempotency-Key</code> again and you get the first payment back; the operator is not called a second time.</pas-text>
+          </div>
+          <div class="code-stack">
+<div class="code-block"><pas-button class="copy" variant="ghost" size="sm" data-copy="req">Copy</pas-button><pre class="code" id="req"><span class="c"># Ask a customer in Douala for 15 000 FCFA</span>
+curl http://localhost:8787/v1/payments \
+  -H "Authorization: Bearer sk_test_passerelle" \
+  -H "Idempotency-Key: CMD-1042" \
+  -d '{"amount": 15000, "currency": "XAF",
+       "phone": "+237670000000", "reference": "CMD-1042"}'</pre></div>
+<pre class="code"><span class="c"># 3 seconds later, on your server</span>
+POST /webhooks
+Passerelle-Signature: t=1765791240,v1=5f1c…
+
+{ <span class="s">"type"</span>: <span class="s">"payment.succeeded"</span>,
+  <span class="s">"data"</span>: { <span class="s">"id"</span>: <span class="s">"pay_01JF8Z3K…"</span>, <span class="s">"operator"</span>: <span class="s">"mtn_momo"</span>,
+            <span class="s">"amount"</span>: 15000, <span class="s">"status"</span>: <span class="s">"succeeded"</span> } }</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="operators">
+        <div class="wrap split">
+          <div>
+            <pas-text variant="display-s" as="h2">Operators</pas-text>
+            <pas-text variant="body" as="p" tone="muted">The first four connectors are experimental: they follow each operator's public documentation and are tested against recorded responses, not yet against a live sandbox. Airtel Money and Moov Money are waiting for contributors.</pas-text>
+          </div>
+          <table class="ops">
+            <thead><tr><th scope="col">Operator</th><th scope="col">Countries</th><th scope="col">API used</th></tr></thead>
+            <tbody>
+              <tr><td><pas-operator operator="mtn_momo"></pas-operator></td><td class="muted">Cameroon, then every MTN market</td><td>Collection API</td></tr>
+              <tr><td><pas-operator operator="orange_money"></pas-operator></td><td class="muted">Cameroon, Côte d'Ivoire, Senegal, Mali</td><td>Web Payment</td></tr>
+              <tr><td><pas-operator operator="wave"></pas-operator></td><td class="muted">Senegal, Côte d'Ivoire</td><td>Checkout API</td></tr>
+              <tr><td><pas-operator operator="mpesa"></pas-operator></td><td class="muted">Kenya</td><td>Daraja STK push</td></tr>
+              <tr><td><pas-operator operator="airtel_money"></pas-operator></td><td class="muted">East and Central Africa</td><td>Open for contributors</td></tr>
+              <tr><td><pas-operator operator="moov_money"></pas-operator></td><td class="muted">West Africa</td><td>Open for contributors</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap closing">
+          <pas-text variant="display-m" as="h2">Free and open source. You host it.</pas-text>
+          <pas-text variant="lead" as="p" tone="muted">Apache 2.0. Passerelle never holds funds and never sees a PIN. Issues and pull requests are welcome in French or English.</pas-text>
+          <pas-button size="lg" href="https://github.com/nativia-co/passerelle/issues">Pick an open issue <pas-icon slot="end" name="arrow-right"></pas-icon></pas-button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>Built in Cameroon by <a href="https://nativia.co">Nativia</a> and contributors.</span>
+        <span>Operator names belong to their owners. Passerelle is not affiliated with them.</span>
+      </div>
+    </footer>
+  </body>
+</html>

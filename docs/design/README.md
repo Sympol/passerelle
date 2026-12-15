@@ -1,0 +1,63 @@
+# Passerelle design
+
+Passerelle moves people's money. The interface has one job: make it obvious, at a glance, how much, to whom, and whether it worked. Everything below serves that, and [anti-slop.md](anti-slop.md) lists what we refuse.
+
+Live gallery: [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Tokens: [packages/tokens](../../packages/tokens). Components: [packages/ui](../../packages/ui).
+
+## Direction
+
+Paper and ink. A warm off-white page, near-black text, and colour only where it carries meaning. The product itself (a payment sheet, a list of transactions) is the illustration: no stock art, no blobs, no invented dashboards.
+
+## Proportion: the golden ratio
+
+| What | Rule | Values |
+| --- | --- | --- |
+| Type scale | × √φ (1.272) from 15px | 12, 15, 19, 24, 31, 39, 50, 64, 81 |
+| Space | Fibonacci | 2, 3, 5, 8, 13, 21, 34, 55, 89, 144 |
+| Layout | φ split | 61.8 / 38.2 columns (hero, dashboard, sections) |
+| Radius | by role, Fibonacci | input 8, button 13, card 21, sheet 34 |
+| Controls | Fibonacci heights | 34, 44 (touch minimum), 55 |
+| The arch | height = 0.382 × span | logo, operator mark, progress |
+
+## Colour: one meaning each
+
+| Token | Means | Never used for |
+| --- | --- | --- |
+| `success` (kola green) | the money arrived | decoration, links |
+| `pending` (ochre) | waiting for the customer | highlights, numbering, "experimental" labels |
+| `danger` (clay) | it failed, or will fail | emphasis |
+| `info`, `focus` (adire blue) | information, keyboard focus | buttons |
+| operator colours | the operator's mark, nothing else | backgrounds, charts |
+
+Status never relies on colour alone: `pas-status` always shows an icon and a word. Every text and control pair is tested against WCAG AA in both themes (`packages/tokens/test/contrast.test.mjs`).
+
+## Glass
+
+Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that sit over moving content: the top bar once the page scrolls under it, and `pas-sheet` over the dashboard. A static card on a flat page has nothing behind it to blur, so it never gets glass.
+
+## Motion
+
+| Duration | Use |
+| --- | --- |
+| 80ms `instant` | press feedback |
+| 130ms `fast` | hover, focus |
+| 210ms `base` | colour and state changes |
+| 340ms `slow` | sheets, a status that changes under the user's eyes |
+| 890ms `arch` | one exception: the arch drawing itself when a payment succeeds |
+
+Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending arch, which stops as soon as the status is final. With `prefers-reduced-motion`, states change without moving.
+
+## Components
+
+Polymorphic where it removes duplication: `pas-button` becomes a link with `href`; `pas-text` and `pas-surface` take `variant` (how it looks) and `as` (what it is). Native where the platform already does it well: `pas-field` wraps a real input, `pas-sheet` is a real `<dialog>`.
+
+## Words
+
+- Customer-facing copy is French first (`lang="en"` switches `pas-checkout`). Developer surfaces are in English, like the API.
+- Say what happened and what to do next: "Le paiement n'a pas abouti. Aucun argent n'a été débité."
+- Never ask for a PIN on a page, and say so on every pending payment ([ADR 0005](../adr/0005-no-pin-on-the-web.md)).
+- No invented numbers, no superlatives, no "seamless". The list is in [anti-slop.md](anti-slop.md).
+
+## Visuals
+
+`.github/assets/banner.png` and `social-preview.png` are screenshots of `apps/site/src/banner.html`, which renders the real `pas-checkout`. To change them, edit that page, run `npm run build`, serve `apps/site/dist` and capture `banner.html` at 1280 × 640.

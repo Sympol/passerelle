@@ -18,7 +18,7 @@ Status: **experimental**. Payments through the Orange Money **Web Payment** API 
 ```bash
 ORANGE_MONEY_AUTHORIZATION=... ORANGE_MONEY_MERCHANT_KEY=... ORANGE_MONEY_COUNTRY=dev \
 PASSERELLE_RETURN_URL=https://your-shop.example/thanks PASSERELLE_API_KEY=$(openssl rand -hex 24) \
-node dist/src/cli/index.js start
+node packages/passerelle/dist/cli.js start
 ```
 
 ## Production

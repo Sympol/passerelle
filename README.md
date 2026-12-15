@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="Passerelle: one open source API for mobile money in Africa" width="100%">
+<img src=".github/assets/banner.png" alt="Passerelle: one API for mobile money in Africa. A payment of 15 000 FCFA received through MTN MoMo." width="100%">
 
 <br>
 
@@ -8,13 +8,13 @@
 
 [![CI](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml/badge.svg)](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Zero runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-success)
+![Server: zero runtime dependencies](https://img.shields.io/badge/server%20dependencies-0-success)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Docs in French](https://img.shields.io/badge/docs-fran%C3%A7ais-FFC83D)](README.fr.md)
 
-[Quick start](#quick-start) · [Simulator](#the-simulator) · [How it works](#how-it-works) · [API](#api) · [Operators](#operators) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Français](README.fr.md)
+[Quick start](#quick-start) · [Simulator](#the-simulator) · [How it works](#how-it-works) · [API](#api) · [Operators](#operators) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Français](README.fr.md)
 
 </div>
 
@@ -22,7 +22,7 @@
 
 ## Why
 
-Mobile money moved more than 2,000 billion dollars in 2025, and most of Africa pays with a phone, not a card. Yet integrating it is still painful:
+In much of Africa people pay with a phone, not a card. Integrating mobile money is still painful:
 
 - every operator has its own API, its own webhook format and its own sandbox, country by country;
 - sandboxes are unstable or need a merchant contract before you can write a single line;
@@ -36,10 +36,11 @@ Mobile money moved more than 2,000 billion dollars in 2025, and most of Africa p
 - **One API** for payments (collect) and payouts (send), normalized statuses and failure codes.
 - **Local simulator** of every operator, with a dashboard: test insufficient funds, wrong PIN, timeouts, flaky operator APIs and duplicate webhooks, offline.
 - **Signed webhooks** (HMAC-SHA256, replay protection) delivered at least once with automatic retries.
-- **Idempotency keys** on every write, so a retried request never charges twice.
-- **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires.
+- **Idempotency keys** on every write. The key is reserved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one.
+- **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and emits exactly one final event.
 - **Operator detection** from the phone number (Cameroon today, more countries welcome).
-- **Zero runtime dependencies**, Node.js 20+, a single Docker image.
+- **A design system** of Web Components (`<pas-checkout>`, `<pas-amount>`...) that work in plain HTML, React, Vue, Angular and Svelte.
+- **No runtime dependency** on the server side, Node.js 22+, a single Docker image.
 
 ## Quick start
 
@@ -70,7 +71,9 @@ curl -s http://localhost:8787/v1/payments \
   "phone": "+237670000000",
   "status": "pending",
   "reference": "order-42",
-  "livemode": false
+  "next_action": null,
+  "livemode": false,
+  "expires_at": "2026-12-15T09:05:00.000Z"
 }
 ```
 
@@ -83,8 +86,7 @@ Three seconds later the simulated customer confirms, the payment becomes `succee
 To receive webhooks on your app:
 
 ```bash
-npm run build
-node dist/src/cli/index.js dev --forward-to http://localhost:3000/webhooks
+npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
 With Docker:
@@ -111,13 +113,15 @@ Like test card numbers, **the last four digits of the phone number** choose what
 | `0006` | no mobile money account | `failed` / `invalid_account` at once |
 | `0007` | limit reached | `failed` / `limit_exceeded` |
 | `0008` | network congestion | `succeeded` after 20 s |
-| `0009` | manual | stays `pending` until you click Approve or Decline in the dashboard |
+| `0009` | manual | stays `pending` until you approve or decline it in the dashboard |
 
 `+237670000001` is an MTN Cameroon number that always fails for insufficient funds. Run `passerelle scenarios` to list them.
 
-<img align="right" src=".github/assets/checkout.png" alt="Simulated Wave checkout page" width="260">
+<img align="right" src=".github/assets/checkout.png" alt="Simulated Wave customer page, in French: the amount, what to do on the phone, a countdown, and buttons to play the customer" width="260">
 
-**Redirect flows too.** Wave and Orange Money Web Payment send the customer to a payment page. In the simulator, those payments get a `next_action.url` that opens a fake checkout page where you confirm or cancel, so your app handles the exact same flow as in production, offline.
+**Redirect flows too.** Wave and Orange Money Web Payment send the customer to a payment page. In the simulator, those payments get a `next_action.url` that opens a simulated page, where you play the customer's phone. Your app handles the same flow as in production, offline.
+
+That page never asks for a PIN, and it never receives your API key: it reads a public, masked view of the payment (`GET /v1/checkout/:id`). On mobile money the PIN is typed on the phone only, and a web page that asks for it trains people to fall for phishing.
 
 **Every edge case on demand.** Operator APIs that fail twice, webhooks delivered twice, customers who never answer: the bugs you usually discover in production show up on your laptop first.
 
@@ -154,15 +158,15 @@ sequenceDiagram
 ```
 
 1. **Validate and route.** Passerelle checks the request, normalizes the phone number and picks the operator (guessed from the number when possible).
-2. **Initiate safely.** The call to the operator uses a reference derived from the Passerelle id, and is retried with backoff when the operator is temporarily down.
+2. **Initiate safely.** The call to the operator uses a reference derived from the Passerelle id. It is retried with backoff when the operator is down, but only for operators that deduplicate on that reference (MTN MoMo, Wave): for the others a retry could charge twice.
 3. **Follow up.** Passerelle polls the operator with growing intervals until the transaction succeeds, fails or expires.
-4. **Notify.** One normalized, signed event per final status, delivered at least once.
+4. **Notify.** One normalized, signed event per final status, delivered at least once. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event.
 
 Passerelle never touches the money: funds go straight from the customer's wallet to your merchant account. It only orchestrates.
 
 ## API
 
-All endpoints need `Authorization: Bearer <API key>`. Amounts are integers in the smallest currency unit (`500` XAF is 500 FCFA). The full contract is in [spec/openapi.yaml](spec/openapi.yaml).
+All endpoints need `Authorization: Bearer <API key>`, except the ones marked public. Amounts are integers in the currency's minor unit, as ISO 4217 defines it: XAF and XOF have none (`500` is 500 FCFA), KES has two (`50000` is 500.00 KES). The full contract is in [spec/openapi.yaml](spec/openapi.yaml).
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -172,8 +176,10 @@ All endpoints need `Authorization: Bearer <API key>`. Amounts are integers in th
 | `POST` | `/v1/payments/:id/refresh` | Ask the operator for the latest status now |
 | `POST` | `/v1/payouts` | Send money to a phone number |
 | `GET` | `/v1/payouts/:id` | Get a payout |
+| `GET` | `/v1/payouts` | List recent payouts |
 | `GET` | `/v1/operators` | List configured operators |
-| `GET` | `/health` | Health check, no auth |
+| `GET` | `/v1/checkout/:id` | Public. What a customer page may show: amount, status, masked number |
+| `GET` | `/health` | Public. Health check |
 
 Request body for payments and payouts:
 
@@ -183,11 +189,13 @@ Request body for payments and payouts:
 | `currency` | string | required, ISO 4217 (`XAF`, `XOF`, `KES`...) |
 | `phone` | string | required, international format |
 | `operator` | string | `mtn_momo`, `orange_money`, `wave`, `mpesa`, `airtel_money`, `moov_money`; guessed from the number when possible |
-
-The response is the transaction. When the operator needs the customer to open a page or an app (Wave, Orange Money Web Payment), it has `next_action: { "type": "redirect", "url": "..." }`.
 | `reference` | string | your order or invoice id |
 | `description` | string | shown to the customer when the operator allows it |
 | `metadata` | object | string values, returned as is |
+
+The response is the transaction. When the operator needs the customer to open a page or an app (Wave, Orange Money Web Payment), it has `next_action: { "type": "redirect", "url": "..." }`.
+
+Send an `Idempotency-Key` header with each write. The same key with the same body returns the first transaction with `200` and `Idempotent-Replayed: true`. The same key with another body, or while the first request is still running, returns `409 idempotency_conflict`.
 
 Statuses: `pending` → `succeeded` | `failed` | `expired`. Failure codes: `insufficient_funds`, `rejected_by_user`, `invalid_account`, `limit_exceeded`, `operator_unavailable`, `operator_error`, `timeout`.
 
@@ -217,24 +225,58 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 
 | Operator | API | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
-| Simulator | built in | all | ✅ | ✅ | stable |
-| MTN MoMo | Collection (request to pay) | Cameroon, then all MTN markets | ✅ | 🔜 | experimental · [guide](docs/connectors/mtn-momo.md) |
-| Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | ✅ | 🔜 | experimental · [guide](docs/connectors/orange-money.md) |
-| Wave | Checkout | Senegal, Côte d'Ivoire | ✅ | 🔜 | experimental · [guide](docs/connectors/wave.md) |
-| M-Pesa | Daraja M-Pesa Express (STK push) | Kenya | ✅ | 🔜 | experimental · [guide](docs/connectors/mpesa.md) |
-| Airtel Money | | East and Central Africa | 🔜 | 🔜 | [help wanted](https://github.com/nativia-co/passerelle/issues) |
-| Moov Money | | West Africa | 🔜 | 🔜 | [help wanted](https://github.com/nativia-co/passerelle/issues) |
+| Simulator | built in | all | yes | yes | stable |
+| MTN MoMo | Collection (request to pay) | Cameroon, then all MTN markets | yes | planned | experimental · [guide](docs/connectors/mtn-momo.md) |
+| Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | yes | planned | experimental · [guide](docs/connectors/orange-money.md) |
+| Wave | Checkout | Senegal, Côte d'Ivoire | yes | planned | experimental · [guide](docs/connectors/wave.md) |
+| M-Pesa | Daraja M-Pesa Express (STK push) | Kenya | yes | planned | experimental · [guide](docs/connectors/mpesa.md) |
+| Airtel Money | | East and Central Africa | planned | planned | [help wanted](https://github.com/nativia-co/passerelle/issues/1) |
+| Moov Money | | West Africa | planned | planned | [help wanted](https://github.com/nativia-co/passerelle/issues/2) |
 
 "Experimental" means: written from the operator's public documentation and covered by tests with mocked responses, waiting for reports from real sandbox runs. If you have access to a sandbox, your feedback is the most valuable contribution right now.
 
 Writing a connector is about 150 lines: see [docs/writing-a-connector.md](docs/writing-a-connector.md).
+
+## Design system
+
+Every screen of Passerelle (the simulator dashboard, the customer page, the website) is built from one set of tokens and Web Components, published as `@nativia/passerelle-tokens` and `@nativia/passerelle-ui`. They will also be the base of the web SDK's payment sheet.
+
+```html
+<script type="module">import '@nativia/passerelle-ui/define';</script>
+<pas-checkout lang="fr"></pas-checkout>
+<pas-amount value="15000" currency="XAF"></pas-amount>
+```
+
+- **Proportions from the golden ratio.** Type grows by √φ (×1.272) from 15px, space follows Fibonacci (2, 3, 5, 8, 13, 21, 34, 55, 89, 144), layouts split 61.8 / 38.2.
+- **One colour, one meaning.** Kola green means paid, ochre means waiting, clay means failed, adire blue marks information and focus. Operator colours appear only in operator marks. Contrast is checked against WCAG AA in both themes.
+- **One shape.** The arch (height 0.382 of its span) is the logo, the operator mark and the progress indicator.
+- **No slop.** A written list of banned patterns, sourced, applies to visuals, copy and code: [docs/design/anti-slop.md](docs/design/anti-slop.md).
+
+Browse it at the [component gallery](https://nativia-co.github.io/passerelle/components.html) and read the rules in [docs/design](docs/design/README.md).
+
+## Repository layout
+
+| Package | Role |
+| --- | --- |
+| [`packages/core`](packages/core) | Domain, ports and the engine. No I/O of its own |
+| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa adapters |
+| [`packages/simulator`](packages/simulator) | Offline operators, scenarios, test helpers |
+| [`packages/server`](packages/server) | HTTP API and signed webhook delivery |
+| [`packages/passerelle`](packages/passerelle) | The `passerelle` command (`dev`, `start`, `scenarios`) |
+| [`packages/tokens`](packages/tokens) | Design tokens (W3C format) built to CSS, JS and TypeScript |
+| [`packages/ui`](packages/ui) | Web Components (Lit) |
+| [`packages/dashboard`](packages/dashboard) | Simulator dashboard and simulated customer page |
+| [`apps/site`](apps/site) | The website, deployed to GitHub Pages |
+
+Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
 ## Roadmap
 
 - [x] Core engine: routing, idempotency, status tracking, signed webhooks with retries
 - [x] Local simulator with 10 scenarios and a dashboard
 - [x] Collections for MTN MoMo, Orange Money, Wave and M-Pesa (experimental)
-- [x] Redirect flows (`next_action`) with a simulated checkout page
+- [x] Redirect flows (`next_action`) with a simulated customer page
+- [x] Design system: tokens, Web Components, dashboard and website
 - [ ] Validation of each connector against real sandboxes
 - [ ] Orange Money Cameroon USSD push ("MP" API)
 - [ ] Refunds and payouts on real connectors
@@ -243,7 +285,7 @@ Writing a connector is about 150 lines: see [docs/writing-a-connector.md](docs/w
 - [ ] Android (Kotlin) SDK with a ready made, accessible payment sheet
 - [ ] Flutter SDK, then iOS and React Native
 - [ ] Airtel Money and Moov Money connectors
-- [ ] French and English docs site, "First payment in 10 minutes" tutorial
+- [ ] French and English docs site with a first payment tutorial
 
 Open an issue to tell us which operator and country you need first.
 

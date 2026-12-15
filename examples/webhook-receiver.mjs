@@ -1,6 +1,6 @@
 // Minimal webhook receiver, no dependency.
 // 1. node examples/webhook-receiver.mjs
-// 2. node dist/src/cli/index.js dev --forward-to http://localhost:3000/webhooks
+// 2. node packages/passerelle/dist/cli.js dev --forward-to http://localhost:3000/webhooks
 // 3. Create a payment in the dashboard and watch this terminal.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';

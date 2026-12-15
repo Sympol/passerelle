@@ -1,0 +1,33 @@
+{
+  "name": "@nativia/passerelle-core",
+  "version": "0.1.0",
+  "description": "Domain, ports and orchestration engine of Passerelle (Open Mobile Money API).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./money": {
+      "types": "./dist/domain/money.d.ts",
+      "default": "./dist/domain/money.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nativia-co/passerelle.git",
+    "directory": "packages/core"
+  },
+  "dependencies": {}
+}

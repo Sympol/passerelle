@@ -1,0 +1,35 @@
+{
+  "name": "@nativia/passerelle-simulator",
+  "version": "0.1.0",
+  "description": "Offline simulator of every mobile money operator, with reproducible edge cases.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nativia-co/passerelle.git",
+    "directory": "packages/simulator"
+  },
+  "dependencies": {
+    "@nativia/passerelle-core": "0.1.0"
+  }
+}

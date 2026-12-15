@@ -1,52 +1,37 @@
 {
-  "name": "@nativia/passerelle",
-  "version": "0.1.0",
-  "description": "One open source API for mobile money in Africa (MTN MoMo, Orange Money, Wave, M-Pesa), with a local simulator.",
+  "name": "passerelle-monorepo",
+  "private": true,
+  "description": "Passerelle: one open source API for mobile money in Africa.",
   "license": "Apache-2.0",
   "type": "module",
-  "main": "dist/src/index.js",
-  "types": "dist/src/index.d.ts",
-  "bin": {
-    "passerelle": "dist/src/cli/index.js"
-  },
-  "files": [
-    "dist/src",
-    "spec",
-    "README.md",
-    "README.fr.md",
-    "LICENSE"
+  "workspaces": [
+    "packages/tokens",
+    "packages/core",
+    "packages/connectors",
+    "packages/simulator",
+    "packages/server",
+    "packages/ui",
+    "packages/dashboard",
+    "packages/passerelle",
+    "apps/site"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "npm run build && node dist/src/cli/index.js dev",
-    "start": "node dist/src/cli/index.js start",
-    "test": "npm run build && node --test dist/test/*.test.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build": "npm run build -w @nativia/passerelle-tokens && tsc -b packages/ui && npm run build -w @nativia/passerelle-dashboard && tsc -b packages/passerelle && npm run build -w passerelle-site",
+    "dev": "npm run build && node packages/passerelle/dist/cli.js dev",
+    "start": "node packages/passerelle/dist/cli.js start",
+    "test": "npm run build && node --test \"packages/*/dist/**/*.test.js\" && npm test -w @nativia/passerelle-tokens",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "clean": "rm -rf packages/*/dist apps/*/dist"
   },
-  "keywords": [
-    "mobile-money",
-    "momo",
-    "mtn",
-    "orange-money",
-    "wave",
-    "mpesa",
-    "airtel",
-    "payments",
-    "africa",
-    "simulator",
-    "fintech"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/nativia-co/passerelle.git"
-  },
-  "homepage": "https://github.com/nativia-co/passerelle#readme",
-  "bugs": "https://github.com/nativia-co/passerelle/issues",
   "devDependencies": {
+    "@biomejs/biome": "^2.6.0",
     "@types/node": "^22.10.0",
-    "typescript": "^5.7.0"
+    "esbuild": "^0.28.0",
+    "typescript": "^5.7.0",
+    "lit": "^3.3.0"
   }
 }

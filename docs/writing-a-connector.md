@@ -4,11 +4,11 @@ A connector translates the Open Mobile Money API into one operator's API. The en
 
 ## 1. Implement the interface
 
-Create `src/connectors/<operator>/index.ts`:
+Create `packages/connectors/src/<operator>/index.ts`:
 
 ```ts
-import type { Connector, ConnectorRequest, ConnectorResult } from '../../core/connector.js';
-import { ConnectorError } from '../../core/errors.js';
+import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
+import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
 
 export class WaveConnector implements Connector {
   readonly operator = 'wave' as const;
@@ -31,7 +31,8 @@ export class WaveConnector implements Connector {
 
 ## 2. Rules
 
-- **Idempotent initiation.** If the operator accepts a client reference, derive it from `req.id` (see `uuidFrom` in the MTN connector). A retry must never create a second debit.
+- **Idempotent initiation.** If the operator accepts a client reference, derive it from `req.id` (see `uuidFrom` in the MTN connector) and set `readonly idempotentInitiate = true`. Leave it out when the operator cannot deduplicate: the engine then never retries a failed initiation, because a retry could charge twice.
+- **Amounts.** `req.amount` is in the ISO 4217 minor unit. Use `toMajorString(req.amount, req.currency)` for APIs that take a decimal string, `toWholeMajor` for APIs that refuse cents.
 - **Retryable or not.** Throw `new ConnectorError(message, true)` for network errors, HTTP 5xx and 429; `false` for anything that will fail again.
 - **Normalized failures.** Map every operator reason to a `FailureCode` and keep the original text in `failureMessage`.
 - **No secrets in logs**, and no PIN ever.
@@ -39,8 +40,8 @@ export class WaveConnector implements Connector {
 
 ## 3. Test it
 
-Add `test/<operator>.test.ts` with a mocked `fetch` (copy `test/mtn-momo.test.ts`). Cover: success, each failure reason, retryable versus final errors, and the exact request the operator expects.
+Add `packages/connectors/src/<operator>/<operator>.test.ts` with a mocked `fetch` (copy `mtn-momo/mtn-momo.test.ts`). Cover: success, each failure reason, retryable versus final errors, and the exact request the operator expects.
 
 ## 4. Wire it
 
-Export it from `src/index.ts`, read its environment variables in `src/cli/index.ts`, add them to `.env.example`, and write `docs/connectors/<operator>.md` explaining how to get sandbox credentials.
+Export it from `packages/connectors/src/index.ts`, read its environment variables in `packages/passerelle/src/cli.ts`, add them to `.env.example`, and write `docs/connectors/<operator>.md` explaining how to get sandbox credentials.

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="Passerelle : une seule API open source pour le mobile money en Afrique" width="100%">
+<img src=".github/assets/banner.png" alt="Passerelle : une seule API pour le mobile money en Afrique. Un paiement de 15 000 FCFA reçu par MTN MoMo." width="100%">
 
 <br>
 
@@ -8,10 +8,10 @@
 
 [![CI](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml/badge.svg)](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml)
 [![Licence : Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
-![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
 [![PRs bienvenues](https://img.shields.io/badge/PRs-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
 
-[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs) · [Contribuer](CONTRIBUTING.md)
+[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md)
 
 </div>
 
@@ -19,7 +19,7 @@
 
 ## Pourquoi
 
-Le mobile money a traité plus de 2 000 milliards de dollars en 2025, et l'Afrique paie avec un téléphone, pas avec une carte. Pourtant, l'intégrer reste un parcours du combattant :
+Dans une grande partie de l'Afrique, on paie avec un téléphone, pas avec une carte. Intégrer le mobile money reste pourtant pénible :
 
 - chaque opérateur a sa propre API, son format de webhook et son bac à sable, pays par pays ;
 - les bacs à sable sont instables, ou exigent un contrat marchand avant la première ligne de code ;
@@ -33,10 +33,11 @@ Le mobile money a traité plus de 2 000 milliards de dollars en 2025, et l'Afriq
 - **Une seule API** pour encaisser (paiements) et verser (versements), avec des statuts et des codes d'échec normalisés.
 - **Simulateur local** de tous les opérateurs, avec tableau de bord : solde insuffisant, PIN refusé, délai expiré, API opérateur instable, webhook en double, le tout hors ligne.
 - **Webhooks signés** (HMAC-SHA256, protection contre le rejeu), livrés au moins une fois avec relances automatiques.
-- **Clés d'idempotence** : une requête relancée ne débite jamais deux fois.
-- **Suivi automatique** de chaque transaction jusqu'à son statut final.
+- **Clés d'idempotence** : la clé est réservée avant l'appel à l'opérateur, donc une requête relancée ou envoyée deux fois renvoie la première transaction au lieu d'en créer une seconde.
+- **Suivi automatique** de chaque transaction jusqu'à son statut final, avec un seul événement final émis.
 - **Détection de l'opérateur** à partir du numéro (Cameroun pour l'instant, les autres pays sont bienvenus).
-- **Aucune dépendance** à l'exécution, Node.js 20+, une seule image Docker.
+- **Un design system** de Web Components (`<pas-checkout>`, `<pas-amount>`...) utilisables en HTML simple, React, Vue, Angular et Svelte.
+- **Aucune dépendance** à l'exécution côté serveur, Node.js 22+, une seule image Docker.
 
 ## Démarrage rapide
 
@@ -66,9 +67,10 @@ Le paiement est créé en `pending`, le client simulé confirme trois secondes p
 Pour recevoir les webhooks dans votre application :
 
 ```bash
-npm run build
-node dist/src/cli/index.js dev --forward-to http://localhost:3000/webhooks
+npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
+
+Les montants sont des entiers dans l'unité mineure de la devise (ISO 4217) : le XAF et le XOF n'en ont pas (`500` vaut 500 FCFA), le KES en a deux (`50000` vaut 500,00 KES).
 
 ## Le simulateur
 
@@ -85,13 +87,15 @@ Comme les numéros de carte de test, **les quatre derniers chiffres du numéro**
 | `0006` | pas de compte mobile money | `failed` / `invalid_account` immédiatement |
 | `0007` | plafond atteint | `failed` / `limit_exceeded` |
 | `0008` | réseau saturé | `succeeded` après 20 s |
-| `0009` | manuel | reste `pending` jusqu'à ce que vous cliquiez Approuver ou Refuser |
+| `0009` | manuel | reste `pending` jusqu'à ce que vous l'approuviez ou le refusiez dans le tableau de bord |
 
 Exemple : `+237670000001` est un numéro MTN Cameroun qui échoue toujours pour solde insuffisant.
 
-<img align="right" src=".github/assets/checkout.png" alt="Page de paiement Wave simulée" width="240">
+<img align="right" src=".github/assets/checkout.png" alt="Page client Wave simulée : le montant, ce qu'il faut faire sur le téléphone, un compte à rebours et deux boutons pour jouer le client" width="240">
 
-**Les parcours avec redirection aussi.** Wave et Orange Money Web Payment envoient le client sur une page de paiement. Dans le simulateur, ces paiements reçoivent un `next_action.url` vers une fausse page de paiement où l'on confirme ou annule : votre application gère exactement le même parcours qu'en production, hors ligne.
+**Les parcours avec redirection aussi.** Wave et Orange Money Web Payment envoient le client sur une page de paiement. Dans le simulateur, ces paiements reçoivent un `next_action.url` vers une page simulée où vous jouez le téléphone du client : votre application gère le même parcours qu'en production, hors ligne.
+
+Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API : elle lit une vue publique et masquée du paiement (`GET /v1/checkout/:id`). En mobile money, le code secret se saisit sur le téléphone uniquement ; une page web qui le demande habitue les gens au hameçonnage.
 
 <br clear="right">
 
@@ -99,14 +103,25 @@ Exemple : `+237670000001` est un numéro MTN Cameroun qui échoue toujours pour 
 
 | Opérateur | API | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
-| Simulateur | intégré | tous | ✅ | ✅ | stable |
-| MTN MoMo | Collection | Cameroun, puis tous les marchés MTN | ✅ | 🔜 | expérimental · [guide](docs/connectors/mtn-momo.md) |
-| Orange Money | Web Payment | Cameroun, Côte d'Ivoire, Sénégal, Mali... | ✅ | 🔜 | expérimental · [guide](docs/connectors/orange-money.md) |
-| Wave | Checkout | Sénégal, Côte d'Ivoire | ✅ | 🔜 | expérimental · [guide](docs/connectors/wave.md) |
-| M-Pesa | Daraja (STK push) | Kenya | ✅ | 🔜 | expérimental · [guide](docs/connectors/mpesa.md) |
-| Airtel Money, Moov Money | | | 🔜 | 🔜 | [contributions bienvenues](https://github.com/nativia-co/passerelle/issues) |
+| Simulateur | intégré | tous | oui | oui | stable |
+| MTN MoMo | Collection | Cameroun, puis tous les marchés MTN | oui | prévu | expérimental · [guide](docs/connectors/mtn-momo.md) |
+| Orange Money | Web Payment | Cameroun, Côte d'Ivoire, Sénégal, Mali... | oui | prévu | expérimental · [guide](docs/connectors/orange-money.md) |
+| Wave | Checkout | Sénégal, Côte d'Ivoire | oui | prévu | expérimental · [guide](docs/connectors/wave.md) |
+| M-Pesa | Daraja (STK push) | Kenya | oui | prévu | expérimental · [guide](docs/connectors/mpesa.md) |
+| Airtel Money, Moov Money | | | prévu | prévu | [contributions bienvenues](https://github.com/nativia-co/passerelle/issues) |
 
 « Expérimental » signifie : écrit d'après la documentation publique de l'opérateur et couvert par des tests avec réponses simulées, en attente de retours sur de vrais bacs à sable. Si vous avez accès à un bac à sable, votre retour est la contribution la plus précieuse aujourd'hui.
+
+## Design system
+
+Tous les écrans de Passerelle (tableau de bord, page client, site) sont construits avec un seul jeu de tokens et de Web Components : `@nativia/passerelle-tokens` et `@nativia/passerelle-ui`.
+
+- **Des proportions tirées du nombre d'or.** La typographie grandit de √φ (×1,272) à partir de 15 px, les espacements suivent Fibonacci, les mises en page se partagent 61,8 / 38,2.
+- **Une couleur, un sens.** Vert kola : payé. Ocre : en attente. Argile : échec. Bleu adire : information et focus. Contrastes vérifiés WCAG AA dans les deux thèmes.
+- **Une seule forme.** L'arche (hauteur 0,382 de sa portée) sert de logo, de marque opérateur et d'indicateur de progression.
+- **Zéro slop.** Une liste écrite et sourcée des motifs interdits, pour les visuels, les textes et le code : [docs/design/anti-slop.md](docs/design/anti-slop.md).
+
+Galerie des composants : [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Règles : [docs/design](docs/design/README.md).
 
 ## API, webhooks et mise en production
 
@@ -117,7 +132,8 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec relances
 - [x] Simulateur local avec 10 scénarios et tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
-- [x] Parcours avec redirection (`next_action`) et page de paiement simulée
+- [x] Parcours avec redirection (`next_action`) et page client simulée
+- [x] Design system : tokens, Web Components, tableau de bord et site
 - [ ] Validation de chaque connecteur sur les vrais bacs à sable
 - [ ] Orange Money Cameroun en push USSD (API « MP »)
 - [ ] Remboursements et versements sur les vrais connecteurs
@@ -126,7 +142,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [ ] SDK Android (Kotlin) avec écran de paiement prêt à l'emploi et accessible
 - [ ] SDK Flutter, puis iOS et React Native
 - [ ] Connecteurs Airtel Money et Moov Money
-- [ ] Documentation bilingue et tutoriel « Premier paiement en 10 minutes »
+- [ ] Documentation bilingue avec un tutoriel de premier paiement
 
 ## Contribuer
 

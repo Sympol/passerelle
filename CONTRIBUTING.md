@@ -7,49 +7,62 @@ Thank you for helping make mobile money easy to integrate for every developer. I
 - **Write a connector** for an operator and country you know: see [docs/writing-a-connector.md](docs/writing-a-connector.md). This is the most valuable contribution.
 - **Test against a real sandbox** and report what differs from the docs.
 - **Add a simulator scenario** you met in production (a strange error, a slow network).
-- **Add phone prefixes** for your country in `src/core/phone.ts`, with a source.
+- **Add phone prefixes** for your country in `packages/core/src/domain/phone.ts`, with a source.
 - **Improve the docs** or translate them.
 - **Pick an issue** labeled `good first issue` or `help wanted`.
 
 ## Development
 
-Requirements: Node.js 20 or newer. No operator account is needed.
+Requirements: Node.js 22 or newer. No operator account is needed.
 
 ```bash
 git clone https://github.com/nativia-co/passerelle.git
 cd passerelle
 npm install
 npm test        # build + all tests
+npm run lint    # Biome: formatting and lint rules
 npm run dev     # simulator and dashboard on http://localhost:8787
 ```
 
-Project layout:
+Project layout (an npm workspaces monorepo, see [ARCHITECTURE.md](ARCHITECTURE.md)):
 
 ```
-src/core/          engine, types, idempotency store, webhooks, signatures
-src/simulator/     fake operators and test scenarios
-src/connectors/    one folder per real operator
-src/server/        HTTP API and dev dashboard
-src/cli/           the `passerelle` command
-spec/openapi.yaml  the Open Mobile Money API contract
-test/              node:test suites
+packages/core/         domain, ports and the engine (no I/O of its own)
+packages/connectors/   one folder per real operator
+packages/simulator/    fake operators, scenarios, test helpers
+packages/server/       HTTP API and signed webhooks
+packages/passerelle/   the `passerelle` command
+packages/tokens/       design tokens (W3C format)
+packages/ui/           Web Components (Lit)
+packages/dashboard/    simulator dashboard and customer page
+apps/site/             the website (GitHub Pages)
+spec/openapi.yaml      the Open Mobile Money API contract
+docs/adr/              architecture decision records
+docs/design/           design rules, including the anti-slop list
 ```
+
+Tests live next to the code they test (`*.test.ts`) and run with `node:test`.
 
 ## Pull requests
 
 1. Open an issue first for large changes, so we agree on the approach.
 2. Keep pull requests focused: one connector or one fix at a time.
 3. Add tests. Connectors are tested with a mocked `fetch`, never with real credentials.
-4. Run `npm test` before pushing. CI runs it on Node 20 and 22.
+4. Run `npm test` and `npm run lint` before pushing. CI runs both on Node 22.
 5. Never commit API keys, tokens or real customer phone numbers. Use the simulator numbers.
 6. Explain in the description what you tested and against which sandbox.
 
 ## Rules for payment code
 
 - Passerelle never holds funds and never stores PINs.
-- A retried request must never create a second debit: use deterministic references.
+- A retried request must never create a second debit: use deterministic references. Set `idempotentInitiate` on your connector only if the operator really deduplicates on that reference; otherwise the engine will not retry.
+- Amounts are integers in the ISO 4217 minor unit. Convert with `toMajorString` or `toWholeMajor` from the core, never with floating point.
 - Map every operator error to a normalized `FailureCode`; keep the raw message in `failure_message`.
 - Errors that may succeed on retry (5xx, 429, network) are `retryable`; the rest are not.
+
+## Rules for interface code and copy
+
+Read [docs/design/README.md](docs/design/README.md) and [docs/design/anti-slop.md](docs/design/anti-slop.md). In short: tokens only, no hard-coded colours or sizes; one colour per meaning; never ask for a PIN on a web page; customer-facing text in French first.
 
 ## Code of conduct
 

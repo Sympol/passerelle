@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import { parseArgs } from 'node:util';
+import { type Connector, consoleLogger, Engine, OPERATORS } from '@nativia/passerelle-core';
+import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, WaveConnector } from '@nativia/passerelle-connectors';
+import { dashboardAssets } from '@nativia/passerelle-dashboard';
+import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
+import { DuplicateWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
+
+const VERSION = '0.1.0';
+const DEV_KEY = 'sk_test_passerelle';
+
+const HELP = `Passerelle ${VERSION} · one open source API for mobile money
+
+Usage:
+  passerelle dev [options]     Local simulator of every operator, with a dashboard
+  passerelle start             Server configured by environment variables (see .env.example)
+  passerelle scenarios         List the simulator's test phone numbers
+
+Options for dev:
+  -p, --port <port>            Port (default 8787, or $PORT)
+  -f, --forward-to <url>       Send signed webhooks to this URL (repeatable)
+      --webhook-secret <s>     Secret used to sign webhooks (default whsec_test_passerelle)
+      --delay <ms>             Time before the simulated customer confirms (default 3000)
+  -h, --help                   Show this help
+  -v, --version                Show the version
+`;
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      port: { type: 'string', short: 'p' },
+      'forward-to': { type: 'string', short: 'f', multiple: true },
+      'webhook-secret': { type: 'string' },
+      delay: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+    },
+  });
+  if (values.version) return console.log(VERSION);
+  const command = positionals[0];
+  if (values.help || !command) return console.log(HELP);
+
+  if (command === 'scenarios') {
+    console.log('Simulator: the last four digits of the phone number choose the outcome.\n');
+    for (const s of SCENARIOS) console.log(`  …${s.suffix}  ${s.name.padEnd(20)} ${s.description}`);
+    console.log('\nExample: +237670000001 (MTN Cameroon) always fails with insufficient_funds.');
+    return;
+  }
+
+  const port = Number(values.port ?? process.env.PORT ?? 8787);
+
+  if (command === 'dev') {
+    const delay = values.delay ? Number(values.delay) : undefined;
+    const network = new SimulatedNetwork({ publicUrl: `http://localhost:${port}`, ...(delay !== undefined ? { confirmDelayMs: delay } : {}) });
+    const secret = values['webhook-secret'] ?? process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle';
+    const endpoints = (values['forward-to'] ?? []).map((url) => ({ url, secret }));
+    const webhooks = new WebhookDispatcher({ endpoints, retryDelaysMs: [1_000, 3_000, 10_000], logger: consoleLogger });
+    const engine = new Engine({
+      connectors: network.connectors(OPERATORS),
+      publishers: [new DuplicateWebhookPublisher(webhooks)],
+      logger: consoleLogger,
+      expireAfterMs: 120_000,
+    });
+    const apiKey = process.env.PASSERELLE_API_KEY ?? DEV_KEY;
+    const routes = simulatorRoutes({
+      network,
+      engine,
+      webhookLog: () => ({ deliveries: webhooks.deliveries, endpoints: webhooks.endpoints.map((e) => e.url) }),
+    });
+    const server = createPasserelleServer({ engine, apiKey, routes, ui: dashboardAssets() });
+    server.listen(port, () => {
+      console.log(`
+  Passerelle simulator ready
+
+  Dashboard   http://localhost:${port}
+  API         http://localhost:${port}/v1
+  API key     ${apiKey}
+  Webhooks    ${endpoints.length ? `${endpoints.map((e) => e.url).join(', ')} (secret: ${secret})` : 'none (add --forward-to http://localhost:3000/webhooks)'}
+
+  Try it:
+  curl -s http://localhost:${port}/v1/payments \\
+    -H "Authorization: Bearer ${apiKey}" -H "Content-Type: application/json" \\
+    -d '{"amount": 500, "currency": "XAF", "phone": "+237670000000"}'
+`);
+    });
+    shutdownOn(() => {
+      engine.close();
+      server.close();
+    });
+    return;
+  }
+
+  if (command === 'start') {
+    const apiKey = process.env.PASSERELLE_API_KEY;
+    if (!apiKey || apiKey.length < 16) {
+      console.error(`PASSERELLE_API_KEY is required (16 characters minimum). Example: ${'sk_live_' + randomBytes(18).toString('hex')}`);
+      process.exit(1);
+    }
+    const connectors: Connector[] = [];
+    if (process.env.MTN_MOMO_SUBSCRIPTION_KEY) {
+      connectors.push(
+        new MtnMomoConnector({
+          subscriptionKey: required('MTN_MOMO_SUBSCRIPTION_KEY'),
+          apiUser: required('MTN_MOMO_API_USER'),
+          apiKey: required('MTN_MOMO_API_KEY'),
+          targetEnvironment: process.env.MTN_MOMO_TARGET_ENVIRONMENT ?? 'sandbox',
+          ...(process.env.MTN_MOMO_BASE_URL ? { baseUrl: process.env.MTN_MOMO_BASE_URL } : {}),
+        }),
+      );
+    }
+    if (process.env.ORANGE_MONEY_MERCHANT_KEY) {
+      connectors.push(
+        new OrangeMoneyConnector({
+          authorization: required('ORANGE_MONEY_AUTHORIZATION'),
+          merchantKey: required('ORANGE_MONEY_MERCHANT_KEY'),
+          country: process.env.ORANGE_MONEY_COUNTRY ?? 'dev',
+          returnUrl: required('PASSERELLE_RETURN_URL'),
+          cancelUrl: process.env.PASSERELLE_CANCEL_URL ?? required('PASSERELLE_RETURN_URL'),
+          notifUrl: process.env.ORANGE_MONEY_NOTIF_URL ?? required('PASSERELLE_RETURN_URL'),
+          ...(process.env.ORANGE_MONEY_MERCHANT_NAME ? { merchantName: process.env.ORANGE_MONEY_MERCHANT_NAME } : {}),
+        }),
+      );
+    }
+    if (process.env.WAVE_API_KEY) {
+      connectors.push(
+        new WaveConnector({
+          apiKey: required('WAVE_API_KEY'),
+          successUrl: required('PASSERELLE_RETURN_URL'),
+          errorUrl: process.env.PASSERELLE_CANCEL_URL ?? required('PASSERELLE_RETURN_URL'),
+        }),
+      );
+    }
+    if (process.env.MPESA_CONSUMER_KEY) {
+      connectors.push(
+        new MpesaConnector({
+          consumerKey: required('MPESA_CONSUMER_KEY'),
+          consumerSecret: required('MPESA_CONSUMER_SECRET'),
+          shortCode: required('MPESA_SHORTCODE'),
+          passkey: required('MPESA_PASSKEY'),
+          callbackUrl: required('MPESA_CALLBACK_URL'),
+          environment: process.env.MPESA_ENVIRONMENT === 'production' ? 'production' : 'sandbox',
+        }),
+      );
+    }
+    let network: SimulatedNetwork | undefined;
+    if (process.env.PASSERELLE_SIMULATOR === 'true') {
+      network = new SimulatedNetwork();
+      const covered = new Set(connectors.map((c) => c.operator));
+      connectors.push(...network.connectors(OPERATORS.filter((o) => !covered.has(o))));
+    }
+    if (!connectors.length) {
+      console.error('No connector configured. Set MTN_MOMO_*, ORANGE_MONEY_*, WAVE_* or MPESA_* variables (see .env.example), or PASSERELLE_SIMULATOR=true.');
+      process.exit(1);
+    }
+    const urls = (process.env.PASSERELLE_WEBHOOK_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const endpoints: WebhookEndpoint[] = urls.map((url) => ({ url, secret: required('PASSERELLE_WEBHOOK_SECRET') }));
+    const webhooks = new WebhookDispatcher({ endpoints, logger: consoleLogger });
+    const engine = new Engine({ connectors, publishers: network ? [new DuplicateWebhookPublisher(webhooks)] : [webhooks], logger: consoleLogger });
+    // Never serve the developer dashboard here: it would carry the API key to the browser.
+    const server = createPasserelleServer({
+      engine,
+      apiKey,
+      ...(network ? { routes: simulatorRoutes({ network, engine }), ui: dashboardAssets({ dashboard: false }) } : {}),
+    });
+    const resumed = await engine.resume();
+    if (resumed) consoleLogger.info(`resumed polling of ${resumed} pending transaction(s)`);
+    server.listen(port, () => {
+      consoleLogger.info(`listening on :${port} with ${connectors.map((c) => c.name).join(', ')}`);
+    });
+    shutdownOn(() => {
+      engine.close();
+      server.close();
+    });
+    return;
+  }
+
+  console.error(`Unknown command "${command}".\n`);
+  console.log(HELP);
+  process.exit(1);
+}
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing environment variable ${name}`);
+    process.exit(1);
+  }
+  return v;
+}
+
+function shutdownOn(stop: () => void) {
+  for (const sig of ['SIGINT', 'SIGTERM'] as const)
+    process.once(sig, () => {
+      stop();
+      process.exit(0);
+    });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

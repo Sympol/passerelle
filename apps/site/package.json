@@ -1,0 +1,13 @@
+{
+  "name": "passerelle-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@nativia/passerelle-tokens": "0.1.0",
+    "@nativia/passerelle-ui": "0.1.0"
+  }
+}

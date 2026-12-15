@@ -27,7 +27,7 @@ pas-checkout:not(:defined), pas-button:not(:defined), pas-operator:not(:defined)
 .hero .rives { width: 89px; margin-bottom: var(--pas-space-5); }
 .headline { margin: 0; max-width: 12em; font-size: var(--pas-font-size-display-xl); line-height: 1.04; font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.045em; text-wrap: balance; }
 .headline .w { display: inline-block; }
-.ops-line { margin: 0; font: var(--pas-font-weight-regular) var(--pas-font-size-body) var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-text-muted); }
+.ops-line { margin: 0; display: flex; justify-content: center; gap: var(--pas-space-4); }
 .hero .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pas-space-4); margin-top: var(--pas-space-5); }
 
 /* The photo: people, a phone, and the payments that cross between them. Its corners follow the
@@ -41,9 +41,7 @@ pas-checkout:not(:defined), pas-button:not(:defined), pas-operator:not(:defined)
 .chip b { display: block; font-weight: var(--pas-font-weight-semibold); }
 .chip small { display: block; font-size: 11px; color: var(--pas-color-ink-600); }
 .chip strong { margin-left: var(--pas-space-5); font: var(--pas-font-weight-medium) 13px var(--pas-font-family-mono); font-stretch: 87.5%; }
-.chip .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 13px 13px 13px 5px; background: var(--pas-color-green-500); }
-.chip .mark svg { width: 21px; fill: var(--pas-color-white); transform: translateY(-4%); }
-.chip-paid strong { color: var(--pas-color-green-700); }
+.chip strong { color: var(--pas-color-green-700); }
 .chip-paid { left: 4%; top: 34%; }
 .chip-wave { right: 4%; top: 9%; }
 .chip-mpesa { left: 7%; bottom: 13%; }
@@ -89,8 +87,6 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .route { width: 360px; display: grid; gap: var(--pas-space-5); padding: var(--pas-space-5); border-radius: var(--pas-shape-card); background: var(--pas-color-surface-sunken); }
 .route .in { margin: 0; padding: 0 var(--pas-space-3); font: var(--pas-font-weight-medium) 13px var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-text); }
 .route .in .cc { color: var(--pas-color-text-muted); }
-.route .in mark { color: inherit; background: none; border-radius: 5px; padding: 1px 3px; transition: background-color var(--pas-duration-slow), color var(--pas-duration-slow); }
-.zz-steps > li.on .route .in mark { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
 .route ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-2); }
 .route ul li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--pas-space-4); padding: var(--pas-space-3) var(--pas-space-4); border-radius: 21px 21px 21px 8px; font-size: 13px;
   transition: background-color var(--pas-duration-slow), box-shadow var(--pas-duration-slow), opacity var(--pas-duration-slow), transform 610ms var(--pas-easing-out); }

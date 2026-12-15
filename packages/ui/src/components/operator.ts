@@ -33,8 +33,10 @@ export class PasOperator extends LitElement {
     visuallyHidden,
     css`
       :host { display: inline-flex; align-items: center; gap: var(--pas-space-4); font-weight: var(--pas-font-weight-semibold); font-size: var(--pas-font-size-body); }
-      .mark { width: var(--pas-size-control-sm); height: var(--pas-size-control-sm); border-radius: var(--pas-shape-badge); background: var(--pas-color-surface-sunken); display: grid; place-items: center; flex: none; }
-      .mark.logo { overflow: hidden; box-shadow: inset 0 0 0 var(--pas-border-width-hairline, 1px) var(--pas-color-line); }
+      /* A light tile in both themes, like the operators' own tiles, so every brand colour reads on
+         it. The hairline sits over the logo, so a white logo tile keeps its edge on a white page. */
+      .mark { position: relative; width: var(--pas-size-control-sm); height: var(--pas-size-control-sm); border-radius: var(--pas-shape-badge); background: var(--pas-color-paper-50); display: grid; place-items: center; flex: none; overflow: hidden; }
+      .mark::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 24 29 / 0.08); pointer-events: none; }
       .mark.logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
       /* Sized from the mark so the symbol stays centred at any size, nudged up for its low weight. */
       svg { width: 62%; aspect-ratio: 100 / 61.8; transform: translateY(-4%); }

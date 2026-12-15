@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { defineOnce } from '../internal/define.js';
-import { currencyLabel, formatPhone } from '../internal/format.js';
+import { formatPhone } from '../internal/format.js';
 import { COPY, lang } from '../internal/i18n.js';
 import { operatorInfo } from '../internal/operators.js';
 import { base } from '../internal/styles.js';
@@ -143,7 +143,7 @@ export class PasCheckout extends LitElement {
       <dl>
         <dt>${t.from}</dt><dd class="mono">${formatPhone(tx.phone)}</dd>
         <dt>${t.reference}</dt><dd class="mono">${tx.reference ?? tx.id}</dd>
-        <dt>${t.via}</dt><dd>${operatorInfo(tx.operator).name} · ${currencyLabel(tx.currency)}</dd>
+        <dt>${t.via}</dt><dd>${operatorInfo(tx.operator).name}</dd>
       </dl>
       ${pending ? html`<span class="safety">${t.neverPin}</span>` : nothing}
       <span class="note"><slot name="note"></slot></span>

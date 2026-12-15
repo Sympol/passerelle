@@ -275,6 +275,14 @@ Every screen of Passerelle (the simulator dashboard, the customer page, the webs
 
 Browse it at the [component gallery](https://nativia-co.github.io/passerelle/components.html) and read the rules in [docs/design](docs/design/README.md).
 
+## Android SDK
+
+A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice with the operators' own logos, phone number with country prefix, waiting, success and failure screens, French and English, light and dark. The app never holds your secret key: the sheet asks your backend to create the payment, then follows it through Passerelle's public checkout view.
+
+![The Android payment sheet](.github/assets/android-sheet.png)
+
+Preview, Android 7.0 and newer. Read [sdk/android](sdk/android/README.md) to add it to your app.
+
 ## Repository layout
 
 | Package | Role |
@@ -288,6 +296,7 @@ Browse it at the [component gallery](https://nativia-co.github.io/passerelle/com
 | [`packages/ui`](packages/ui) | Web Components (Lit) |
 | [`packages/dashboard`](packages/dashboard) | Simulator dashboard and simulated customer page |
 | [`apps/site`](apps/site) | The website, deployed to GitHub Pages |
+| [`sdk/android`](sdk/android) | Kotlin SDK and Compose payment sheet |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -306,7 +315,8 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [ ] PostgreSQL storage
 - [x] Docker image on GitHub Container Registry and npm release workflow
 - [x] First release on npm (`@nativia/passerelle`)
-- [ ] Android (Kotlin) SDK with a ready made, accessible payment sheet
+- [x] Android (Kotlin) SDK with a ready made payment sheet (preview)
+- [ ] Android SDK on Maven Central
 - [ ] Flutter SDK, then iOS and React Native
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
@@ -323,4 +333,4 @@ Contributions of every size are welcome: a connector for your country, a fix, a 
 
 ## License
 
-[Apache 2.0](LICENSE). Built in Cameroon by [Nativia](https://nativia.co) and contributors.
+[Apache 2.0](LICENSE), except the operator logos in `sdk/android/passerelle/src/brand`, which are trademarks of their owners ([notice](sdk/android/passerelle/brand/NOTICE.md)). Built in Cameroon by [Nativia](https://nativia.co) and contributors.

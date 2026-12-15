@@ -102,9 +102,13 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :passerelle:testDebugUnitTest :passerelle:publishToMavenCentral -PVERSION_NAME="${TAG#v}"
+        run: |
+          # Pasting into the secrets form often drops the blank line that must follow the BEGIN
+          # line, and Gradle then cannot read the key. Rebuild the armor: no blank lines, then one.
+          export ORG_GRADLE_PROJECT_signingInMemoryKey="$(printf '%s\n' "$SIGNING_KEY" | sed '/^[[:space:]]*$/d' | sed '1G')"
+          ./gradlew --no-daemon :passerelle:testDebugUnitTest :passerelle:publishToMavenCentral -PVERSION_NAME="${TAG#v}"
       - name: Not configured
         if: env.HAS_CENTRAL != 'true'
         working-directory: .

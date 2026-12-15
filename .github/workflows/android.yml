@@ -31,6 +31,9 @@ jobs:
         run: ./gradlew --no-daemon :passerelle:testDebugUnitTest -Proborazzi.test.record=true
       - name: Build the sample app
         run: ./gradlew --no-daemon :sample:assembleDebug
+      - name: Print screenshots (review copy, branch only)
+        if: always() && github.ref == 'refs/heads/android-sdk'
+        run: echo "SHOTS:$(tar czf - -C passerelle screenshots | base64 -w0)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

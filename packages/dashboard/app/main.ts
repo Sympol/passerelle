@@ -133,10 +133,10 @@ function sendForm() {
         </select>
       </pas-field>
       <pas-field label="Type">
-        <select name="kind"><option value="payments">Collect a payment</option><option value="payouts">Send a payout</option></select>
+        <select name="kind"><option value="payments">Payment</option><option value="payouts">Payout</option></select>
       </pas-field>
-      <pas-field class="wide" label="Amount" hint=${`In ${CURRENCY[state.operator] === 'XAF' || CURRENCY[state.operator] === 'XOF' ? 'FCFA' : CURRENCY[state.operator]}. The customer's number ends with ${state.scenario}: choose the outcome below.`}>
-        <input name="amount" type="number" inputmode="numeric" min="1" value="5000" required />
+      <pas-field class="wide" label="Amount" trailing=${CURRENCY[state.operator] === 'XAF' || CURRENCY[state.operator] === 'XOF' ? 'FCFA' : CURRENCY[state.operator]} hint=${`The customer's number ends with ${state.scenario}: choose the outcome below.`}>
+        <input name="amount" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" value="5000" required />
       </pas-field>
       <pas-button class="wide" type="submit" full ?loading=${state.busy}>Send test payment</pas-button>
     </form>

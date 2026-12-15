@@ -30,7 +30,7 @@ main { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-sp
 .figure .line b { color: var(--pas-color-text); font-weight: var(--pas-font-weight-semibold); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pas-space-5); margin-bottom: var(--pas-space-5); }
 
-form.send { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-5); }
+form.send { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-6) var(--pas-space-5); }
 form.send .wide { grid-column: 1 / -1; }
 .error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
 

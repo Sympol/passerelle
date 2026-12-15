@@ -150,10 +150,11 @@
       </section>
 
       <section class="specimen" aria-labelledby="c-field">
-        <div class="col"><pas-text id="c-field" variant="title" as="h2">Field</pas-text><pas-text variant="body" tone="muted" as="p">Wraps a native input, so autofill, numeric keyboards and forms keep working on every phone.</pas-text></div>
+        <div class="col"><pas-text id="c-field" variant="title" as="h2">Field</pas-text><pas-text variant="body" tone="muted" as="p">Wraps a native input or select, so autofill, numeric keyboards and forms keep working on every phone. A soft well with the minor corner bottom left; prefix, value, suffix and chevron share one 21px inset, so the field is symmetric.</pas-text></div>
         <div class="col">
-          <pas-field label="Phone number" hint="International format, for example +237 6 70 00 00 00"><input type="tel" value="+237 6 70 00 00 00" /></pas-field>
-          <pas-field label="Amount" error="Enter an amount above 0"><input type="number" value="0" /></pas-field>
+          <pas-field label="Operator"><select><option>MTN MoMo</option><option>Orange Money</option><option>Wave</option><option>M-Pesa</option></select></pas-field>
+          <pas-field label="Phone number" leading="+237" hint="The number that will receive the request"><input type="tel" inputmode="tel" autocomplete="tel-national" value="6 70 00 00 00" /></pas-field>
+          <pas-field label="Amount" trailing="FCFA" error="Enter an amount above 0"><input type="text" inputmode="numeric" value="0" /></pas-field>
         </div>
       </section>
 

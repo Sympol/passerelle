@@ -480,8 +480,9 @@
   "shape": {
     "$description": "Les deux rives: every surface has three major corners and one minor corner (bottom-left), in a ratio close to phi squared. Never four equal corners.",
     "input": {
-      "$value": "8px 8px 8px 3px",
-      "$type": "dimension"
+      "$value": "13px 13px 13px 5px",
+      "$type": "dimension",
+      "$description": "Fields: the minor corner bottom left, 13 to 5, close to phi squared, so it reads as intended at 55px high."
     },
     "badge": {
       "$value": "13px 13px 13px 3px",

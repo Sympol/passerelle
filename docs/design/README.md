@@ -65,3 +65,9 @@ Polymorphic where it removes duplication: `pas-button` becomes a link with `href
 ## Visuals
 
 `.github/assets/banner.png` and `social-preview.png` are screenshots of `apps/site/src/banner.html`, which renders the real `pas-checkout`. To change them, edit that page, run `npm run build`, serve `apps/site/dist` and capture `banner.html` at 1280 × 640.
+
+## Fields
+
+A field is a soft well, a 6% tint of the text colour, so it reads on any surface in both themes. No hard border. It is 55px high and shaped with the three major corners and the minor one bottom left (`--pas-shape-input`, 13/5, close to φ²). The value, a leading label (`+237`), a trailing unit (`FCFA`) and the select chevron all sit on the same 21px inset, so the field is symmetric. The chevron is ours, drawn on the golden ratio (10 × 6.18), never the browser's.
+
+Motion: on focus a 2px cobalt ring and a halo come in, the label turns cobalt and the chevron moves down 2px. An error turns the ring and the label red, nudges the field once (3px, 377ms) and slides the message in. Nothing moves under `prefers-reduced-motion`.

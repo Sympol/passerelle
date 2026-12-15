@@ -11,7 +11,14 @@ export interface SimulatorOptions {
   slowDelayMs?: number;
   /** Time before the `timeout` scenario expires. Default 15s. */
   timeoutMs?: number;
+  /**
+   * Public URL of the dev server. When set, simulated Wave and Orange Money payments get a
+   * `next_action.url` to a fake checkout page, like the real redirect flow.
+   */
+  publicUrl?: string;
 }
+
+const REDIRECT_OPERATORS: readonly Operator[] = ['wave', 'orange_money'];
 
 interface SimulatedTransaction {
   scenario: string;
@@ -35,12 +42,12 @@ export class SimulatedNetwork {
   readonly transactions = new Map<string, SimulatedTransaction>();
   readonly flakyAttempts = new Map<string, number>();
 
-  constructor(readonly options: SimulatorOptions = {}) {}
+  constructor(public options: SimulatorOptions = {}) {}
 
-  /** Approves or declines a payment that uses the `manual` scenario. */
+  /** Approves or declines a simulated transaction, as the customer would on their phone. */
   resolve(operatorReference: string, outcome: 'succeeded' | 'failed'): boolean {
     const tx = this.transactions.get(operatorReference);
-    if (!tx || tx.scenario !== 'manual') return false;
+    if (!tx || tx.manual) return false;
     tx.manual = outcome;
     return true;
   }
@@ -78,6 +85,9 @@ export class SimulatorConnector implements Connector {
     const operatorReference = newId('sim');
     this.network.transactions.set(operatorReference, { scenario, createdAt: Date.now() });
     if (scenario === 'invalid_account') return this.fail(operatorReference, scenario);
+    const publicUrl = this.network.options.publicUrl;
+    if (publicUrl && REDIRECT_OPERATORS.includes(this.operator))
+      return { operatorReference, status: 'pending', redirectUrl: `${publicUrl.replace(/\/$/, '')}/checkout/${request.id}` };
     return { operatorReference, status: 'pending' };
   }
 
@@ -88,10 +98,10 @@ export class SimulatorConnector implements Connector {
     const elapsed = Date.now() - tx.createdAt;
     const pending: ConnectorResult = { operatorReference, status: 'pending' };
 
+    if (tx.manual === 'succeeded') return { operatorReference, status: 'succeeded' };
+    if (tx.manual === 'failed') return this.fail(operatorReference, 'rejected_by_user');
     switch (tx.scenario) {
       case 'manual':
-        if (tx.manual === 'succeeded') return { operatorReference, status: 'succeeded' };
-        if (tx.manual === 'failed') return this.fail(operatorReference, 'rejected_by_user');
         return pending;
       case 'timeout':
         return elapsed >= (o.timeoutMs ?? 15_000)

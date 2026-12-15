@@ -53,7 +53,12 @@ export interface Transaction {
   metadata: Record<string, string>;
   /** Identifier given by the operator, once known. */
   operator_reference: string | null;
-  /** `false` when the transaction was handled by the simulator. */
+  /**
+   * What the customer must do next, when the operator needs it. For Wave and Orange Money Web
+   * Payment, open `url` (in a browser or the operator app) so the customer can confirm.
+   */
+  next_action: { type: 'redirect'; url: string } | null;
+  /** `false` when the transaction was handled by the simulator or a sandbox. */
   livemode: boolean;
   created_at: string;
   updated_at: string;

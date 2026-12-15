@@ -1,3 +1,4 @@
+import type { Transaction } from '../core/types.js';
 import { SCENARIOS } from '../simulator/scenarios.js';
 
 /** Local dashboard served by `passerelle dev`. Development only: it embeds the test API key. */
@@ -26,6 +27,7 @@ export function dashboardHtml(apiKey: string): string {
   input, select, button { font:inherit; padding:8px 10px; border-radius:6px; border:1px solid var(--line); background:#11141a; color:var(--text); }
   label.wide { grid-column: 1 / -1; }
   button { cursor:pointer; background:var(--accent); color:#111; border:0; font-weight:600; }
+  a.ghost { color:var(--text); text-decoration:none; border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
   button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); padding:4px 8px; font-weight:500; }
   table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
   th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -79,7 +81,7 @@ async function resolve(id, verb) { try { await api('/v1/simulator/transactions/'
 async function refresh() {
   const [p, o, h] = await Promise.all([api('/v1/payments?limit=50'), api('/v1/payouts?limit=50'), api('/v1/simulator/webhooks')]);
   const txs = [...p.data, ...o.data].sort((a, b) => a.id < b.id ? 1 : -1).slice(0, 50);
-  document.getElementById('txs').innerHTML = txs.length ? txs.map(t => '<tr><td><code>' + esc(t.id) + '</code></td><td>' + t.object + '</td><td>' + fmt(t.amount, esc(t.currency)) + '</td><td>' + esc(t.operator) + '</td><td>' + esc(t.phone) + '</td><td><span class="pill ' + t.status + '">' + t.status + '</span>' + (t.failure_code ? ' <code>' + esc(t.failure_code) + '</code>' : '') + '</td><td>' + (t.status === 'pending' && t.phone.endsWith('0009') ? '<button class="ghost" onclick="resolve(\\'' + t.id + '\\',\\'approve\\')">Approve</button> <button class="ghost" onclick="resolve(\\'' + t.id + '\\',\\'decline\\')">Decline</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No transaction yet. Send one above, or call the API.</td></tr>';
+  document.getElementById('txs').innerHTML = txs.length ? txs.map(t => '<tr><td><code>' + esc(t.id) + '</code></td><td>' + t.object + '</td><td>' + fmt(t.amount, esc(t.currency)) + '</td><td>' + esc(t.operator) + '</td><td>' + esc(t.phone) + '</td><td><span class="pill ' + t.status + '">' + t.status + '</span>' + (t.failure_code ? ' <code>' + esc(t.failure_code) + '</code>' : '') + '</td><td>' + (t.status === 'pending' ? (t.next_action ? '<a class="ghost" target="_blank" href="' + esc(t.next_action.url) + '">Checkout ↗</a> ' : '') + '<button class="ghost" onclick="resolve(\\'' + t.id + '\\',\\'approve\\')">Approve</button> <button class="ghost" onclick="resolve(\\'' + t.id + '\\',\\'decline\\')">Decline</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No transaction yet. Send one above, or call the API.</td></tr>';
   document.getElementById('endpoints').textContent = h.endpoints.length ? '→ ' + h.endpoints.join(', ') : '(no endpoint: start with --forward-to <url>)';
   document.getElementById('hooks').innerHTML = h.data.length ? h.data.slice(0, 30).map(d => '<tr><td>' + new Date(d.at).toLocaleTimeString() + '</td><td>' + esc(d.event_type) + ' <code>' + esc(d.event_id) + '</code></td><td>#' + d.attempt + '</td><td>' + (d.status && d.status < 300 ? '<span class="pill succeeded">' + d.status + '</span>' : '<span class="pill failed">' + esc(d.status || d.error) + '</span>') + '</td></tr>').join('') : '<tr><td colspan="4" class="empty">No delivery yet.</td></tr>';
 }
@@ -87,4 +89,56 @@ refresh(); setInterval(refresh, 1500);
 </script>
 </body>
 </html>`;
+}
+
+const BRAND: Record<string, { name: string; color: string }> = {
+  wave: { name: 'Wave', color: '#1dc8ff' },
+  orange_money: { name: 'Orange Money', color: '#ff7900' },
+  mtn_momo: { name: 'MTN MoMo', color: '#ffcc00' },
+  mpesa: { name: 'M-Pesa', color: '#4caf50' },
+  airtel_money: { name: 'Airtel Money', color: '#e40000' },
+  moov_money: { name: 'Moov Money', color: '#0066b3' },
+};
+
+/** Fake operator checkout page for redirect based operators (simulator only). */
+export function checkoutHtml(apiKey: string, tx: Transaction): string {
+  const brand = BRAND[tx.operator] ?? { name: tx.operator, color: '#ffcc00' };
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const amount = new Intl.NumberFormat('fr-FR').format(tx.amount);
+  return `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(brand.name)} · simulated checkout</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0f1115; font:15px/1.5 system-ui, sans-serif; color:#111; }
+  .phone { width:340px; background:#fff; border-radius:28px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .top { background:${brand.color}; padding:28px 24px; color:#111; }
+  .top small { opacity:.7; } .top h1 { margin:4px 0 0; font-size:30px; }
+  .body { padding:24px; display:grid; gap:12px; }
+  .row { display:flex; justify-content:space-between; color:#555; font-size:13px; }
+  input { font:inherit; padding:12px; border:1px solid #ddd; border-radius:10px; text-align:center; letter-spacing:8px; }
+  button { font:inherit; font-weight:600; padding:12px; border-radius:10px; border:0; cursor:pointer; }
+  .ok { background:#111; color:#fff; } .ko { background:#f2f2f2; color:#111; }
+  .tag { text-align:center; font-size:12px; color:#999; }
+  #result { text-align:center; font-weight:600; min-height:1.5em; }
+</style></head>
+<body><div class="phone">
+  <div class="top"><small>${esc(brand.name)} · simulator</small><h1>${amount} ${esc(tx.currency)}</h1></div>
+  <div class="body">
+    <div class="row"><span>Payer</span><b>${esc(tx.phone)}</b></div>
+    <div class="row"><span>Reference</span><b>${esc(tx.reference ?? tx.id)}</b></div>
+    ${tx.status === 'pending' ? `<input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN (any 4 digits)">
+    <button class="ok" onclick="go('approve')">Confirm payment</button>
+    <button class="ko" onclick="go('decline')">Cancel</button>` : ''}
+    <div id="result">${tx.status === 'pending' ? '' : esc(tx.status)}</div>
+    <div class="tag">Simulated page. No real money moves.</div>
+  </div>
+</div>
+<script>
+async function go(verb) {
+  const r = await fetch('/v1/simulator/transactions/${esc(tx.id)}/' + verb, { method: 'POST', headers: { authorization: 'Bearer ' + ${JSON.stringify(apiKey)} } });
+  const b = await r.json();
+  document.getElementById('result').textContent = r.ok ? (b.status === 'succeeded' ? '✓ Payment confirmed' : '✗ Payment cancelled') : b.error.message;
+  document.querySelectorAll('button, input').forEach(e => e.remove());
+}
+</script></body></html>`;
 }

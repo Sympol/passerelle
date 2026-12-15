@@ -75,6 +75,7 @@ export class Engine {
       description: input.description ?? null,
       metadata: input.metadata ?? {},
       operator_reference: null,
+      next_action: null,
       livemode: connector.livemode,
       created_at: now,
       updated_at: now,
@@ -82,6 +83,7 @@ export class Engine {
 
     const result = await this.initiateWithRetry(connector, toRequest(tx));
     tx.operator_reference = result.operatorReference;
+    if (result.redirectUrl) tx.next_action = { type: 'redirect', url: result.redirectUrl };
     await this.store.save(tx);
     this.log.info(`${kind} ${tx.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
     await this.apply(tx, result);
@@ -172,6 +174,7 @@ export class Engine {
       tx.failure_code = result.failureCode ?? null;
       tx.failure_message = result.failureMessage ?? null;
       tx.updated_at = new Date().toISOString();
+      if (tx.status !== 'pending') tx.next_action = null;
       await this.store.save(tx);
     }
     if (tx.status === 'pending') {
@@ -243,7 +246,7 @@ export class Engine {
 }
 
 function toRequest(tx: Transaction): ConnectorRequest {
-  return { id: tx.id, kind: tx.object, amount: tx.amount, currency: tx.currency, phone: tx.phone, description: tx.description };
+  return { id: tx.id, kind: tx.object, amount: tx.amount, currency: tx.currency, phone: tx.phone, description: tx.description, reference: tx.reference };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

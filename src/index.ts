@@ -10,4 +10,7 @@ export { normalizePhone, detectOperator } from './core/phone.js';
 export { SimulatedNetwork, SimulatorConnector, type SimulatorOptions } from './simulator/simulator.js';
 export { SCENARIOS, type Scenario } from './simulator/scenarios.js';
 export { MtnMomoConnector, type MtnMomoConfig } from './connectors/mtn-momo/index.js';
+export { OrangeMoneyConnector, type OrangeMoneyConfig } from './connectors/orange-money/index.js';
+export { WaveConnector, type WaveConfig } from './connectors/wave/index.js';
+export { MpesaConnector, type MpesaConfig } from './connectors/mpesa/index.js';
 export { createPasserelleServer, type ServerOptions } from './server/server.js';

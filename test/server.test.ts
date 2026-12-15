@@ -123,3 +123,33 @@ describe('HTTP API', () => {
     assert.match(await res.text(), /Passerelle/);
   });
 });
+
+describe('simulated redirect checkout', () => {
+  it('gives Wave payments a checkout page that confirms the payment', async () => {
+    const { SimulatedNetwork } = await import('../src/simulator/simulator.js');
+    const { Engine } = await import('../src/core/engine.js');
+    const network = new SimulatedNetwork({ confirmDelayMs: 60_000 });
+    const e = new Engine({ connectors: [network.connector('wave')], pollIntervalMs: 10 });
+    const srv = createPasserelleServer({ engine: e, apiKey: KEY, simulator: network });
+    const url = await listen(srv);
+    network.options.publicUrl = url;
+    try {
+      const res = await fetch(`${url}/v1/payments`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ amount: 1000, currency: 'XOF', phone: '+221770000000', operator: 'wave' }),
+      });
+      const tx = (await res.json()) as { id: string; next_action: { url: string } };
+      assert.equal(tx.next_action.url, `${url}/checkout/${tx.id}`);
+      const page = await fetch(tx.next_action.url);
+      assert.match(await page.text(), /Wave/);
+      const ok = await fetch(`${url}/v1/simulator/transactions/${tx.id}/approve`, { method: 'POST', headers: { authorization: `Bearer ${KEY}` } });
+      const done = (await ok.json()) as { status: string; next_action: unknown };
+      assert.equal(done.status, 'succeeded');
+      assert.equal(done.next_action, null);
+    } finally {
+      e.close();
+      srv.close();
+    }
+  });
+});

@@ -1,7 +1,7 @@
 {
   "name": "@nativia/passerelle",
   "version": "0.1.0",
-  "description": "One open source API for mobile money in Africa (MTN MoMo, Orange Money, Wave, M-Pesa, Airtel), with a local simulator.",
+  "description": "One open source API for mobile money in Africa (MTN MoMo, Orange Money, Wave, M-Pesa), with a local simulator.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist/src/index.js",

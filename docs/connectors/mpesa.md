@@ -1,0 +1,34 @@
+# M-Pesa connector
+
+Status: **experimental**. Payments through Safaricom **Daraja M-Pesa Express** (STK push, Kenya): the customer gets a prompt on their phone and enters their PIN.
+
+## Get free sandbox credentials
+
+1. Create an account on the [Safaricom Daraja portal](https://developer.safaricom.co.ke) and an app with **M-Pesa Express (Lipa Na M-Pesa Online)**.
+2. Copy the app's **consumer key** and **consumer secret** into `MPESA_CONSUMER_KEY` and `MPESA_CONSUMER_SECRET`.
+3. The sandbox short code is `174379`; copy its test **passkey** from the M-Pesa Express simulator page into `MPESA_PASSKEY`.
+4. Daraja requires a public HTTPS `MPESA_CALLBACK_URL`. Passerelle polls the status, so any valid HTTPS URL works.
+
+```bash
+MPESA_CONSUMER_KEY=... MPESA_CONSUMER_SECRET=... MPESA_SHORTCODE=174379 MPESA_PASSKEY=... \
+MPESA_CALLBACK_URL=https://your-shop.example/mpesa PASSERELLE_API_KEY=$(openssl rand -hex 24) \
+node dist/src/cli/index.js start
+```
+
+Then create a payment in `KES` for a Kenyan number, for example the Daraja test number `+254708374149`.
+
+## Result codes
+
+| Daraja `ResultCode` | Passerelle |
+| --- | --- |
+| `0` | `succeeded` |
+| `1` | `failed` / `insufficient_funds` |
+| `1032`, `2001` | `failed` / `rejected_by_user` (cancelled, wrong PIN) |
+| `1037`, `1019` | `expired` / `timeout` |
+| others | `failed` / `operator_error` |
+
+## Known limits
+
+- B2C payouts are on the roadmap.
+- Daraja has no idempotency key: if the network drops right after an STK push is sent, a retry can send a second prompt (the customer still has to confirm each one).
+- Tested with mocked responses based on Safaricom's documentation.

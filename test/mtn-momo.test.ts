@@ -4,7 +4,7 @@ import { MtnMomoConnector, uuidFrom } from '../src/connectors/mtn-momo/index.js'
 import type { ConnectorRequest } from '../src/core/connector.js';
 import { ConnectorError } from '../src/core/errors.js';
 
-const request: ConnectorRequest = { id: 'pay_TEST', kind: 'payment', amount: 500, currency: 'EUR', phone: '+46733123453', description: 'Order 42' };
+const request: ConnectorRequest = { id: 'pay_TEST', kind: 'payment', amount: 500, currency: 'EUR', phone: '+46733123453', description: 'Order 42', reference: null };
 
 function mockFetch(routes: Record<string, (init: RequestInit) => Response>) {
   const calls: { url: string; init: RequestInit }[] = [];

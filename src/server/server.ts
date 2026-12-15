@@ -6,7 +6,7 @@ import type { CreateTransactionInput, TransactionKind } from '../core/types.js';
 import type { WebhookDispatcher } from '../core/webhooks.js';
 import { SCENARIOS } from '../simulator/scenarios.js';
 import type { SimulatedNetwork } from '../simulator/simulator.js';
-import { dashboardHtml } from './dashboard.js';
+import { checkoutHtml, dashboardHtml } from './dashboard.js';
 
 export interface ServerOptions {
   engine: Engine;
@@ -39,6 +39,12 @@ async function handle(o: ServerOptions, req: IncomingMessage, res: ServerRespons
   if (o.simulator && method === 'GET' && path === '/') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     return res.end(dashboardHtml(o.apiKey));
+  }
+
+  if (o.simulator && method === 'GET' && path.startsWith('/checkout/')) {
+    const tx = await o.engine.get(decodeURIComponent(path.slice('/checkout/'.length)));
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return res.end(checkoutHtml(o.apiKey, tx));
   }
 
   if (!path.startsWith('/v1/')) throw new ApiError(404, 'not_found', `No route for ${method} ${path}`);
@@ -90,7 +96,7 @@ async function handle(o: ServerOptions, req: IncomingMessage, res: ServerRespons
     if (method === 'POST' && id === 'transactions' && txId && (verb === 'approve' || verb === 'decline')) {
       const tx = await o.engine.get(txId);
       if (!tx.operator_reference || !o.simulator.resolve(tx.operator_reference, verb === 'approve' ? 'succeeded' : 'failed'))
-        throw new ApiError(400, 'invalid_request', 'Only pending transactions of the "manual" scenario (number ending in 0009) can be resolved');
+        throw new ApiError(400, 'invalid_request', 'This transaction is not pending in the simulator, or was already resolved');
       return send(res, 200, await o.engine.refresh(txId));
     }
   }

@@ -6,7 +6,10 @@ import { Engine } from '../core/engine.js';
 import { consoleLogger } from '../core/logger.js';
 import { OPERATORS } from '../core/types.js';
 import { WebhookDispatcher, type WebhookEndpoint } from '../core/webhooks.js';
+import { MpesaConnector } from '../connectors/mpesa/index.js';
 import { MtnMomoConnector } from '../connectors/mtn-momo/index.js';
+import { OrangeMoneyConnector } from '../connectors/orange-money/index.js';
+import { WaveConnector } from '../connectors/wave/index.js';
 import { createPasserelleServer } from '../server/server.js';
 import { SCENARIOS } from '../simulator/scenarios.js';
 import { SimulatedNetwork } from '../simulator/simulator.js';
@@ -57,7 +60,7 @@ async function main() {
 
   if (command === 'dev') {
     const delay = values.delay ? Number(values.delay) : undefined;
-    const network = new SimulatedNetwork(delay !== undefined ? { confirmDelayMs: delay } : {});
+    const network = new SimulatedNetwork({ publicUrl: `http://localhost:${port}`, ...(delay !== undefined ? { confirmDelayMs: delay } : {}) });
     const secret = values['webhook-secret'] ?? process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle';
     const endpoints = (values['forward-to'] ?? []).map((url) => ({ url, secret }));
     const webhooks = new WebhookDispatcher({ endpoints, retryDelaysMs: [1_000, 3_000, 10_000], logger: consoleLogger });
@@ -104,6 +107,40 @@ async function main() {
         }),
       );
     }
+    if (process.env.ORANGE_MONEY_MERCHANT_KEY) {
+      connectors.push(
+        new OrangeMoneyConnector({
+          authorization: required('ORANGE_MONEY_AUTHORIZATION'),
+          merchantKey: required('ORANGE_MONEY_MERCHANT_KEY'),
+          country: process.env.ORANGE_MONEY_COUNTRY ?? 'dev',
+          returnUrl: required('PASSERELLE_RETURN_URL'),
+          cancelUrl: process.env.PASSERELLE_CANCEL_URL ?? required('PASSERELLE_RETURN_URL'),
+          notifUrl: process.env.ORANGE_MONEY_NOTIF_URL ?? required('PASSERELLE_RETURN_URL'),
+          ...(process.env.ORANGE_MONEY_MERCHANT_NAME ? { merchantName: process.env.ORANGE_MONEY_MERCHANT_NAME } : {}),
+        }),
+      );
+    }
+    if (process.env.WAVE_API_KEY) {
+      connectors.push(
+        new WaveConnector({
+          apiKey: required('WAVE_API_KEY'),
+          successUrl: required('PASSERELLE_RETURN_URL'),
+          errorUrl: process.env.PASSERELLE_CANCEL_URL ?? required('PASSERELLE_RETURN_URL'),
+        }),
+      );
+    }
+    if (process.env.MPESA_CONSUMER_KEY) {
+      connectors.push(
+        new MpesaConnector({
+          consumerKey: required('MPESA_CONSUMER_KEY'),
+          consumerSecret: required('MPESA_CONSUMER_SECRET'),
+          shortCode: required('MPESA_SHORTCODE'),
+          passkey: required('MPESA_PASSKEY'),
+          callbackUrl: required('MPESA_CALLBACK_URL'),
+          environment: process.env.MPESA_ENVIRONMENT === 'production' ? 'production' : 'sandbox',
+        }),
+      );
+    }
     let network: SimulatedNetwork | undefined;
     if (process.env.PASSERELLE_SIMULATOR === 'true') {
       network = new SimulatedNetwork();
@@ -111,7 +148,7 @@ async function main() {
       connectors.push(...network.connectors(OPERATORS.filter((o) => !covered.has(o))));
     }
     if (!connectors.length) {
-      console.error('No connector configured. Set MTN_MOMO_* variables, or PASSERELLE_SIMULATOR=true.');
+      console.error('No connector configured. Set MTN_MOMO_*, ORANGE_MONEY_*, WAVE_* or MPESA_* variables (see .env.example), or PASSERELLE_SIMULATOR=true.');
       process.exit(1);
     }
     const urls = (process.env.PASSERELLE_WEBHOOK_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean);

@@ -8,6 +8,8 @@ export interface ConnectorRequest {
   currency: Currency;
   phone: string;
   description: string | null;
+  /** Your own reference, if any. */
+  reference: string | null;
 }
 
 export interface ConnectorResult {
@@ -15,6 +17,8 @@ export interface ConnectorResult {
   status: TransactionStatus;
   failureCode?: FailureCode;
   failureMessage?: string;
+  /** Set by redirect based operators (Wave, Orange Money Web Payment): where the customer confirms. */
+  redirectUrl?: string;
   /** Only honored for non live connectors, to reproduce edge cases in tests. */
   testHints?: { duplicateWebhook?: boolean };
 }

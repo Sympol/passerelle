@@ -6,7 +6,7 @@ import { OPERATORS, type PasserelleEvent, type Transaction } from '@nativia/pass
 import { SimulatedNetwork } from './simulator.js';
 
 export function fastEngine(extra: Partial<EngineOptions> = {}) {
-  const network = new SimulatedNetwork({ confirmDelayMs: 30, slowDelayMs: 120, timeoutMs: 80 });
+  const network = new SimulatedNetwork({ confirmDelayMs: 30, slowDelayMs: 120, timeoutMs: 80, statusOutageMs: 60 });
   const engine = new Engine({
     connectors: network.connectors(OPERATORS),
     pollIntervalMs: 10,

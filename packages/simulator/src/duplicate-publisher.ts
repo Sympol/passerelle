@@ -2,25 +2,38 @@ import type { EventPublisher, PasserelleEvent } from '@nativia/passerelle-core';
 import { scenarioFor } from './scenarios.js';
 
 /**
- * Reproduces the `duplicate_webhook` scenario (phone numbers ending in 0005): real operators
- * sometimes notify twice, so the same event is published a second time, with the same id.
- * It wraps the real publishers instead of living in the engine, which stays free of test code.
+ * Reproduces the webhook scenarios. It wraps the real publishers instead of living in the
+ * engine, which stays free of test code.
+ *
+ * - `duplicate_webhook` (…0005): real operators sometimes notify twice, so the same event is
+ *   published a second time, with the same id.
+ * - `late_webhook` (…0013): the event is published long after the status changed, so your app
+ *   sees the new status by polling before the webhook arrives.
  */
-export class DuplicateWebhookPublisher implements EventPublisher {
+export class ScenarioWebhookPublisher implements EventPublisher {
   private readonly timers = new Set<NodeJS.Timeout>();
 
   constructor(
     private readonly inner: EventPublisher,
-    private readonly delayMs = 300,
+    private readonly duplicateDelayMs = 300,
+    private readonly lateDelayMs = 15_000,
   ) {}
 
   publish(event: PasserelleEvent) {
+    const scenario = event.data.livemode ? null : scenarioFor(event.data.phone).name;
+    if (scenario === 'late_webhook') {
+      this.later(event, this.lateDelayMs);
+      return;
+    }
     this.inner.publish(event);
-    if (event.data.livemode || scenarioFor(event.data.phone).name !== 'duplicate_webhook') return;
+    if (scenario === 'duplicate_webhook') this.later(event, this.duplicateDelayMs);
+  }
+
+  private later(event: PasserelleEvent, delay: number) {
     const timer = setTimeout(() => {
       this.timers.delete(timer);
       this.inner.publish(event);
-    }, this.delayMs);
+    }, delay);
     timer.unref();
     this.timers.add(timer);
   }
@@ -31,3 +44,6 @@ export class DuplicateWebhookPublisher implements EventPublisher {
     this.inner.close?.();
   }
 }
+
+/** @deprecated Renamed to {@link ScenarioWebhookPublisher}, which also handles `late_webhook`. */
+export const DuplicateWebhookPublisher = ScenarioWebhookPublisher;

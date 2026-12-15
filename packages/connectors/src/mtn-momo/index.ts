@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
 import type { Currency, FailureCode } from '@nativia/passerelle-core';
+import { send } from '../http.js';
 
 /**
  * MTN MoMo Collection API (requesttopay). Status: experimental.
@@ -80,6 +81,10 @@ export class MtnMomoConnector implements Connector {
   async getStatus(_request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
     const res = await this.call('GET', `/collection/v1_0/requesttopay/${operatorReference}`);
     if (res.status !== 200) throw await this.unexpected(res);
+    return this.parseStatus(res, operatorReference);
+  }
+
+  private async parseStatus(res: Response, operatorReference: string): Promise<ConnectorResult> {
     const body = (await res.json()) as { status?: string; reason?: string | { code?: string; message?: string } };
     const status = (body.status ?? '').toUpperCase();
     if (status === 'SUCCESSFUL') return { operatorReference, status: 'succeeded' };
@@ -95,6 +100,15 @@ export class MtnMomoConnector implements Connector {
       failureCode: REASONS[reason] ?? 'operator_error',
       failureMessage: message ?? (reason || `MTN status ${status}`),
     };
+  }
+
+  /** MTN knows the transaction by the reference we derived from our id, so a lost answer can be checked. */
+  async findByRequestId(request: ConnectorRequest): Promise<ConnectorResult | null> {
+    const referenceId = uuidFrom(request.id);
+    const res = await this.call('GET', `/collection/v1_0/requesttopay/${referenceId}`);
+    if (res.status === 404) return null;
+    if (res.status !== 200) throw await this.unexpected(res);
+    return this.parseStatus(res, referenceId);
   }
 
   private async accessToken(): Promise<string> {
@@ -125,12 +139,8 @@ export class MtnMomoConnector implements Connector {
     });
   }
 
-  private async send(url: string, init: RequestInit): Promise<Response> {
-    try {
-      return await this.http(url, { ...init, signal: AbortSignal.timeout(20_000) });
-    } catch (err) {
-      throw new ConnectorError(`network error: ${err instanceof Error ? err.message : err}`, true, err);
-    }
+  private send(url: string, init: RequestInit): Promise<Response> {
+    return send(this.http, url, init);
   }
 
   private async unexpected(res: Response, step = 'request'): Promise<ConnectorError> {

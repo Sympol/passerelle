@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import type { Engine, PasserelleEvent } from '@nativia/passerelle-core';
 import type { ApiError } from '@nativia/passerelle-core';
-import { DuplicateWebhookPublisher } from './duplicate-publisher.js';
+import { ScenarioWebhookPublisher } from './duplicate-publisher.js';
 import { fastEngine, final } from './testing.js';
 
 let engine: Engine;
@@ -66,11 +66,53 @@ describe('engine with the simulator', () => {
   it('publishes the duplicate webhook scenario twice, with the same event id', async () => {
     const seen: string[] = [];
     const spy = { publish: (e: PasserelleEvent) => seen.push(e.id) };
-    ({ engine } = fastEngine({ publishers: [new DuplicateWebhookPublisher(spy, 50)] }));
+    ({ engine } = fastEngine({ publishers: [new ScenarioWebhookPublisher(spy, 50)] }));
     await final(engine, await pay('+237670000005'));
     await new Promise((r) => setTimeout(r, 120));
     assert.equal(seen.length, 2);
     assert.equal(seen[0], seen[1], 'same event id, so receivers can deduplicate');
+  });
+
+  it('keeps a payment whose answer was lost, finds it by id and completes it', async () => {
+    ({ engine } = fastEngine());
+    const tx = await pay('+237670000010');
+    assert.equal(tx.status, 'pending', 'not reported as failed: the operator may have it');
+    assert.equal(tx.operator_reference, null);
+    const done = await final(engine, tx);
+    assert.equal(done.status, 'succeeded');
+    assert.match(done.operator_reference ?? '', /^sim_/);
+  });
+
+  it('fails with operator_unavailable when the operator never got the lost request', async () => {
+    const { engine: e, network } = fastEngine({ unknownOutcomeGraceMs: 40 });
+    engine = e;
+    const tx = await pay('+237670000010');
+    network.byRequestId.clear(); // as if the request had never arrived
+    const done = await final(engine, tx);
+    assert.equal(done.status, 'failed');
+    assert.equal(done.failure_code, 'operator_unavailable');
+  });
+
+  it('answers 502 when the operator cannot be reached at all', async () => {
+    ({ engine } = fastEngine());
+    await assert.rejects(pay('+237670000011'), (e: ApiError) => e.status === 502 && e.type === 'operator_error');
+  });
+
+  it('keeps polling through a status API outage', async () => {
+    ({ engine } = fastEngine());
+    const done = await final(engine, await pay('+237670000012'));
+    assert.equal(done.status, 'succeeded');
+  });
+
+  it('publishes the late webhook scenario after the status changed', async () => {
+    const seen: number[] = [];
+    const spy = { publish: () => seen.push(Date.now()) };
+    ({ engine } = fastEngine({ publishers: [new ScenarioWebhookPublisher(spy, 50, 100)] }));
+    const done = await final(engine, await pay('+237670000013'));
+    assert.equal(done.status, 'succeeded');
+    assert.equal(seen.length, 0, 'not yet');
+    await new Promise((r) => setTimeout(r, 160));
+    assert.equal(seen.length, 1);
   });
 
   it('emits exactly one final event when refresh and polling race', async () => {

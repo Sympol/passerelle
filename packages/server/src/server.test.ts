@@ -124,7 +124,7 @@ describe('HTTP API', () => {
     const ops = (await (await call('/v1/operators')).json()) as { data: unknown[] };
     assert.equal(ops.data.length, 6);
     const sc = (await (await call('/v1/simulator/scenarios')).json()) as { data: unknown[] };
-    assert.equal(sc.data.length, 10);
+    assert.equal(sc.data.length, 14);
   });
 
   it('serves the dashboard app with its runtime config', async () => {

@@ -35,6 +35,11 @@ export interface EngineOptions {
    */
   initiateRetries?: number;
   initiateRetryDelayMs?: number;
+  /**
+   * When `initiate` got no answer and the operator does not know the transaction yet, how long
+   * to keep asking before failing it with `operator_unavailable`. Default 30s.
+   */
+  unknownOutcomeGraceMs?: number;
 }
 
 export type EventListener = (event: PasserelleEvent) => void;
@@ -169,11 +174,14 @@ export class Engine {
     };
 
     const result = await this.initiateWithRetry(connector, toRequest(tx));
-    tx.operator_reference = result.operatorReference;
-    if (result.redirectUrl) tx.next_action = { type: 'redirect', url: result.redirectUrl };
+    if (result) {
+      tx.operator_reference = result.operatorReference;
+      if (result.redirectUrl) tx.next_action = { type: 'redirect', url: result.redirectUrl };
+    }
     await this.store.save(tx);
     this.log.info(`${kind} ${tx.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
-    await this.apply(tx, result);
+    if (result) await this.apply(tx, result);
+    else this.schedulePoll(tx);
     return (await this.store.get(tx.id))!;
   }
 
@@ -220,17 +228,18 @@ export class Engine {
       expires_at: new Date(now.getTime() + this.expireAfterMs).toISOString(),
       updated_at: now.toISOString(),
     };
-    let result: ConnectorResult;
+    let result: ConnectorResult | null;
     try {
       result = await this.initiateWithRetry(connector, { ...toRequest(tx), paymentOperatorReference: payment.operator_reference ?? '' });
     } catch (err) {
       await this.store.adjustRefunded(payment.id, -amount);
       throw err;
     }
-    tx.operator_reference = result.operatorReference;
+    if (result) tx.operator_reference = result.operatorReference;
     await this.store.save(tx);
     this.log.info(`refund ${tx.id} of ${payment.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
-    await this.apply(tx, result);
+    if (result) await this.apply(tx, result);
+    else this.schedulePoll(tx);
     return (await this.store.get(tx.id))!;
   }
 
@@ -247,12 +256,12 @@ export class Engine {
   /** Asks the operator for the latest status right now. */
   async refresh(id: string): Promise<Transaction> {
     const tx = await this.get(id);
-    if (FINAL_STATUSES.includes(tx.status) || !tx.operator_reference) return tx;
+    if (FINAL_STATUSES.includes(tx.status)) return tx;
     const connector = this.connectors.get(tx.operator);
     if (!connector) return tx;
     try {
-      const result = await connector.getStatus(toRequest(tx), tx.operator_reference);
-      await this.apply(tx, result);
+      if (tx.operator_reference) await this.apply(tx, await connector.getStatus(toRequest(tx), tx.operator_reference));
+      else await this.recover(tx, connector);
     } catch (err) {
       this.log.warn(`status check failed for ${tx.id}: ${err instanceof Error ? err.message : err}`);
     }
@@ -288,7 +297,37 @@ export class Engine {
     return { connector, phone };
   }
 
-  private async initiateWithRetry(connector: Connector, request: ConnectorRequest): Promise<ConnectorResult> {
+  /**
+   * `initiate` got no answer, so we do not know whether the operator has the transaction.
+   * Asks it by our own id: found, the transaction goes on normally; still unknown after a grace
+   * period, it fails with `operator_unavailable`. Never reports a failure the operator may contradict.
+   */
+  private async recover(tx: Transaction, connector: Connector) {
+    if (!connector.findByRequestId) return;
+    const found = await connector.findByRequestId(toRequest(tx));
+    if (found) {
+      const known: Transaction = {
+        ...tx,
+        operator_reference: found.operatorReference,
+        next_action: found.redirectUrl ? { type: 'redirect', url: found.redirectUrl } : tx.next_action,
+        updated_at: new Date().toISOString(),
+      };
+      if (!(await this.store.saveIfStatus(known, 'pending'))) return;
+      this.log.info(`${tx.object} ${tx.id} found at ${connector.name} after a lost answer`);
+      await this.apply(known, found);
+      return;
+    }
+    if (Date.now() - Date.parse(tx.created_at) < (this.options.unknownOutcomeGraceMs ?? 30_000)) return;
+    await this.apply(tx, {
+      operatorReference: '',
+      status: 'failed',
+      failureCode: 'operator_unavailable',
+      failureMessage: 'The operator never received the request',
+    });
+  }
+
+  /** Calls `initiate`, retrying when that is safe. `null` means the answer was lost (see recover). */
+  private async initiateWithRetry(connector: Connector, request: ConnectorRequest): Promise<ConnectorResult | null> {
     const retries = connector.idempotentInitiate ? (this.options.initiateRetries ?? 3) : 0;
     const baseDelay = this.options.initiateRetryDelayMs ?? 500;
     for (let attempt = 0; ; attempt++) {
@@ -298,6 +337,10 @@ export class Engine {
         const retryable = err instanceof ConnectorError && err.retryable;
         if (!retryable || attempt >= retries) {
           const message = err instanceof Error ? err.message : String(err);
+          if (err instanceof ConnectorError && err.maybeReceived && connector.findByRequestId) {
+            this.log.warn(`${connector.name}: no answer (${message}), asking the operator whether it got the request`);
+            return null;
+          }
           throw new ApiError(502, 'operator_error', `${connector.name}: ${message}`);
         }
         const delay = baseDelay * 2 ** attempt;

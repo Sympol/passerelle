@@ -22,6 +22,14 @@ export const SCENARIOS: readonly Scenario[] = [
   { suffix: '0007', name: 'limit_exceeded', description: 'Fails: daily or per transaction limit reached' },
   { suffix: '0008', name: 'slow_success', description: 'Succeeds after a long delay (network congestion)' },
   { suffix: '0009', name: 'manual', description: 'Stays pending until you approve or decline it in the dashboard' },
+  {
+    suffix: '0010',
+    name: 'network_cut',
+    description: "The operator gets the request but its answer is lost: stays pending, found by id, then succeeds",
+  },
+  { suffix: '0011', name: 'operator_down', description: 'The operator cannot be reached at all: 502 operator_error after the retries' },
+  { suffix: '0012', name: 'status_unavailable', description: "The operator's status API errors for 8 seconds, then the payment succeeds" },
+  { suffix: '0013', name: 'late_webhook', description: 'Succeeds, but the webhook arrives 15 seconds after the status changed' },
 ];
 
 export function scenarioFor(phone: string): Scenario {

@@ -11,6 +11,8 @@ export interface SimulatorOptions {
   slowDelayMs?: number;
   /** Time before the `timeout` scenario expires. Default 15s. */
   timeoutMs?: number;
+  /** How long the `status_unavailable` scenario's status API errors. Default 8s. */
+  statusOutageMs?: number;
   /**
    * Public URL of the dev server. When set, simulated Wave and Orange Money payments get a
    * `next_action.url` to a fake checkout page, like the real redirect flow.
@@ -40,6 +42,8 @@ const ALL_CURRENCIES: readonly Currency[] = CURRENCIES;
 /** Shared state of the fake mobile money network, so the dashboard can approve manual payments. */
 export class SimulatedNetwork {
   readonly transactions = new Map<string, SimulatedTransaction>();
+  /** Our request id to the operator reference, like an operator's lookup by external id. */
+  readonly byRequestId = new Map<string, string>();
   readonly flakyAttempts = new Map<string, number>();
 
   constructor(public options: SimulatorOptions = {}) {}
@@ -85,8 +89,12 @@ export class SimulatorConnector implements Connector {
       this.network.flakyAttempts.set(request.id, n);
       if (n <= 2) throw new ConnectorError('503 Service Unavailable (simulated)', true);
     }
+    if (scenario === 'operator_down') throw new ConnectorError('connect ECONNREFUSED (simulated)', true);
     const operatorReference = newId('sim');
     this.network.transactions.set(operatorReference, { scenario, createdAt: Date.now() });
+    this.network.byRequestId.set(request.id, operatorReference);
+    if (scenario === 'network_cut')
+      throw new ConnectorError('socket hang up after the request was sent (simulated)', false, undefined, true);
     if (scenario === 'invalid_account') return this.fail(operatorReference, scenario);
     const publicUrl = this.network.options.publicUrl;
     if (publicUrl && REDIRECT_OPERATORS.includes(this.operator))
@@ -94,11 +102,18 @@ export class SimulatorConnector implements Connector {
     return { operatorReference, status: 'pending' };
   }
 
+  async findByRequestId(request: ConnectorRequest): Promise<ConnectorResult | null> {
+    const operatorReference = this.network.byRequestId.get(request.id);
+    return operatorReference ? this.getStatus(request, operatorReference) : null;
+  }
+
   async getStatus(_request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
     const tx = this.network.transactions.get(operatorReference);
     if (!tx) throw new ConnectorError(`Unknown transaction ${operatorReference}`, false);
     const o = this.network.options;
     const elapsed = Date.now() - tx.createdAt;
+    if (tx.scenario === 'status_unavailable' && elapsed < (o.statusOutageMs ?? 8_000))
+      throw new ConnectorError('502 Bad Gateway from the status API (simulated)', true);
     const pending: ConnectorResult = { operatorReference, status: 'pending' };
 
     if (tx.manual === 'succeeded') return { operatorReference, status: 'succeeded' };

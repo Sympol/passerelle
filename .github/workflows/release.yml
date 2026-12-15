@@ -43,3 +43,40 @@ jobs:
               npm publish -w "packages/$d"
             fi
           done
+
+  # The Android SDK goes to Maven Central (co.nativia:passerelle-android) with the same version.
+  # Needs four secrets: MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD (a user token from
+  # central.sonatype.com), SIGNING_KEY (an ASCII-armored private GPG key) and SIGNING_KEY_PASSWORD.
+  # Skipped until they exist, so npm releases keep working.
+  maven-central:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CENTRAL: ${{ secrets.MAVEN_CENTRAL_USERNAME != '' }}
+    defaults:
+      run:
+        working-directory: sdk/android
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_CENTRAL == 'true'
+      - uses: actions/setup-java@v4
+        if: env.HAS_CENTRAL == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.HAS_CENTRAL == 'true'
+      - name: Install the Android platform
+        if: env.HAS_CENTRAL == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.1.0" > /dev/null
+      - name: Publish to Maven Central
+        if: env.HAS_CENTRAL == 'true'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :passerelle:testDebugUnitTest :passerelle:publishToMavenCentral -PVERSION_NAME="${GITHUB_REF_NAME#v}"
+      - name: Not configured
+        if: env.HAS_CENTRAL != 'true'
+        working-directory: .
+        run: echo "Maven Central secrets are not set, skipping the Android SDK."

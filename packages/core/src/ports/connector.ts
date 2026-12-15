@@ -48,4 +48,10 @@ export interface Connector {
 
   /** Asks the operator for the current status. Called with backoff until a final status. */
   getStatus(request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult>;
+
+  /**
+   * Finds a transaction by our own id, when `initiate` got no answer. Returns `null` when the
+   * operator has no such transaction. Without it, a lost answer is reported as `operator_error`.
+   */
+  findByRequestId?(request: ConnectorRequest): Promise<ConnectorResult | null>;
 }

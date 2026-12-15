@@ -36,7 +36,7 @@ Rules the engine guarantees, whatever the adapters:
 - **Resumable.** `engine.resume()` restarts the follow-up of every pending transaction after a restart, for persistent stores.
 - **Exact money.** Amounts are integers in the ISO 4217 minor unit; conversions use `toMajorString` and `toWholeMajor`, never floating point.
 
-Test-only behaviour stays out of the engine. The "duplicate webhook" scenario is a `DuplicateWebhookPublisher` in the simulator package that wraps the real publisher; the simulator's HTTP controls are `HttpRoute`s that the server mounts without knowing what they are.
+Test-only behaviour stays out of the engine. The webhook scenarios (duplicate, late) live in a `ScenarioWebhookPublisher` in the simulator package that wraps the real publisher; the simulator's HTTP controls are `HttpRoute`s that the server mounts without knowing what they are.
 
 ## Security boundaries
 

@@ -42,6 +42,34 @@ describe('MTN MoMo connector', () => {
     assert.deepEqual(c.currencies, ['EUR']);
   });
 
+  it('marks a timeout as maybe received and finds the payment by our id', async () => {
+    let found = false;
+    const { fn } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /collection/v1_0/requesttopay': () => {
+        throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+      },
+      'GET /collection/v1_0/requesttopay/': () => (found ? Response.json({ status: 'PENDING' }) : new Response(null, { status: 404 })),
+    });
+    const c = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    await assert.rejects(c.initiate(request), (e: ConnectorError) => e.retryable && e.maybeReceived);
+    assert.equal(await c.findByRequestId(request), null);
+    found = true;
+    const r = await c.findByRequestId(request);
+    assert.equal(r?.operatorReference, uuidFrom('pay_TEST'));
+    assert.equal(r?.status, 'pending');
+  });
+
+  it('does not mark a refused connection as maybe received', async () => {
+    const { fn } = mockFetch({
+      'POST /collection/token/': () => {
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+      },
+    });
+    const c = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    await assert.rejects(c.initiate(request), (e: ConnectorError) => e.retryable && !e.maybeReceived);
+  });
+
   it('maps statuses and reasons', async () => {
     let answer: unknown = {};
     const { fn } = mockFetch({ 'POST /collection/token/': token, 'GET /collection/v1_0/requesttopay/': () => Response.json(answer) });

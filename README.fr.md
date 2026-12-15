@@ -108,6 +108,12 @@ Comme les numéros de carte de test, **les quatre derniers chiffres du numéro**
 | `0007` | plafond atteint | `failed` / `limit_exceeded` |
 | `0008` | réseau saturé | `succeeded` après 20 s |
 | `0009` | manuel | reste `pending` jusqu'à ce que vous l'approuviez ou le refusiez dans le tableau de bord |
+| `0010` | coupure réseau : l'opérateur reçoit la demande, sa réponse se perd | reste `pending`, retrouvé par son id, puis `succeeded` |
+| `0011` | opérateur injoignable | `502 operator_error` après les relances, rien n'est créé |
+| `0012` | API de statut en panne pendant 8 s | le suivi continue, puis `succeeded` |
+| `0013` | webhook en retard | `succeeded`, webhook envoyé 15 s plus tard |
+
+Les scénarios `0010` à `0013` reproduisent une mauvaise journée en production. Un paiement dont la réponse s'est perdue n'est jamais déclaré échoué tant que l'opérateur peut encore l'avoir : Passerelle le lui redemande par son id, et ne le passe en `operator_unavailable` qu'une fois que l'opérateur confirme ne jamais l'avoir reçu.
 
 Exemple : `+237670000001` est un numéro MTN Cameroun qui échoue toujours pour solde insuffisant.
 
@@ -163,7 +169,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 ## Feuille de route
 
 - [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec relances
-- [x] Simulateur local avec 10 scénarios et tableau de bord
+- [x] Simulateur local avec 14 scénarios, dont réponses perdues, pannes et webhooks en retard et tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
 - [x] Design system : tokens, Web Components, tableau de bord et site

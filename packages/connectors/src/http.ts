@@ -1,11 +1,19 @@
 import { ConnectorError } from '@nativia/passerelle-core';
 
-/** fetch with a timeout; network failures become retryable ConnectorErrors. */
+/** Errors raised before any byte left: the operator cannot have received the request. */
+const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+
+/**
+ * fetch with a timeout; network failures become retryable ConnectorErrors. A timeout or a
+ * connection cut after sending is marked `maybeReceived`: the operator may have the request.
+ */
 export async function send(http: typeof fetch, url: string, init: RequestInit, timeoutMs = 20_000): Promise<Response> {
   try {
     return await http(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch (err) {
-    throw new ConnectorError(`network error: ${err instanceof Error ? err.message : err}`, true, err);
+    const code = (err as { cause?: { code?: string } })?.cause?.code;
+    const maybeReceived = !(code && NOT_SENT.has(code));
+    throw new ConnectorError(`network error: ${err instanceof Error ? err.message : err}`, true, err, maybeReceived);
   }
 }
 

@@ -129,6 +129,12 @@ Like test card numbers, **the last four digits of the phone number** choose what
 | `0007` | limit reached | `failed` / `limit_exceeded` |
 | `0008` | network congestion | `succeeded` after 20 s |
 | `0009` | manual | stays `pending` until you approve or decline it in the dashboard |
+| `0010` | network cut: the operator gets the request, its answer is lost | stays `pending`, found by id, then `succeeded` |
+| `0011` | operator unreachable | `502 operator_error` after the retries, nothing created |
+| `0012` | status API down for 8 s | polling continues, then `succeeded` |
+| `0013` | late webhook | `succeeded`, webhook sent 15 s later |
+
+The hard ones (`0010` to `0013`) are what production looks like on a bad day. A payment whose answer was lost is never reported as failed while the operator may still have it: Passerelle asks the operator by its own id, and fails it with `operator_unavailable` only once the operator confirms it never got it.
 
 `+237670000001` is an MTN Cameroon number that always fails for insufficient funds. Run `passerelle scenarios` to list them.
 
@@ -303,7 +309,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 ## Roadmap
 
 - [x] Core engine: routing, idempotency, status tracking, signed webhooks with retries
-- [x] Local simulator with 10 scenarios and a dashboard
+- [x] Local simulator with 14 scenarios, including lost answers, outages and late webhooks and a dashboard
 - [x] Collections for MTN MoMo, Orange Money, Wave and M-Pesa (experimental)
 - [x] Redirect flows (`next_action`) with a simulated customer page
 - [x] Design system: tokens, Web Components, dashboard and website

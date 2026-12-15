@@ -5,7 +5,7 @@ import { type Connector, consoleLogger, Engine, OPERATORS, type Store } from '@n
 import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, WaveConnector } from '@nativia/passerelle-connectors';
 import { dashboardAssets } from '@nativia/passerelle-dashboard';
 import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
-import { DuplicateWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
+import { ScenarioWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
 
 const VERSION = '0.1.0';
 const DEV_KEY = 'sk_test_passerelle';
@@ -63,7 +63,7 @@ async function main() {
     const engine = new Engine({
       connectors: network.connectors(OPERATORS),
       ...(store ? { store } : {}),
-      publishers: [new DuplicateWebhookPublisher(webhooks)],
+      publishers: [new ScenarioWebhookPublisher(webhooks)],
       logger: consoleLogger,
       expireAfterMs: 120_000,
     });
@@ -169,7 +169,7 @@ async function main() {
     const engine = new Engine({
       connectors,
       ...(store ? { store } : {}),
-      publishers: network ? [new DuplicateWebhookPublisher(webhooks)] : [webhooks],
+      publishers: network ? [new ScenarioWebhookPublisher(webhooks)] : [webhooks],
       logger: consoleLogger,
     });
     // Never serve the developer dashboard here: it would carry the API key to the browser.

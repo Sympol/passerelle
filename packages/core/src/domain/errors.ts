@@ -25,10 +25,17 @@ export class ApiError extends Error {
 
 /** Error thrown by a connector. `retryable` errors are retried with backoff. */
 export class ConnectorError extends Error {
+  /**
+   * @param retryable Calling again is safe and may work.
+   * @param maybeReceived The operator may have received the request even though we got no answer
+   *   (timeout, connection reset after sending). The engine then keeps the transaction and asks
+   *   the operator what happened, instead of reporting a failure that may be false.
+   */
   constructor(
     message: string,
     readonly retryable: boolean,
     override readonly cause?: unknown,
+    readonly maybeReceived = false,
   ) {
     super(message);
     this.name = 'ConnectorError';

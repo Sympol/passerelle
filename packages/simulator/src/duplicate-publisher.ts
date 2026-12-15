@@ -34,7 +34,7 @@ export class ScenarioWebhookPublisher implements EventPublisher {
       this.timers.delete(timer);
       this.inner.publish(event);
     }, delay);
-    timer.unref();
+    timer.unref?.(); // absent in browsers (the website playground runs the engine)
     this.timers.add(timer);
   }
 

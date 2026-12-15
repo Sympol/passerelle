@@ -407,7 +407,7 @@ export class Engine {
     const expireAt = Date.parse(tx.expires_at);
     const wait = Math.max(0, Math.min(delay, expireAt - Date.now()));
     const timer = setTimeout(() => void run().catch((e) => this.log.error(String(e))), wait);
-    timer.unref();
+    timer.unref?.(); // absent in browsers (the website playground runs the engine)
     this.timers.set(tx.id, timer);
   }
 

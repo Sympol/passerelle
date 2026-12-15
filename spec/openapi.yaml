@@ -19,6 +19,12 @@ paths:
   /v1/payments:
     post:
       summary: Ask a customer to pay
+      description: |
+        Usually answers `pending`: the customer confirms on their phone, then a webhook tells you
+        the final status. If the operator's answer was lost (timeout, connection cut), the payment
+        is still created with `operator_reference: null`: Passerelle asks the operator by its own id
+        and either goes on or fails it with `operator_unavailable`. A `502 operator_error` means the
+        operator was never reached and nothing was created.
       operationId: createPayment
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
@@ -29,7 +35,6 @@ paths:
       responses:
         '201': { $ref: '#/components/responses/Transaction' }
         '200': { $ref: '#/components/responses/Transaction' }
-        '409': { $ref: '#/components/responses/Error' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
@@ -40,6 +45,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Limit' }]
       responses:
         '200': { $ref: '#/components/responses/TransactionList' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/payments/{id}:
     get:
       summary: Get a payment
@@ -55,6 +61,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { $ref: '#/components/responses/Transaction' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/payments/{id}/refunds:
     post:
       summary: Refund a succeeded payment, in full or in part
@@ -80,6 +87,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { $ref: '#/components/responses/TransactionList' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/refunds:
     get:
       summary: List recent refunds
@@ -87,6 +95,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Limit' }]
       responses:
         '200': { $ref: '#/components/responses/TransactionList' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/refunds/{id}:
     get:
       summary: Get a refund
@@ -102,6 +111,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { $ref: '#/components/responses/Transaction' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/payouts:
     post:
       summary: Send money to a phone number
@@ -123,10 +133,19 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Limit' }]
       responses:
         '200': { $ref: '#/components/responses/TransactionList' }
+        '401': { $ref: '#/components/responses/Error' }
   /v1/payouts/{id}:
     get:
       summary: Get a payout
       operationId: getPayout
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/payouts/{id}/refresh:
+    post:
+      summary: Ask the operator for the latest status of a payout now
+      operationId: refreshPayout
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { $ref: '#/components/responses/Transaction' }
@@ -136,6 +155,7 @@ paths:
       summary: List configured operators
       operationId: listOperators
       responses:
+        '401': { $ref: '#/components/responses/Error' }
         '200':
           description: Operators
           content:
@@ -186,9 +206,52 @@ paths:
                   livemode: { type: boolean }
                   expires_at: { type: string, format: date-time }
         '404': { $ref: '#/components/responses/Error' }
+  /v1/simulator/scenarios:
+    get:
+      tags: [Simulator]
+      summary: List the simulator scenarios (development only)
+      description: The last four digits of the customer's number pick the scenario, like test card numbers.
+      operationId: listScenarios
+      responses:
+        '401': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Scenarios
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { const: list }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        suffix: { type: string, example: '0001' }
+                        name: { type: string, example: insufficient_funds }
+                        description: { type: string }
+  /v1/simulator/transactions/{id}/approve:
+    post:
+      tags: [Simulator]
+      summary: Approve a pending simulated transaction, as the customer would (development only)
+      operationId: approveSimulated
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '400': { $ref: '#/components/responses/Error' }
+  /v1/simulator/transactions/{id}/decline:
+    post:
+      tags: [Simulator]
+      summary: Decline a pending simulated transaction, as the customer would (development only)
+      operationId: declineSimulated
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '400': { $ref: '#/components/responses/Error' }
   /health:
     get:
       summary: Health check
+      operationId: health
       security: []
       responses:
         '200': { description: OK }
@@ -196,6 +259,7 @@ webhooks:
   transactionEvent:
     post:
       summary: A transaction reached a final status
+      operationId: transactionEvent
       parameters:
         - in: header
           name: Passerelle-Signature
@@ -206,7 +270,7 @@ webhooks:
           application/json:
             schema: { $ref: '#/components/schemas/Event' }
       responses:
-        '200': { description: Acknowledge with any 2xx, otherwise Passerelle retries }
+        '200': { description: 'Acknowledge with any 2xx, otherwise Passerelle retries' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }
@@ -282,8 +346,8 @@ components:
         description: { type: [string, 'null'] }
         metadata: { type: object, additionalProperties: { type: string } }
         operator_reference: { type: [string, 'null'] }
-        payment_id: { type: [string, 'null'], description: On a refund, the payment it gives money back for }
-        amount_refunded: { type: integer, description: On a payment, the part refunded or being refunded. 0 elsewhere }
+        payment_id: { type: [string, 'null'], description: 'On a refund, the payment it gives money back for' }
+        amount_refunded: { type: integer, description: 'On a payment, the part refunded or being refunded. 0 elsewhere' }
         next_action: { $ref: '#/components/schemas/NextAction' }
         livemode: { type: boolean }
         created_at: { type: string, format: date-time }
@@ -300,7 +364,7 @@ components:
     Event:
       type: object
       properties:
-        id: { type: string, description: Same id on redelivery, deduplicate on it }
+        id: { type: string, description: 'Same id on redelivery, deduplicate on it' }
         object: { const: event }
         type: { enum: [payment.succeeded, payment.failed, payment.expired, payout.succeeded, payout.failed, payout.expired, refund.succeeded, refund.failed, refund.expired] }
         created_at: { type: string, format: date-time }

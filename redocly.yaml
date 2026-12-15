@@ -1,0 +1,7 @@
+extends: [recommended]
+rules:
+  # The documented server is the local simulator on purpose.
+  no-server-example.com: off
+  # Only /health answers without any 4xx.
+  operation-4xx-response: warn
+telemetry: off

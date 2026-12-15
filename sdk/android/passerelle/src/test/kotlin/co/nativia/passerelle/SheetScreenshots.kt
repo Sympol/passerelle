@@ -39,16 +39,16 @@ class SheetScreenshots {
         status = PaymentStatus.Pending, reference = "CMD-1042", expiresAt = null,
     )
 
-    private fun shoot(name: String, dark: Boolean = false, state: (PaymentSheetController) -> Unit) {
+    private fun shoot(name: String, dark: Boolean = false, checkout: Checkout = this.checkout, state: (PaymentSheetController) -> Unit) {
         compose.setContent {
-            Screen(dark) { c -> state(c) }
+            Screen(dark, checkout) { c -> state(c) }
         }
         compose.mainClock.advanceTimeBy(2_000)
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 
     @Composable
-    private fun Screen(dark: Boolean, setup: (PaymentSheetController) -> Unit) {
+    private fun Screen(dark: Boolean, checkout: Checkout, setup: (PaymentSheetController) -> Unit) {
         val scope = rememberCoroutineScope()
         val controller = remember { PaymentSheetController(checkout, FakeBackend(), scope).also(setup) }
         PasserelleTheme(if (dark) PasserelleColors.Dark else PasserelleColors.Light) {
@@ -85,4 +85,15 @@ class SheetScreenshots {
     @Test fun englishWave() = shoot("9-wave-anglais") {
         it.state = SheetState.Waiting(pending.copy(operator = Operator.Wave, redirectUrl = "https://pay.wave.com/c/1"), secondsLeft = 180)
     }
+
+    @Test fun allOperators() = shoot(
+        "10-operateurs",
+        checkout = checkout.copy(operators = listOf(Operator.MtnMomo, Operator.OrangeMoney, Operator.Wave, Operator.Mpesa)),
+    ) { it.selectOperator(Operator.Wave) }
+
+    @Test fun allOperatorsDark() = shoot(
+        "11-operateurs-sombre",
+        dark = true,
+        checkout = checkout.copy(operators = listOf(Operator.MtnMomo, Operator.OrangeMoney, Operator.Wave, Operator.Mpesa)),
+    ) { it.selectOperator(Operator.Mpesa) }
 }

@@ -229,8 +229,13 @@ internal fun OperatorChoice(operators: List<Operator>, selected: Operator?, onSe
                             .padding(horizontal = Space.s5),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(34.dp).clip(Shapes.badge).background(if (on) c.well else c.surface), contentAlignment = Alignment.Center) {
-                            RivesMark(Color(op.color), Modifier.width(21.dp))
+                        val logo = LocalOperatorLogo.current
+                        if (logo != null) {
+                            logo(op, 34.dp)
+                        } else {
+                            Box(Modifier.size(34.dp).clip(Shapes.badge).background(if (on) c.well else c.surface)) {
+                                NeutralOperatorMark(op, 34.dp)
+                            }
                         }
                         Spacer(Modifier.width(Space.s4))
                         Text(op.displayName, PasserelleTheme.type.field.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium))

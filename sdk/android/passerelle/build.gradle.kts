@@ -17,6 +17,10 @@ android {
 
     buildFeatures { compose = true }
 
+    // Operator logos are trademarks, kept apart from the Apache-licensed resources.
+    // See brand/NOTICE.md.
+    sourceSets["main"].res.directories.add("src/brand/res")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

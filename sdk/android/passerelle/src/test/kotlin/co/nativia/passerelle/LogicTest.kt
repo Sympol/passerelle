@@ -76,6 +76,15 @@ class LogicTest {
         assertEquals(PaymentStatus.Succeeded, (c.state as SheetState.Done).payment.status)
     }
 
+    @Test fun followsAnUnconfirmedPaymentUntilTheOperatorAnswers() = runTest {
+        val c = controller(FakeBackend(statuses = listOf(PaymentStatus.Pending, PaymentStatus.Unconfirmed, PaymentStatus.Succeeded)))
+        c.typeNumber("670000000")
+        c.pay()
+        advanceUntilIdle()
+        assertEquals(PaymentStatus.Succeeded, (c.state as SheetState.Done).payment.status)
+        assertFalse(PaymentStatus.fromId("unconfirmed").isFinal)
+    }
+
     @Test fun returnsToTheFormWhenTheRequestCannotLeave() = runTest {
         val c = controller(FakeBackend(failCreate = true))
         c.typeNumber("670000000")

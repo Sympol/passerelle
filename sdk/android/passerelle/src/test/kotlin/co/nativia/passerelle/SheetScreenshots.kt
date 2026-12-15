@@ -71,6 +71,10 @@ class SheetScreenshots {
 
     @Test fun waiting() = shoot("4-attente") { it.state = SheetState.Waiting(pending, secondsLeft = 237) }
 
+    @Test fun unconfirmed() = shoot("10-non-confirme") {
+        it.state = SheetState.Waiting(pending.copy(status = PaymentStatus.Unconfirmed), secondsLeft = 0)
+    }
+
     @Test fun succeeded() = shoot("5-paye") { it.state = SheetState.Done(pending.copy(status = PaymentStatus.Succeeded)) }
 
     @Test fun failed() = shoot("6-echec") {

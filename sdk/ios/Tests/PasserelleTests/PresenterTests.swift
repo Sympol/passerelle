@@ -150,4 +150,15 @@ final class MapperTests: XCTestCase {
         XCTAssertEqual(rows.map(\.style), [.number, .strong, .number])
         XCTAssertNil(d.toCloseButton())
     }
+
+    func testUnconfirmedTellsNotToPayAgainAndCanBeClosed() throws {
+        let redirect = URL(string: "https://pay.wave.com/c/1")
+        guard case let .waiting(w) = presentPaymentSheet(.waiting(payment(.unconfirmed, op: .wave, redirect: redirect), secondsLeft: 0), checkout: akwa, strings: fr) else { return XCTFail() }
+        XCTAssertEqual(w.title, fr.statusUnconfirmed)
+        XCTAssertEqual(w.instructions, fr.detailUnconfirmed)
+        XCTAssertNil(w.expiry)
+        XCTAssertNil(w.openOperatorLabel)
+        XCTAssertEqual(w.checkAgainLabel, fr.checkAgain)
+        XCTAssertEqual(w.cancelLabel, fr.close)
+    }
 }

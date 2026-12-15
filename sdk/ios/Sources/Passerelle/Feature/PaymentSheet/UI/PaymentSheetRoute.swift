@@ -56,7 +56,7 @@ public struct PaymentSheet: View {
         case .succeeded: .succeeded(p)
         case .expired: .expired(p)
         case .failed: .failed(p)
-        case .pending: .cancelled(p)
+        case .pending, .unconfirmed: .cancelled(p)
         }
     }
 }

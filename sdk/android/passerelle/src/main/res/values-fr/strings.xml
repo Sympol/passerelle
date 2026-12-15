@@ -19,9 +19,11 @@
     <string name="pas_status_succeeded">Paiement reçu</string>
     <string name="pas_status_failed">Le paiement n’a pas abouti</string>
     <string name="pas_status_expired">La demande a expiré</string>
+    <string name="pas_status_unconfirmed">Confirmation en attente</string>
     <string name="pas_detail_succeeded">Vous pouvez fermer cet écran. Un reçu arrive.</string>
     <string name="pas_detail_failed">Aucun argent n’a été débité. Vous pouvez réessayer.</string>
     <string name="pas_detail_expired">Aucun argent n’a été débité. Envoyez une nouvelle demande quand vous êtes prêt.</string>
+    <string name="pas_detail_unconfirmed">Nous attendons la confirmation de l’opérateur. Ne payez pas une seconde fois : le marchand sera prévenu dès qu’elle arrive.</string>
     <string name="pas_failure_insufficient_funds">Le solde est insuffisant.</string>
     <string name="pas_failure_rejected_by_user">Le paiement a été refusé sur le téléphone.</string>
     <string name="pas_failure_invalid_account">Ce numéro n’a pas de compte mobile money.</string>

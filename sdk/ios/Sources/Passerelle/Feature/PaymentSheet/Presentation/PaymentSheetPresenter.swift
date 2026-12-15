@@ -64,6 +64,19 @@ private func waiting(
     _ header: SheetHeaderUiModel, _ p: Payment, _ left: Int?, _ offline: Bool, _ l: PasserelleStrings, _ canOpen: Bool
 ) -> SheetWaitingUiState {
     // Non-breaking spaces keep the masked number on one line.
+    if p.status == .unconfirmed {
+        // The operator may still confirm: no countdown, no second payment, closing is safe.
+        return SheetWaitingUiState(
+            header: header,
+            title: l.statusUnconfirmed,
+            instructions: l.detailUnconfirmed,
+            expiry: nil,
+            offline: offline ? l.offline : nil,
+            openOperatorLabel: nil,
+            checkAgainLabel: l.checkAgain,
+            cancelLabel: l.close
+        )
+    }
     let phone = p.phone.replacingOccurrences(of: " ", with: "\u{00A0}")
     let instructions: String = switch p.operator {
     case .mtnMomo: l.instructionsMtnMomo(phone)

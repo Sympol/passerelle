@@ -19,9 +19,11 @@
 "statusSucceeded" = "Payment received";
 "statusFailed" = "The payment did not go through";
 "statusExpired" = "The request expired";
+"statusUnconfirmed" = "Awaiting confirmation";
 "detailSucceeded" = "You can close this screen. A receipt is on its way.";
 "detailFailed" = "No money was taken. You can try again.";
 "detailExpired" = "No money was taken. Send a new request when you are ready.";
+"detailUnconfirmed" = "We are waiting for the operator to confirm. Do not pay again: the merchant will be told as soon as it arrives.";
 "failureInsufficientFunds" = "The balance is too low.";
 "failureRejectedByUser" = "The payment was refused on the phone.";
 "failureInvalidAccount" = "This number has no mobile money account.";

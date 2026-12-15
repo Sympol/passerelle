@@ -19,9 +19,11 @@
     <string name="pas_status_succeeded">Payment received</string>
     <string name="pas_status_failed">The payment did not go through</string>
     <string name="pas_status_expired">The request expired</string>
+    <string name="pas_status_unconfirmed">Awaiting confirmation</string>
     <string name="pas_detail_succeeded">You can close this screen. A receipt is on its way.</string>
     <string name="pas_detail_failed">No money was taken. You can try again.</string>
     <string name="pas_detail_expired">No money was taken. Send a new request when you are ready.</string>
+    <string name="pas_detail_unconfirmed">We are waiting for the operator to confirm. Do not pay again: the merchant will be told as soon as it arrives.</string>
     <string name="pas_failure_insufficient_funds">The balance is too low.</string>
     <string name="pas_failure_rejected_by_user">The payment was refused on the phone.</string>
     <string name="pas_failure_invalid_account">This number has no mobile money account.</string>

@@ -30,7 +30,7 @@ Sources, read in December 2026:
 | Floating "stat" chips, fake dashboards, invented metrics | Proof nobody can check | Show the real simulator. No invented numbers in marketing |
 | Overstuffed screens (insight banner, tips, quick actions...) | Everything competes, nothing is found | Each screen answers 1 or 2 questions. Remove what nobody acts on |
 | Light grey text on white | Unreadable in the sun, fails accessibility | Body text at 4.5:1 minimum, secondary text at 4.5:1 too |
-| Motion with nothing to say: pulsing dots, bouncing buttons, logo marquees, fade-up on every block | The eye goes everywhere, the page feels busy | Animate only what changes state. Under 350 ms. Respect `prefers-reduced-motion`. One written exception: the symbol completes itself in 890 ms when a payment succeeds, because that moment is the reason the product exists |
+| Motion with nothing to say: pulsing dots, bouncing buttons, logo marquees, the same fade-up on every block | The eye goes everywhere, the page feels busy | Motion tells the story of a payment or reveals content once, in order, as it arrives: the headline word by word, the steps one after the other, the webhook after the request, the symbol assembling. Interface state changes stay under 350 ms; reveals use 610 or 890 ms (Fibonacci). Respect `prefers-reduced-motion`. One written exception: the symbol completes itself in 890 ms when a payment succeeds, because that moment is the reason the product exists |
 | Illustrations of abstract shapes labelled with words | A picture that needs a caption adds nothing | Show the real thing or write one clear sentence |
 
 ## Writing

@@ -32,8 +32,8 @@
 
     <main>
       <div class="wrap hero">
+        <h1 class="headline" data-split>One API for MTN MoMo, Orange Money, Wave and M-Pesa.</h1>
         <div class="copy">
-          <pas-text variant="display-m" as="h1">One API for MTN MoMo, Orange Money, Wave and M-Pesa.</pas-text>
           <pas-text class="lead" variant="lead" as="p" tone="muted">
             Send an amount and a phone number. Passerelle asks the right operator, follows the payment and signs a webhook when it ends.
             You host it, and the money goes from your customer to your merchant account without passing through us.
@@ -45,12 +45,35 @@
             </pas-button>
           </div>
         </div>
-        <div class="demo">
-          <pas-checkout data-demo merchant="Boutique Akwa" data-operator="mtn_momo" data-amount="15000" data-reference="CMD-1042"></pas-checkout>
-          <div class="demo-controls" data-demo-controls>
-            <span>The real component, in French as customers see it. Play their phone:</span>
-            <pas-button size="sm" data-outcome="succeeded">Approve</pas-button>
-            <pas-button size="sm" variant="secondary" data-outcome="failed">Decline</pas-button>
+      </div>
+
+      <div class="wrap">
+        <div class="stage" data-scene>
+          <div class="panel" data-panel="1">
+            <p class="tag"><b>01</b> Your website asks for the payment</p>
+            <pas-checkout data-demo merchant="Boutique Akwa" data-operator="mtn_momo" data-amount="15000" data-reference="CMD-1042"></pas-checkout>
+          </div>
+          <div class="panel" data-panel="2">
+            <p class="tag"><b>02</b> The customer confirms on the phone</p>
+            <div class="phone" role="group" aria-label="The customer's phone">
+              <div class="phone-screen">
+                <span class="phone-time" aria-hidden="true">09:41</span>
+                <div class="notif" data-notif>
+                  <div class="notif-head"><pas-operator operator="mtn_momo" compact></pas-operator><b>MTN MoMo</b><span>now</span></div>
+                  <p>Boutique Akwa demande <b class="mono">15&nbsp;000&nbsp;FCFA</b>. Confirmez-vous&nbsp;?</p>
+                  <div class="notif-actions">
+                    <button type="button" data-outcome="failed">Refuser</button>
+                    <button type="button" class="ok" data-outcome="succeeded">Confirmer</button>
+                  </div>
+                </div>
+                <div class="notif notif-done" data-done aria-live="polite"></div>
+              </div>
+            </div>
+            <p class="hint">Try it: you are the customer.</p>
+          </div>
+          <div class="panel" data-panel="3">
+            <p class="tag"><b>03</b> Your server gets a signed webhook</p>
+            <ol class="log" data-log aria-live="polite"></ol>
           </div>
         </div>
       </div>
@@ -61,7 +84,7 @@
             <pas-text variant="display-s" as="h2">Build offline, ship with the same code.</pas-text>
             <pas-text variant="body" as="p" tone="muted">The simulator answers like a real operator. The last 4 digits of the phone number choose what happens, so every failure is reproducible.</pas-text>
           </div>
-          <ol class="steps">
+          <ol class="steps" data-steps>
             <li><div><h3>Run the simulator</h3><p>No operator account, no contract. <code>npm run dev</code> starts the API and a dashboard on your machine.</p></div></li>
             <li><div><h3>Ask for a payment</h3><p>One <code>POST /v1/payments</code> with an amount and a phone number. Passerelle picks the operator from the number when it can.</p></div></li>
             <li><div><h3>Receive one webhook</h3><p><code>payment.succeeded</code>, <code>payment.failed</code> or <code>payment.expired</code>, signed with HMAC-SHA256 and retried until your server says 200.</p></div></li>
@@ -76,14 +99,14 @@
             <pas-text variant="display-s" as="h2">One request.</pas-text>
             <pas-text variant="body" as="p" tone="muted">Amounts are integers in the currency's minor unit, as ISO 4217 defines it. Send the same <code>Idempotency-Key</code> again and you get the first payment back; the operator is not called a second time.</pas-text>
           </div>
-          <div class="code-stack">
+          <div class="code-stack" data-reveal-code>
 <div class="code-block"><pas-button class="copy" variant="ghost" size="sm" data-copy="req">Copy</pas-button><pre class="code" id="req"><span class="c"># Ask a customer in Douala for 15 000 FCFA</span>
 curl http://localhost:8787/v1/payments \
   -H "Authorization: Bearer sk_test_passerelle" \
   -H "Idempotency-Key: CMD-1042" \
   -d '{"amount": 15000, "currency": "XAF",
        "phone": "+237670000000", "reference": "CMD-1042"}'</pre></div>
-<pre class="code"><span class="c"># 3 seconds later, on your server</span>
+<pre class="code later"><span class="c"># 3 seconds later, on your server</span>
 POST /webhooks
 Passerelle-Signature: t=1765791240,v1=5f1c…
 
@@ -100,7 +123,7 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
             <pas-text variant="display-s" as="h2">Operators</pas-text>
             <pas-text variant="body" as="p" tone="muted">The first four connectors are experimental: they follow each operator's public documentation and are tested against recorded responses, not yet against a live sandbox. Airtel Money and Moov Money are waiting for contributors.</pas-text>
           </div>
-          <table class="ops">
+          <table class="ops" data-reveal-rows>
             <thead><tr><th scope="col">Operator</th><th scope="col">Countries</th><th scope="col">API used</th></tr></thead>
             <tbody>
               <tr><td><pas-operator operator="mtn_momo"></pas-operator></td><td class="muted">Cameroon, then every MTN market</td><td>Collection API</td></tr>
@@ -115,7 +138,8 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
       </section>
 
       <section class="band">
-        <div class="wrap closing">
+        <div class="wrap closing" data-closing>
+          <svg class="big-rives" viewBox="0 0 100 61.8" aria-hidden="true"><path class="major" d="M0 61.8V0A61.8 61.8 0 0 1 61.8 61.8Z"/><path class="minor" d="M100 61.8V23.6A38.2 38.2 0 0 0 61.8 61.8Z"/></svg>
           <pas-text variant="display-m" as="h2">Free and open source. You host it.</pas-text>
           <pas-text variant="lead" as="p" tone="muted">Apache 2.0. Passerelle never holds funds and never sees a PIN. Issues and pull requests are welcome in French or English.</pas-text>
           <pas-button size="lg" href="https://github.com/nativia-co/passerelle/issues">Pick an open issue <pas-icon slot="end" name="arrow-right"></pas-icon></pas-button>

@@ -70,13 +70,13 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-Avec Docker, depuis GitHub Container Registry (`:edge` suit `main`, les versions numérotées arrivent avec la première publication) :
+Avec Docker, depuis GitHub Container Registry (`:latest` est la dernière version, `:edge` suit `main`) :
 
 ```bash
-docker run -p 8787:8787 ghcr.io/nativia-co/passerelle:edge
+docker run -p 8787:8787 ghcr.io/nativia-co/passerelle
 ```
 
-Avec npm, dès la première version publiée : `npx @nativia/passerelle dev`.
+Avec npm, sans cloner le dépôt : `npx @nativia/passerelle dev`.
 
 ### Garder les transactions après un redémarrage
 
@@ -85,7 +85,7 @@ Par défaut, les transactions vivent en mémoire. Donnez un fichier SQLite à Pa
 ```bash
 npm run dev -- --db passerelle.db                       # simulateur
 PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
-docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle:edge
+docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
 Plusieurs processus peuvent partager le fichier : les clés d'idempotence et les statuts finaux sont atomiques, un paiement reste donc débité et notifié une seule fois. PostgreSQL est suivi dans [#9](https://github.com/nativia-co/passerelle/issues/9).
@@ -166,7 +166,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Stockage persistant avec SQLite
 - [ ] Stockage PostgreSQL
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
-- [ ] Première version sur npm
+- [x] Première version sur npm (`@nativia/passerelle`)
 - [ ] SDK Android (Kotlin) avec écran de paiement prêt à l'emploi et accessible
 - [ ] SDK Flutter, puis iOS et React Native
 - [ ] Connecteurs Airtel Money et Moov Money

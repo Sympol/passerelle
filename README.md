@@ -89,13 +89,13 @@ To receive webhooks on your app:
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-With Docker, from GitHub Container Registry (`:edge` follows `main`, version tags arrive with the first release):
+With Docker, from GitHub Container Registry (`:latest` is the last release, `:edge` follows `main`):
 
 ```bash
-docker run -p 8787:8787 ghcr.io/nativia-co/passerelle:edge
+docker run -p 8787:8787 ghcr.io/nativia-co/passerelle
 ```
 
-With npm, once the first version is released:
+With npm, no clone needed:
 
 ```bash
 npx @nativia/passerelle dev
@@ -108,7 +108,7 @@ By default transactions live in memory. Point Passerelle to a SQLite file and th
 ```bash
 npm run dev -- --db passerelle.db                       # simulator
 PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
-docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle:edge
+docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
 Several processes can share the file: idempotency keys and final statuses are atomic, so a payment is still charged and notified once. PostgreSQL support is tracked in [#9](https://github.com/nativia-co/passerelle/issues/9).
@@ -305,7 +305,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Persistent storage with SQLite
 - [ ] PostgreSQL storage
 - [x] Docker image on GitHub Container Registry and npm release workflow
-- [ ] First release on npm
+- [x] First release on npm (`@nativia/passerelle`)
 - [ ] Android (Kotlin) SDK with a ready made, accessible payment sheet
 - [ ] Flutter SDK, then iOS and React Native
 - [ ] Airtel Money and Moov Money connectors

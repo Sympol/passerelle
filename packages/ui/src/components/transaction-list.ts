@@ -42,14 +42,18 @@ export class PasTransactionList extends LitElement {
     base,
     css`
       :host { display: block; }
-      ol { list-style: none; margin: 0; padding: 0; display: grid; }
+      /* One grid for the whole list: every row shares the same column tracks (subgrid),
+         so an amount always sits in the amount column, whatever the width of a status. */
+      ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; }
+      li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
       li + li { border-top: 1px solid var(--pas-color-line); }
       button {
-        all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
-        display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr) auto; align-items: center; gap: var(--pas-space-5);
+        all: unset; box-sizing: border-box; cursor: pointer;
+        grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; column-gap: var(--pas-space-6);
         padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-radius-button);
         transition: background-color var(--pas-duration-fast) var(--pas-easing-out);
       }
+      .state { display: flex; justify-content: flex-start; }
       button:hover, button[aria-current='true'] { background: var(--pas-color-surface-sunken); }
       button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 0; }
       .who { display: flex; align-items: center; gap: var(--pas-space-5); min-width: 0; }
@@ -59,7 +63,7 @@ export class PasTransactionList extends LitElement {
       .money { display: grid; justify-items: end; }
       .kind { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
       .empty { padding: var(--pas-space-8) 0; text-align: center; color: var(--pas-color-text-muted); }
-      @media (max-width: 610px) { button { grid-template-columns: minmax(0, 1fr) auto; } pas-status { grid-column: 1 / -1; } }
+      @media (max-width: 610px) { ol { grid-template-columns: minmax(0, 1fr) max-content; } .state { grid-column: 1 / -1; } }
     `,
   ];
 
@@ -84,7 +88,7 @@ export class PasTransactionList extends LitElement {
               <pas-amount .value=${t.amount} currency=${t.currency}></pas-amount>
               <span class="kind">${t.object === 'payout' ? 'Payout' : 'Payment'}</span>
             </span>
-            <pas-status status=${t.status}></pas-status>
+            <span class="state"><pas-status status=${t.status}></pas-status></span>
           </button>
         </li>`,
       )}

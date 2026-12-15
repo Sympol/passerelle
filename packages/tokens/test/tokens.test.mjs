@@ -11,7 +11,7 @@ describe('design tokens', () => {
     assert.deepEqual(Object.keys(out.light).sort(), Object.keys(out.dark).sort());
   });
   it('exposes semantic tokens as CSS variables', () => {
-    assert.match(out.css, /--pas-color-surface: #FBF9F4;/);
+    assert.match(out.css, /--pas-color-surface: #FFFFFF;/);
     assert.match(out.css, /\[data-theme='dark'\]/);
     assert.match(out.css, /--pas-radius-card: 21px;/);
   });

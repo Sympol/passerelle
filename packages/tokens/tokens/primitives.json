@@ -6,61 +6,61 @@
     },
     "ink": {
       "50": {
-        "$value": "#F7F6F2",
+        "$value": "#F5F7FA",
         "$type": "color"
       },
       "100": {
-        "$value": "#ECEAE3",
+        "$value": "#E9EDF2",
         "$type": "color"
       },
       "200": {
-        "$value": "#DAD7CD",
+        "$value": "#D7DDE5",
         "$type": "color"
       },
       "300": {
-        "$value": "#B9B5A8",
+        "$value": "#B3BCC8",
         "$type": "color"
       },
       "400": {
-        "$value": "#8C887C",
+        "$value": "#8792A1",
         "$type": "color"
       },
       "500": {
-        "$value": "#6B675C",
+        "$value": "#677282",
         "$type": "color"
       },
       "600": {
-        "$value": "#535047",
+        "$value": "#4E5867",
         "$type": "color"
       },
       "700": {
-        "$value": "#3B3933",
+        "$value": "#39414D",
         "$type": "color"
       },
       "800": {
-        "$value": "#26251F",
+        "$value": "#252B33",
         "$type": "color"
       },
       "900": {
-        "$value": "#171712",
+        "$value": "#14181D",
         "$type": "color"
       },
       "950": {
-        "$value": "#0E0E0A",
+        "$value": "#0B0E11",
         "$type": "color"
       }
     },
     "paper": {
       "50": {
-        "$value": "#FBF9F4",
+        "$value": "#FFFFFF",
         "$type": "color"
       },
       "100": {
-        "$value": "#F4F1EA",
+        "$value": "#F8FAFC",
         "$type": "color"
       },
       "200": {
-        "$value": "#EAE5D9",
+        "$value": "#EEF2F6",
         "$type": "color"
       }
     },

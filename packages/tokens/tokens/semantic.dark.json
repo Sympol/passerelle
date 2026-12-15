@@ -9,7 +9,7 @@
       "$type": "color"
     },
     "surface-sunken": {
-      "$value": "#0A0A07",
+      "$value": "#07090B",
       "$type": "color"
     },
     "surface-inverse": {
@@ -17,7 +17,7 @@
       "$type": "color"
     },
     "glass": {
-      "$value": "rgba(23, 23, 18, 0.66)",
+      "$value": "rgba(20, 24, 29, 0.66)",
       "$type": "color"
     },
     "glass-edge": {
@@ -109,7 +109,7 @@
       "$type": "color"
     },
     "code-bg": {
-      "$value": "#0A0A07",
+      "$value": "#07090B",
       "$type": "color"
     },
     "code-text": {

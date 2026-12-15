@@ -17,7 +17,7 @@
       "$type": "color"
     },
     "glass": {
-      "$value": "rgba(251, 249, 244, 0.72)",
+      "$value": "rgba(255, 255, 255, 0.72)",
       "$type": "color"
     },
     "glass-edge": {
@@ -25,7 +25,7 @@
       "$type": "color"
     },
     "scrim": {
-      "$value": "rgba(23, 23, 18, 0.36)",
+      "$value": "rgba(20, 24, 29, 0.36)",
       "$type": "color"
     },
     "text": {
@@ -127,11 +127,11 @@
   },
   "shadow": {
     "raised": {
-      "$value": "0 1px 2px rgba(23, 23, 18, 0.04), 0 8px 21px rgba(23, 23, 18, 0.05)",
+      "$value": "0 1px 2px rgba(20, 24, 29, 0.04), 0 8px 21px rgba(20, 24, 29, 0.05)",
       "$type": "shadow"
     },
     "overlay": {
-      "$value": "0 21px 55px rgba(23, 23, 18, 0.16)",
+      "$value": "0 21px 55px rgba(20, 24, 29, 0.16)",
       "$type": "shadow"
     }
   }

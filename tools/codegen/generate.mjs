@@ -3,6 +3,7 @@
 //   design/content/payment-sheet.{fr,en}.arb  ->  Flutter ARB, Android strings.xml
 //   design/content/web-checkout.{fr,en}.arb   ->  packages/ui copy (TypeScript)
 //   design/operators/operators.json           ->  TypeScript, Kotlin and Dart operator lists
+//   design/connectors/connectors.json         ->  packages/connectors registry (TypeScript)
 //
 // Generated files are committed. `node tools/codegen/generate.mjs` writes them;
 // `--check` fails when one is out of date (CI runs it). No dependency.
@@ -81,7 +82,7 @@ export function typescriptCopy({ arbs, list }, constName, typeName) {
     const text = arbs[l][m.key];
     if (!m.placeholders.length) return `    ${m.key}: ${ts(text)},`;
     const args = m.placeholders.map((p) => `${p}: string`).join(', ');
-    const body = text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').replace(/\{(\w+)\}/g, (_, p) => `\${${p}}`);
+    const body = text.replace(/\\/g, '\\\\').replace(/`/g, '\`').replace(/\$\{/g, '\\${').replace(/\{(\w+)\}/g, (_, p) => `\${${p}}`);
     return `    ${m.key}: (${args}) => \`${body}\`,`;
   };
   const shape = list.map((m) => `  ${m.key}: ${m.placeholders.length ? `(${m.placeholders.map((p) => `${p}: string`).join(', ')}) => string` : 'string'};`);
@@ -172,6 +173,86 @@ ${list.map((o, i) => `  ${o.dart}('${o.id}', '${o.name}', 0xFF${o.hex.slice(1)})
 `;
 }
 
+// ---------------------------------------------------------------- connectors
+
+const KINDS = ['operator', 'aggregator'];
+const STATUSES = ['experimental', 'stable', 'wanted'];
+
+/** The connector registry, checked against the operators, the currencies and the docs. */
+export function connectors() {
+  const { connectors: list } = json('design/connectors/connectors.json');
+  const ops = operators().map((o) => o.id);
+  const money = readFileSync(join(repo, 'packages/core/src/domain/money.ts'), 'utf8');
+  const currencies = [...money.matchAll(/^ {2}([A-Z]{3}): \d,$/gm)].map((m) => m[1]);
+  const seen = new Set();
+  for (const c of list) {
+    const where = `connectors.json: ${c.id}`;
+    if (seen.has(c.id)) throw new Error(`${where}: duplicate id`);
+    seen.add(c.id);
+    if (!/^[a-z][a-z0-9_]*$/.test(c.id)) throw new Error(`${where}: id must be snake_case`);
+    if (!KINDS.includes(c.kind)) throw new Error(`${where}: kind must be ${KINDS.join(' or ')}`);
+    if (!STATUSES.includes(c.status)) throw new Error(`${where}: status must be ${STATUSES.join(', ')}`);
+    if (!existsSync(join(repo, c.docs))) throw new Error(`${where}: ${c.docs} does not exist`);
+    if (!c.routes?.length) throw new Error(`${where}: at least one route`);
+    for (const r of c.routes) {
+      for (const o of r.operators) if (!ops.includes(o)) throw new Error(`${where}: unknown operator ${o} (design/operators/operators.json)`);
+      if (r.currency && !currencies.includes(r.currency)) throw new Error(`${where}: currency ${r.currency} is not in MINOR_UNITS`);
+      if (r.country && !/^[A-Z]{2}$/.test(r.country)) throw new Error(`${where}: country must be ISO 3166 alpha-2`);
+      if (c.kind === 'aggregator' && !(r.country && r.currency)) throw new Error(`${where}: an aggregator route needs a country and a currency`);
+    }
+  }
+  return list;
+}
+
+export function typescriptConnectors(list) {
+  const route = (r) =>
+    `{ ${r.country ? `country: ${ts(r.country)}, ` : ''}${r.currency ? `currency: ${ts(r.currency)}, ` : ''}operators: [${r.operators.map(ts).join(', ')}] }`;
+  return `// ${BANNER}
+import type { Currency, Operator } from '@nativia/passerelle-core';
+
+export interface ConnectorRoute {
+  /** ISO 3166 alpha-2. Absent for direct connectors: the operator contract decides. */
+  readonly country?: string;
+  readonly currency?: Currency;
+  readonly operators: readonly Operator[];
+}
+
+export interface ConnectorManifest {
+  readonly id: string;
+  readonly name: string;
+  /** \`operator\`: a direct contract. \`aggregator\`: one account that reaches several operators. */
+  readonly kind: 'operator' | 'aggregator';
+  /** \`wanted\`: not written yet, contributions welcome. */
+  readonly status: 'experimental' | 'stable' | 'wanted';
+  readonly docs: string;
+  readonly routes: readonly ConnectorRoute[];
+}
+
+/** Every connector Passerelle ships or wants, in display order. */
+export const CONNECTOR_REGISTRY: readonly ConnectorManifest[] = [
+${list
+  .map(
+    (c) => `  {
+    id: ${ts(c.id)},
+    name: ${ts(c.name)},
+    kind: ${ts(c.kind)},
+    status: ${ts(c.status)},
+    docs: ${ts(c.docs)},
+    routes: [
+${c.routes.map((r) => `      ${route(r)},`).join('\n')}
+    ],
+  },`,
+  )
+  .join('\n')}
+];
+
+/** The manifest of a connector, by id. */
+export function connectorManifest(id: string): ConnectorManifest | undefined {
+  return CONNECTOR_REGISTRY.find((c) => c.id === id);
+}
+`;
+}
+
 // ---------------------------------------------------------------- outputs
 
 /** Every generated file: path (from the repository root) and its content. */
@@ -187,6 +268,7 @@ export function outputs() {
     ['packages/ui/src/internal/copy.generated.ts', typescriptCopy(web, 'CHECKOUT_COPY', 'CheckoutCopy')],
     ['packages/ui/src/internal/operators.generated.ts', typescriptOperators(ops)],
     ['packages/core/src/domain/operators.generated.ts', coreOperators(ops)],
+    ['packages/connectors/src/registry.generated.ts', typescriptConnectors(connectors())],
     [`${android}/kotlin/co/nativia/passerelle/Operator.kt`, kotlinOperators(ops)],
     ['sdk/flutter/lib/src/operator.g.dart', dartOperators(ops)],
   ];

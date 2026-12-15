@@ -2,6 +2,8 @@
 
 A connector translates the Open Mobile Money API into one operator's API. The engine takes care of everything else: validation, idempotency, retries, status polling, expiry and webhooks.
 
+Connecting through an aggregator (one account that reaches several operators, like Flutterwave)? Read this page, then [writing an aggregator connector](connectors/writing-an-aggregator-connector.md).
+
 ## 1. Implement the interface
 
 Create `packages/connectors/src/<operator>/index.ts`:
@@ -46,4 +48,4 @@ Add `packages/connectors/src/<operator>/<operator>.test.ts` with a mocked `fetch
 
 ## 4. Wire it
 
-Export it from `packages/connectors/src/index.ts`, read its environment variables in `packages/passerelle/src/cli.ts`, add them to `.env.example`, and write `docs/connectors/<operator>.md` explaining how to get sandbox credentials.
+Declare it in [`design/connectors/connectors.json`](../design/connectors/connectors.json) and run `npm run codegen`. Export it from `packages/connectors/src/index.ts`, read its environment variables in `packages/passerelle/src/cli.ts`, add them to `.env.example`, and write `docs/connectors/<operator>.md` explaining how to get sandbox credentials.

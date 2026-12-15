@@ -2,3 +2,5 @@ export { MtnMomoConnector, uuidFrom, type MtnMomoConfig } from './mtn-momo/index
 export { OrangeMoneyConnector, type OrangeMoneyConfig } from './orange-money/index.js';
 export { WaveConnector, type WaveConfig } from './wave/index.js';
 export { MpesaConnector, type MpesaConfig } from './mpesa/index.js';
+export { FlutterwaveConnector, flutterwaveConnectors, flutterwaveRoute, type FlutterwaveConfig } from './flutterwave/index.js';
+export { CONNECTOR_REGISTRY, connectorManifest, type ConnectorManifest, type ConnectorRoute } from './registry.generated.js';

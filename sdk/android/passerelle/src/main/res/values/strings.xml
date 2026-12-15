@@ -32,5 +32,6 @@
     <string name="pas_instructions_mpesa">An M-Pesa prompt appears on %1$s. Enter your M-Pesa PIN there.</string>
     <string name="pas_instructions_default">A payment request is arriving on %1$s. Approve it on the phone.</string>
     <string name="pas_reference">Reference</string>
-    <string name="pas_from">From</string>
+    <string name="pas_summary_operator">Operator</string>
+    <string name="pas_summary_number">Number</string>
 </resources>

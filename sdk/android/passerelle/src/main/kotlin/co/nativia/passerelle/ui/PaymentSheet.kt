@@ -160,7 +160,8 @@ private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, 
     val c = PasserelleTheme.colors
     val p = s.payment
     val uri = LocalUriHandler.current
-    val phone = p.phone.ifBlank { "" }
+    // Non-breaking spaces keep the masked number on one line.
+    val phone = p.phone.replace(' ', '\u00A0')
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Crossing(PaymentStatus.Pending, stringResource(R.string.pas_status_pending), Modifier.width(89.dp))
         Spacer(Modifier.height(Space.s6))
@@ -232,8 +233,8 @@ private fun DoneStep(controller: PaymentSheetController, p: Payment, onResult: (
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         Spacer(Modifier.height(Space.s4))
         p.reference?.let { SummaryRow(stringResource(R.string.pas_reference), it, mono = true) }
-        if (p.phone.isNotBlank()) SummaryRow(stringResource(R.string.pas_from), p.phone, mono = true)
-        p.operator?.let { SummaryRow("", it.displayName) }
+        p.operator?.let { SummaryRow(stringResource(R.string.pas_summary_operator), it.displayName) }
+        if (p.phone.isNotBlank()) SummaryRow(stringResource(R.string.pas_summary_number), p.phone, mono = true)
         Spacer(Modifier.height(Space.s4))
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         Spacer(Modifier.height(Space.s7))

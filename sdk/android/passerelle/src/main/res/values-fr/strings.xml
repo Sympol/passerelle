@@ -32,5 +32,6 @@
     <string name="pas_instructions_mpesa">Une fenêtre M-Pesa s’affiche sur le %1$s. Saisissez-y votre code M-Pesa.</string>
     <string name="pas_instructions_default">Une demande de paiement arrive sur le %1$s. Validez-la sur le téléphone.</string>
     <string name="pas_reference">Référence</string>
-    <string name="pas_from">Depuis</string>
+    <string name="pas_summary_operator">Opérateur</string>
+    <string name="pas_summary_number">Numéro</string>
 </resources>

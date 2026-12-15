@@ -192,6 +192,9 @@ All endpoints need `Authorization: Bearer <API key>`, except the ones marked pub
 | `POST` | `/v1/payouts` | Send money to a phone number |
 | `GET` | `/v1/payouts/:id` | Get a payout |
 | `GET` | `/v1/payouts` | List recent payouts |
+| `POST` | `/v1/payments/:id/refunds` | Refund a succeeded payment, in full or in part |
+| `GET` | `/v1/payments/:id/refunds` | List the refunds of a payment |
+| `GET` | `/v1/refunds/:id` | Get a refund (`/v1/refunds` lists them) |
 | `GET` | `/v1/operators` | List configured operators |
 | `GET` | `/v1/checkout/:id` | Public. What a customer page may show: amount, status, masked number |
 | `GET` | `/health` | Public. Health check |
@@ -211,6 +214,8 @@ Request body for payments and payouts:
 The response is the transaction. When the operator needs the customer to open a page or an app (Wave, Orange Money Web Payment), it has `next_action: { "type": "redirect", "url": "..." }`.
 
 Send an `Idempotency-Key` header with each write. The same key with the same body returns the first transaction with `200` and `Idempotent-Replayed: true`. The same key with another body, or while the first request is still running, returns `409 idempotency_conflict`.
+
+Refunds send money back to the payer. The body is optional: `amount` (defaults to what is left), `reason`, `metadata`. The amount is reserved on the payment before the operator is called, so refunds never add up to more than was paid, even when two arrive at once; a refund that fails gives its amount back. The payment shows `amount_refunded`, the refund points to it with `payment_id`, and you receive `refund.succeeded` or `refund.failed`. The simulator supports refunds today; real connectors will add them one by one ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 Statuses: `pending` → `succeeded` | `failed` | `expired`. Failure codes: `insufficient_funds`, `rejected_by_user`, `invalid_account`, `limit_exceeded`, `operator_unavailable`, `operator_error`, `timeout`.
 
@@ -295,6 +300,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Design system: tokens, Web Components, dashboard and website
 - [ ] Validation of each connector against real sandboxes
 - [ ] Orange Money Cameroon USSD push ("MP" API)
+- [x] Refunds API (simulator)
 - [ ] Refunds and payouts on real connectors
 - [x] Persistent storage with SQLite
 - [ ] PostgreSQL storage

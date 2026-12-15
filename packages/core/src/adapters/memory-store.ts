@@ -45,4 +45,18 @@ export class MemoryStore implements Store {
   async releaseIdempotency(key: string) {
     this.idem.delete(key);
   }
+  async adjustRefunded(paymentId: string, delta: number) {
+    const p = this.txs.get(paymentId);
+    if (!p || p.object !== 'payment' || p.status !== 'succeeded') return false;
+    const next = (p.amount_refunded ?? 0) + delta;
+    if (next < 0 || next > p.amount) return false;
+    p.amount_refunded = next;
+    return true;
+  }
+  async listRefunds(paymentId: string) {
+    return [...this.txs.values()]
+      .filter((t) => t.object === 'refund' && t.payment_id === paymentId)
+      .sort((a, b) => (a.id < b.id ? 1 : -1))
+      .map((t) => structuredClone(t));
+  }
 }

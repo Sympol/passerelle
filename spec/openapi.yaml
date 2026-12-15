@@ -55,6 +55,53 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { $ref: '#/components/responses/Transaction' }
+  /v1/payments/{id}/refunds:
+    post:
+      summary: Refund a succeeded payment, in full or in part
+      description: >-
+        Sends money back to the payer. The amount is reserved on the payment before the operator
+        is called, so refunds can never add up to more than was paid. Without `amount`, refunds
+        what is left.
+      operationId: createRefund
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRefund' }
+      responses:
+        '201': { $ref: '#/components/responses/Transaction' }
+        '200': { $ref: '#/components/responses/Transaction' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    get:
+      summary: List the refunds of a payment, newest first
+      operationId: listPaymentRefunds
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/TransactionList' }
+  /v1/refunds:
+    get:
+      summary: List recent refunds
+      operationId: listRefunds
+      parameters: [{ $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { $ref: '#/components/responses/TransactionList' }
+  /v1/refunds/{id}:
+    get:
+      summary: Get a refund
+      operationId: getRefund
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/refunds/{id}/refresh:
+    post:
+      summary: Ask the operator for the latest status of a refund now
+      operationId: refreshRefund
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
   /v1/payouts:
     post:
       summary: Send money to a phone number
@@ -107,6 +154,7 @@ paths:
                         livemode: { type: boolean }
                         currencies: { type: array, items: { type: string } }
                         payouts: { type: boolean }
+                        refunds: { type: boolean }
   /v1/checkout/{id}:
     get:
       summary: Public view of a payment, for customer pages
@@ -212,11 +260,17 @@ components:
         reference: { type: string, example: order-42 }
         description: { type: string }
         metadata: { type: object, additionalProperties: { type: string } }
+    CreateRefund:
+      type: object
+      properties:
+        amount: { type: integer, minimum: 1, description: In the minor unit. Defaults to what is left to refund, example: 5000 }
+        reason: { type: string, example: Article returned }
+        metadata: { type: object, additionalProperties: { type: string } }
     Transaction:
       type: object
       properties:
         id: { type: string, example: pay_01JF8Z3K7Q2XABCDEF0123456789 }
-        object: { enum: [payment, payout] }
+        object: { enum: [payment, payout, refund] }
         amount: { type: integer }
         currency: { type: string }
         operator: { $ref: '#/components/schemas/Operator' }
@@ -228,6 +282,8 @@ components:
         description: { type: [string, 'null'] }
         metadata: { type: object, additionalProperties: { type: string } }
         operator_reference: { type: [string, 'null'] }
+        payment_id: { type: [string, 'null'], description: On a refund, the payment it gives money back for }
+        amount_refunded: { type: integer, description: On a payment, the part refunded or being refunded. 0 elsewhere }
         next_action: { $ref: '#/components/schemas/NextAction' }
         livemode: { type: boolean }
         created_at: { type: string, format: date-time }
@@ -246,6 +302,6 @@ components:
       properties:
         id: { type: string, description: Same id on redelivery, deduplicate on it }
         object: { const: event }
-        type: { enum: [payment.succeeded, payment.failed, payment.expired, payout.succeeded, payout.failed, payout.expired] }
+        type: { enum: [payment.succeeded, payment.failed, payment.expired, payout.succeeded, payout.failed, payout.expired, refund.succeeded, refund.failed, refund.expired] }
         created_at: { type: string, format: date-time }
         data: { $ref: '#/components/schemas/Transaction' }

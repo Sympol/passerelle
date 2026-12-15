@@ -34,7 +34,8 @@ export type FailureCode =
   | 'operator_error'
   | 'timeout';
 
-export type TransactionKind = 'payment' | 'payout';
+/** A refund sends money back to the payer of a succeeded payment. */
+export type TransactionKind = 'payment' | 'payout' | 'refund';
 
 export interface Transaction {
   /** Passerelle identifier, e.g. `pay_01J...` or `po_01J...`. */
@@ -58,6 +59,13 @@ export interface Transaction {
   metadata: Record<string, string>;
   /** Identifier given by the operator, once known. */
   operator_reference: string | null;
+  /** On a refund: the payment it gives money back for. `null` on payments and payouts. */
+  payment_id: string | null;
+  /**
+   * On a payment: the part already refunded or being refunded, in the minor unit. Refunds in
+   * progress count, so two refunds can never return more than was paid. `0` elsewhere.
+   */
+  amount_refunded: number;
   /**
    * What the customer must do next, when the operator needs it. For Wave and Orange Money Web
    * Payment, open `url` (in a browser or the operator app) so the customer can confirm.
@@ -87,7 +95,18 @@ export type EventType =
   | 'payment.expired'
   | 'payout.succeeded'
   | 'payout.failed'
-  | 'payout.expired';
+  | 'payout.expired'
+  | 'refund.succeeded'
+  | 'refund.failed'
+  | 'refund.expired';
+
+export interface CreateRefundInput {
+  /** In the minor unit. Defaults to what is left to refund on the payment. */
+  amount?: number;
+  /** Shown to the customer by some operators. */
+  reason?: string;
+  metadata?: Record<string, string>;
+}
 
 export interface PasserelleEvent {
   id: string;

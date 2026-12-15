@@ -66,6 +66,7 @@ export class SimulatorConnector implements Connector {
   readonly livemode = false;
   readonly currencies = ALL_CURRENCIES;
   readonly supportsPayouts = true;
+  readonly supportsRefunds = true;
   /** The simulator never charges anyone, so retrying is always safe (and the flaky scenario needs it). */
   readonly idempotentInitiate = true;
   readonly name: string;

@@ -187,3 +187,44 @@ describe('simulated redirect checkout', () => {
     }
   });
 });
+
+describe('Refunds over HTTP', () => {
+  it('refunds a payment in part, lists its refunds and reads one', async () => {
+    const created = (await (
+      await call('/v1/payments', { method: 'POST', body: JSON.stringify({ amount: 3000, currency: 'XAF', phone: '+237670000000' }) })
+    ).json()) as { id: string };
+    for (let i = 0; i < 100 && (await engine.get(created.id)).status === 'pending'; i++) await new Promise((r) => setTimeout(r, 10));
+
+    const res = await call(`/v1/payments/${created.id}/refunds`, {
+      method: 'POST',
+      headers: { 'idempotency-key': 'refund-http-1' },
+      body: JSON.stringify({ amount: 1000, reason: 'Late delivery' }),
+    });
+    assert.equal(res.status, 201);
+    const refund = (await res.json()) as { id: string; object: string; payment_id: string; amount: number };
+    assert.equal(refund.object, 'refund');
+    assert.equal(refund.payment_id, created.id);
+
+    const replay = await call(`/v1/payments/${created.id}/refunds`, {
+      method: 'POST',
+      headers: { 'idempotency-key': 'refund-http-1' },
+      body: JSON.stringify({ amount: 1000, reason: 'Late delivery' }),
+    });
+    assert.equal(replay.status, 200);
+    assert.equal(replay.headers.get('idempotent-replayed'), 'true');
+
+    const list = (await (await call(`/v1/payments/${created.id}/refunds`)).json()) as { data: { id: string }[] };
+    assert.deepEqual(
+      list.data.map((r) => r.id),
+      [refund.id],
+    );
+    assert.equal(((await (await call(`/v1/refunds/${refund.id}`)).json()) as { id: string }).id, refund.id);
+    assert.equal((await call(`/v1/payments/${refund.id}`)).status, 404);
+    assert.equal((await call('/v1/refunds', { method: 'POST', body: '{}' })).status, 404);
+
+    const payment = (await (await call(`/v1/payments/${created.id}`)).json()) as { amount_refunded: number };
+    assert.equal(payment.amount_refunded, 1000);
+    const tooMuch = await call(`/v1/payments/${created.id}/refunds`, { method: 'POST', body: JSON.stringify({ amount: 5000 }) });
+    assert.equal(tooMuch.status, 400);
+  });
+});

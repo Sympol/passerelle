@@ -10,6 +10,8 @@ export interface ConnectorRequest {
   description: string | null;
   /** Your own reference, if any. */
   reference: string | null;
+  /** On a refund: the operator's reference of the payment being refunded. */
+  paymentOperatorReference?: string;
 }
 
 export interface ConnectorResult {
@@ -33,6 +35,8 @@ export interface Connector {
   readonly livemode: boolean;
   readonly currencies: readonly Currency[];
   readonly supportsPayouts: boolean;
+  /** `true` when `initiate` accepts `kind: 'refund'` with `paymentOperatorReference`. */
+  readonly supportsRefunds?: boolean;
   /**
    * `true` only when calling `initiate` twice with the same request id cannot charge twice
    * (the operator deduplicates on our id). The engine retries a failed initiate only then.

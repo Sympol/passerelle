@@ -30,6 +30,8 @@ function tx(over: Partial<Transaction> = {}): Transaction {
     description: null,
     metadata: { order: '1042' },
     operator_reference: null,
+    payment_id: null,
+    amount_refunded: 0,
     next_action: null,
     livemode: false,
     created_at: now,

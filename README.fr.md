@@ -148,6 +148,10 @@ Galerie des composants : [nativia-co.github.io/passerelle/components.html](https
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
 
+### Remboursements
+
+`POST /v1/payments/:id/refunds` rend l'argent au payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant est réservé sur le paiement avant l'appel à l'opérateur : la somme des remboursements ne peut jamais dépasser ce qui a été payé, même si deux demandes arrivent en même temps, et un remboursement qui échoue rend son montant. Le paiement indique `amount_refunded`, le remboursement pointe vers lui avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur gère déjà les remboursements ; les vrais connecteurs suivront un par un ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+
 ## Feuille de route
 
 - [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec relances
@@ -157,6 +161,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Design system : tokens, Web Components, tableau de bord et site
 - [ ] Validation de chaque connecteur sur les vrais bacs à sable
 - [ ] Orange Money Cameroun en push USSD (API « MP »)
+- [x] API de remboursement (simulateur)
 - [ ] Remboursements et versements sur les vrais connecteurs
 - [x] Stockage persistant avec SQLite
 - [ ] Stockage PostgreSQL

@@ -33,4 +33,11 @@ export interface Store {
   completeIdempotency(key: string, record: IdempotencyRecord): Promise<void>;
   /** Frees a reserved key when the request failed before creating anything. */
   releaseIdempotency(key: string): Promise<void>;
+  /**
+   * Adds `delta` (negative to give back) to a succeeded payment's `amount_refunded`, atomically,
+   * only if the result stays between 0 and the payment amount. Returns `false` otherwise.
+   */
+  adjustRefunded(paymentId: string, delta: number): Promise<boolean>;
+  /** Refunds of one payment, newest first. */
+  listRefunds(paymentId: string): Promise<Transaction[]>;
 }

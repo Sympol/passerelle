@@ -33,6 +33,7 @@ export class SqliteStore implements Store {
       ) STRICT;
       CREATE INDEX IF NOT EXISTS transactions_object_id ON transactions (object, id DESC);
       CREATE INDEX IF NOT EXISTS transactions_pending ON transactions (status) WHERE status = 'pending';
+      CREATE INDEX IF NOT EXISTS transactions_refunds ON transactions (json_extract(data, '$.payment_id'), id DESC) WHERE object = 'refund';
       CREATE TABLE IF NOT EXISTS idempotency_keys (
         key TEXT PRIMARY KEY,
         fingerprint TEXT NOT NULL,
@@ -59,19 +60,19 @@ export class SqliteStore implements Store {
 
   async get(id: string) {
     const row = this.db.prepare('SELECT data FROM transactions WHERE id = ?').get(id) as { data: string } | undefined;
-    return row ? (JSON.parse(row.data) as Transaction) : null;
+    return row ? parse(row.data) : null;
   }
 
   async list(kind: Transaction['object'], limit: number) {
     const rows = this.db
       .prepare('SELECT data FROM transactions WHERE object = ? ORDER BY id DESC LIMIT ?')
       .all(kind, limit) as { data: string }[];
-    return rows.map((r) => JSON.parse(r.data) as Transaction);
+    return rows.map((r) => parse(r.data));
   }
 
   async listPending() {
     const rows = this.db.prepare("SELECT data FROM transactions WHERE status = 'pending'").all() as { data: string }[];
-    return rows.map((r) => JSON.parse(r.data) as Transaction);
+    return rows.map((r) => parse(r.data));
   }
 
   async getIdempotency(key: string) {
@@ -101,8 +102,33 @@ export class SqliteStore implements Store {
     this.db.prepare('DELETE FROM idempotency_keys WHERE key = ?').run(key);
   }
 
+  async adjustRefunded(paymentId: string, delta: number) {
+    const r = this.db
+      .prepare(
+        `UPDATE transactions
+         SET data = json_set(data, '$.amount_refunded', coalesce(json_extract(data, '$.amount_refunded'), 0) + ?)
+         WHERE id = ? AND object = 'payment' AND status = 'succeeded'
+           AND coalesce(json_extract(data, '$.amount_refunded'), 0) + ? BETWEEN 0 AND json_extract(data, '$.amount')`,
+      )
+      .run(delta, paymentId, delta);
+    return Number(r.changes) === 1;
+  }
+
+  async listRefunds(paymentId: string) {
+    const rows = this.db
+      .prepare("SELECT data FROM transactions WHERE object = 'refund' AND json_extract(data, '$.payment_id') = ? ORDER BY id DESC")
+      .all(paymentId) as { data: string }[];
+    return rows.map((r) => parse(r.data));
+  }
+
   /** Closes the file. The store cannot be used afterwards. */
   close() {
     if (this.db.isOpen) this.db.close();
   }
+}
+
+/** Rows written before refunds existed lack the refund fields: fill them in. */
+function parse(data: string): Transaction {
+  const tx = JSON.parse(data) as Partial<Transaction>;
+  return { ...tx, payment_id: tx.payment_id ?? null, amount_refunded: tx.amount_refunded ?? 0 } as Transaction;
 }

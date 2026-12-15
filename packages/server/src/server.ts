@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Engine, HttpRoute, Transaction } from '@nativia/passerelle-core';
 import { ApiError } from '@nativia/passerelle-core';
-import type { CreateTransactionInput, TransactionKind } from '@nativia/passerelle-core';
+import type { CreateRefundInput, CreateTransactionInput, TransactionKind } from '@nativia/passerelle-core';
 
 export interface ServerOptions {
   engine: Engine;
@@ -79,13 +79,28 @@ async function handle(o: ServerOptions, req: IncomingMessage, res: ServerRespons
         livemode: c.livemode,
         currencies: c.currencies,
         payouts: c.supportsPayouts,
+        refunds: c.supportsRefunds ?? false,
       })),
     });
   }
 
-  if (resource === 'payments' || resource === 'payouts') {
-    const kind: TransactionKind = resource === 'payments' ? 'payment' : 'payout';
-    if (method === 'POST' && !id) {
+  if (resource === 'payments' && id && action === 'refunds') {
+    if (method === 'POST') {
+      const input = parseJson(await readBody(req)) as CreateRefundInput;
+      const key = header(req, 'idempotency-key');
+      const { transaction, replayed } = await o.engine.refund(id, input ?? {}, key === undefined ? {} : { idempotencyKey: key });
+      if (replayed) res.setHeader('idempotent-replayed', 'true');
+      return send(res, replayed ? 200 : 201, transaction);
+    }
+    if (method === 'GET') {
+      await expectKind(o, id, 'payment');
+      return send(res, 200, { object: 'list', data: await o.engine.listRefunds(id) });
+    }
+  }
+
+  if (resource === 'payments' || resource === 'payouts' || resource === 'refunds') {
+    const kind: TransactionKind = resource === 'payments' ? 'payment' : resource === 'payouts' ? 'payout' : 'refund';
+    if (method === 'POST' && !id && kind !== 'refund') {
       const input = parseJson(await readBody(req)) as CreateTransactionInput;
       const key = header(req, 'idempotency-key');
       const { transaction, replayed } = await o.engine.execute(kind, input, key === undefined ? {} : { idempotencyKey: key });

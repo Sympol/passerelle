@@ -7,6 +7,7 @@ import { detectOperator, normalizePhone } from '../domain/phone.js';
 import { MemoryStore } from '../adapters/memory-store.js';
 import type { Store } from '../ports/store.js';
 import {
+  type CreateRefundInput,
   type CreateTransactionInput,
   FINAL_STATUSES,
   OPERATORS,
@@ -92,9 +93,30 @@ export class Engine {
    */
   async execute(kind: TransactionKind, input: CreateTransactionInput, options: CreateOptions = {}): Promise<CreateResult> {
     const key = options.idempotencyKey;
+    if (kind === 'refund') throw new ApiError(400, 'invalid_request', 'Create refunds with refund(paymentId), not execute()');
     if (key === undefined) return { transaction: await this.initiate(kind, input), replayed: false };
+    return this.once(key, `${kind}:${JSON.stringify(input)}`, () => this.initiate(kind, input));
+  }
+
+  /**
+   * Gives money back to the payer of a succeeded payment, in full or in part. The amount is
+   * reserved on the payment before the operator is called, so concurrent refunds (even from
+   * several processes sharing the store) can never return more than was paid.
+   */
+  async refund(paymentId: string, input: CreateRefundInput = {}, options: CreateOptions = {}): Promise<CreateResult> {
+    const key = options.idempotencyKey;
+    if (key === undefined) return { transaction: await this.initiateRefund(paymentId, input), replayed: false };
+    return this.once(key, `refund:${paymentId}:${JSON.stringify(input)}`, () => this.initiateRefund(paymentId, input));
+  }
+
+  listRefunds(paymentId: string): Promise<Transaction[]> {
+    return this.store.listRefunds(paymentId);
+  }
+
+  /** Runs `create` at most once per Idempotency-Key, and replays its result afterwards. */
+  private async once(key: string, request: string, create: () => Promise<Transaction>): Promise<CreateResult> {
     if (key.length === 0 || key.length > 255) throw new ApiError(400, 'invalid_request', 'Idempotency-Key must be 1 to 255 characters');
-    const fingerprint = createHash('sha256').update(`${kind}:${JSON.stringify(input)}`).digest('hex');
+    const fingerprint = createHash('sha256').update(request).digest('hex');
     if (!(await this.store.reserveIdempotency(key, fingerprint))) {
       const existing = await this.store.getIdempotency(key);
       if (existing && existing.fingerprint !== fingerprint)
@@ -104,7 +126,7 @@ export class Engine {
       return { transaction: await this.get(existing.transactionId), replayed: true };
     }
     try {
-      const transaction = await this.initiate(kind, input);
+      const transaction = await create();
       await this.store.completeIdempotency(key, { fingerprint, transactionId: transaction.id });
       return { transaction, replayed: false };
     } catch (err) {
@@ -137,6 +159,8 @@ export class Engine {
       description: input.description ?? null,
       metadata: input.metadata ?? {},
       operator_reference: null,
+      payment_id: null,
+      amount_refunded: 0,
       next_action: null,
       livemode: connector.livemode,
       created_at: now.toISOString(),
@@ -149,6 +173,63 @@ export class Engine {
     if (result.redirectUrl) tx.next_action = { type: 'redirect', url: result.redirectUrl };
     await this.store.save(tx);
     this.log.info(`${kind} ${tx.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
+    await this.apply(tx, result);
+    return (await this.store.get(tx.id))!;
+  }
+
+  private async initiateRefund(paymentId: string, input: CreateRefundInput): Promise<Transaction> {
+    if (!input || typeof input !== 'object') throw new ApiError(400, 'invalid_request', 'Body must be a JSON object');
+    const payment = await this.get(paymentId);
+    if (payment.object !== 'payment') throw new ApiError(404, 'not_found', `No payment with id ${paymentId}`);
+    if (payment.status !== 'succeeded')
+      throw new ApiError(400, 'invalid_request', `Only a succeeded payment can be refunded; this one is ${payment.status}`);
+    const left = payment.amount - payment.amount_refunded;
+    if (input.amount === undefined && left <= 0) throw new ApiError(400, 'invalid_request', 'This payment is already fully refunded');
+    const amount = input.amount ?? left;
+    if (!Number.isInteger(amount) || amount <= 0)
+      throw new ApiError(400, 'invalid_request', 'amount must be a positive integer in the smallest currency unit', 'amount');
+    if (input.reason !== undefined && typeof input.reason !== 'string')
+      throw new ApiError(400, 'invalid_request', 'reason must be a string', 'reason');
+    checkMetadata(input.metadata);
+    const connector = this.connectors.get(payment.operator);
+    if (!connector?.supportsRefunds)
+      throw new ApiError(400, 'operator_not_supported', `${connector?.name ?? payment.operator} does not support refunds yet`, 'operator');
+    if (!(await this.store.adjustRefunded(payment.id, amount)))
+      throw new ApiError(400, 'invalid_request', `amount is more than what is left to refund (${left})`, 'amount');
+
+    const now = new Date();
+    const tx: Transaction = {
+      id: newId('re'),
+      object: 'refund',
+      amount,
+      currency: payment.currency,
+      operator: payment.operator,
+      phone: payment.phone,
+      status: 'pending',
+      failure_code: null,
+      failure_message: null,
+      reference: payment.reference,
+      description: input.reason ?? null,
+      metadata: input.metadata ?? {},
+      operator_reference: null,
+      payment_id: payment.id,
+      amount_refunded: 0,
+      next_action: null,
+      livemode: connector.livemode,
+      created_at: now.toISOString(),
+      expires_at: new Date(now.getTime() + this.expireAfterMs).toISOString(),
+      updated_at: now.toISOString(),
+    };
+    let result: ConnectorResult;
+    try {
+      result = await this.initiateWithRetry(connector, { ...toRequest(tx), paymentOperatorReference: payment.operator_reference ?? '' });
+    } catch (err) {
+      await this.store.adjustRefunded(payment.id, -amount);
+      throw err;
+    }
+    tx.operator_reference = result.operatorReference;
+    await this.store.save(tx);
+    this.log.info(`refund ${tx.id} of ${payment.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
     await this.apply(tx, result);
     return (await this.store.get(tx.id))!;
   }
@@ -194,11 +275,7 @@ export class Engine {
     if (!phone) throw new ApiError(400, 'invalid_request', 'phone must be in international format, e.g. +237670000000', 'phone');
     if (input.operator !== undefined && !OPERATORS.includes(input.operator))
       throw new ApiError(400, 'invalid_request', `operator must be one of ${OPERATORS.join(', ')}`, 'operator');
-    if (input.metadata !== undefined) {
-      const m = input.metadata;
-      if (typeof m !== 'object' || m === null || Array.isArray(m) || Object.values(m).some((v) => typeof v !== 'string'))
-        throw new ApiError(400, 'invalid_request', 'metadata must be an object of strings', 'metadata');
-    }
+    checkMetadata(input.metadata);
     const operator = input.operator ?? detectOperator(phone);
     if (!operator)
       throw new ApiError(400, 'invalid_request', 'operator is required: it could not be guessed from the phone number', 'operator');
@@ -250,6 +327,9 @@ export class Engine {
     };
     if (!(await this.store.saveIfStatus(next, 'pending'))) return;
     this.clearPoll(tx.id);
+    // A refund that did not go through gives its amount back to the payment.
+    if (next.object === 'refund' && next.payment_id && next.status !== 'succeeded')
+      await this.store.adjustRefunded(next.payment_id, -next.amount);
     this.log.info(`${next.object} ${next.id} ${next.status}${next.failure_code ? ` (${next.failure_code})` : ''}`);
     this.emit(next);
   }
@@ -309,6 +389,12 @@ export class Engine {
 
 function toRequest(tx: Transaction): ConnectorRequest {
   return { id: tx.id, kind: tx.object, amount: tx.amount, currency: tx.currency, phone: tx.phone, description: tx.description, reference: tx.reference };
+}
+
+function checkMetadata(m: unknown) {
+  if (m === undefined) return;
+  if (typeof m !== 'object' || m === null || Array.isArray(m) || Object.values(m).some((v) => typeof v !== 'string'))
+    throw new ApiError(400, 'invalid_request', 'metadata must be an object of strings', 'metadata');
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -26,7 +26,7 @@ flowchart TB
 | Domain | `core/src/domain` | `Transaction`, statuses, failure codes, money (ISO 4217 minor units), phone numbers, errors |
 | Ports | `core/src/ports` | `Connector` (an operator), `Store`, `EventPublisher`, `HttpRoute`, `Logger` |
 | Application | `core/src/application/engine.ts` | The use cases: create, follow, refresh, expire, emit |
-| Adapters | other packages | Connectors, the simulator, the HTTP server, the webhook dispatcher, `MemoryStore` |
+| Adapters | other packages | Connectors, the simulator, the HTTP server, the webhook dispatcher, `MemoryStore`, `SqliteStore` (`@nativia/passerelle-core/sqlite`, on `node:sqlite`) |
 
 Rules the engine guarantees, whatever the adapters:
 
@@ -69,7 +69,7 @@ Components are polymorphic where it helps (`pas-button` renders a link when give
 | To add | Do |
 | --- | --- |
 | An operator | A class implementing `Connector` in `packages/connectors`. See [docs/writing-a-connector.md](docs/writing-a-connector.md) |
-| A database | A class implementing `Store`, with atomic `saveIfStatus` and `reserveIdempotency` |
+| A database | A class implementing `Store`, with atomic `saveIfStatus` and `reserveIdempotency`. Add it to the contract suite in `core/src/adapters/store.test.ts` |
 | A destination for events (queue, audit log) | A class implementing `EventPublisher`, passed in `publishers` |
 | An endpoint | An `HttpRoute`, passed to the server in `routes` |
 | A component | A file in `packages/ui/src/components`, using semantic tokens only, with an entry in the gallery |

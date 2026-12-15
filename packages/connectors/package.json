@@ -27,5 +27,9 @@
   },
   "dependencies": {
     "@nativia/passerelle-core": "0.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./sqlite": {
+      "types": "./dist/adapters/sqlite-store.d.ts",
+      "default": "./dist/adapters/sqlite-store.js"
+    },
     "./money": {
       "types": "./dist/domain/money.d.ts",
       "default": "./dist/domain/money.js"
@@ -29,5 +33,9 @@
     "url": "git+https://github.com/nativia-co/passerelle.git",
     "directory": "packages/core"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

@@ -7,7 +7,7 @@ export interface IdempotencyRecord {
 }
 
 /**
- * Storage port. The default adapter keeps everything in memory; SQL adapters are on the roadmap.
+ * Storage port. Shipped adapters: `MemoryStore` (default) and `SqliteStore` (`@nativia/passerelle-core/sqlite`).
  * An adapter must make `saveIfStatus` and `reserveIdempotency` atomic, which is what lets
  * several Passerelle processes share one database without charging or notifying twice.
  */

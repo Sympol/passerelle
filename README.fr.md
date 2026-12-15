@@ -70,6 +70,26 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
+Avec Docker, depuis GitHub Container Registry (`:edge` suit `main`, les versions numérotées arrivent avec la première publication) :
+
+```bash
+docker run -p 8787:8787 ghcr.io/nativia-co/passerelle:edge
+```
+
+Avec npm, dès la première version publiée : `npx @nativia/passerelle dev`.
+
+### Garder les transactions après un redémarrage
+
+Par défaut, les transactions vivent en mémoire. Donnez un fichier SQLite à Passerelle et elles survivent aux redémarrages ; les paiements en attente sont de nouveau suivis au retour du serveur. SQLite est inclus dans Node.js 22 : rien à installer.
+
+```bash
+npm run dev -- --db passerelle.db                       # simulateur
+PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
+docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle:edge
+```
+
+Plusieurs processus peuvent partager le fichier : les clés d'idempotence et les statuts finaux sont atomiques, un paiement reste donc débité et notifié une seule fois. PostgreSQL est suivi dans [#9](https://github.com/nativia-co/passerelle/issues/9).
+
 Les montants sont des entiers dans l'unité mineure de la devise (ISO 4217) : le XAF et le XOF n'en ont pas (`500` vaut 500 FCFA), le KES en a deux (`50000` vaut 500,00 KES).
 
 ## Le simulateur
@@ -138,8 +158,10 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [ ] Validation de chaque connecteur sur les vrais bacs à sable
 - [ ] Orange Money Cameroun en push USSD (API « MP »)
 - [ ] Remboursements et versements sur les vrais connecteurs
-- [ ] Stockage persistant (SQLite, PostgreSQL)
-- [ ] Paquet npm et image Docker publiée
+- [x] Stockage persistant avec SQLite
+- [ ] Stockage PostgreSQL
+- [x] Image Docker sur GitHub Container Registry et publication npm automatisée
+- [ ] Première version sur npm
 - [ ] SDK Android (Kotlin) avec écran de paiement prêt à l'emploi et accessible
 - [ ] SDK Flutter, puis iOS et React Native
 - [ ] Connecteurs Airtel Money et Moov Money

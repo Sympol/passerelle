@@ -1,0 +1,45 @@
+name: Release
+
+# Publishes every @nativia package to npm when a version tag (v0.1.0...) is pushed, with
+# provenance so anyone can check the package was built here. Needs the NPM_TOKEN secret:
+# an npm "Granular access token" with read and write access to the @nativia scope.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - name: Check that the tag matches the package versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for p in packages/*/package.json; do
+            v=$(node -p "require('./$p').version")
+            [ "$v" = "$tag" ] || { echo "$p is $v, tag is $tag"; exit 1; }
+          done
+      - name: Publish in dependency order
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for d in tokens core connectors simulator server ui dashboard passerelle; do
+            name=$(node -p "require('./packages/$d/package.json').name")
+            version=$(node -p "require('./packages/$d/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish -w "packages/$d"
+            fi
+          done

@@ -4,8 +4,17 @@
   "description": "Local dashboard of the Passerelle simulator, built with the Passerelle design system.",
   "license": "Apache-2.0",
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist", "app-dist", "!dist/**/*.tsbuildinfo"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "app-dist",
+    "!dist/**/*.tsbuildinfo"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.app.json"
@@ -14,5 +23,13 @@
     "@nativia/passerelle-tokens": "0.1.0",
     "@nativia/passerelle-ui": "0.1.0"
   },
-  "repository": { "type": "git", "url": "git+https://github.com/nativia-co/passerelle.git", "directory": "packages/dashboard" }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nativia-co/passerelle.git",
+    "directory": "packages/dashboard"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

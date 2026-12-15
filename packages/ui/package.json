@@ -31,5 +31,9 @@
     "type": "git",
     "url": "git+https://github.com/nativia-co/passerelle.git",
     "directory": "packages/ui"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

@@ -89,14 +89,29 @@ To receive webhooks on your app:
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-With Docker:
+With Docker, from GitHub Container Registry (`:edge` follows `main`, version tags arrive with the first release):
 
 ```bash
-docker build -t passerelle .
-docker run -p 8787:8787 passerelle
+docker run -p 8787:8787 ghcr.io/nativia-co/passerelle:edge
 ```
 
-> An npm package (`npx @nativia/passerelle dev`) is coming with the first release.
+With npm, once the first version is released:
+
+```bash
+npx @nativia/passerelle dev
+```
+
+### Keep transactions across restarts
+
+By default transactions live in memory. Point Passerelle to a SQLite file and they survive restarts; pending payments are polled again when the server comes back. SQLite comes with Node.js 22, so there is nothing to install.
+
+```bash
+npm run dev -- --db passerelle.db                       # simulator
+PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
+docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle:edge
+```
+
+Several processes can share the file: idempotency keys and final statuses are atomic, so a payment is still charged and notified once. PostgreSQL support is tracked in [#9](https://github.com/nativia-co/passerelle/issues/9).
 
 ## The simulator
 
@@ -281,8 +296,10 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [ ] Validation of each connector against real sandboxes
 - [ ] Orange Money Cameroon USSD push ("MP" API)
 - [ ] Refunds and payouts on real connectors
-- [ ] Persistent storage (SQLite, PostgreSQL)
-- [ ] npm package and published Docker image
+- [x] Persistent storage with SQLite
+- [ ] PostgreSQL storage
+- [x] Docker image on GitHub Container Registry and npm release workflow
+- [ ] First release on npm
 - [ ] Android (Kotlin) SDK with a ready made, accessible payment sheet
 - [ ] Flutter SDK, then iOS and React Native
 - [ ] Airtel Money and Moov Money connectors

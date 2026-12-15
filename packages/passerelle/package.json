@@ -47,5 +47,9 @@
     "@nativia/passerelle-simulator": "0.1.0",
     "@nativia/passerelle-server": "0.1.0",
     "@nativia/passerelle-dashboard": "0.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

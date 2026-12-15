@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { type Connector, consoleLogger, Engine, OPERATORS } from '@nativia/passerelle-core';
+import { type Connector, consoleLogger, Engine, OPERATORS, type Store } from '@nativia/passerelle-core';
 import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, WaveConnector } from '@nativia/passerelle-connectors';
 import { dashboardAssets } from '@nativia/passerelle-dashboard';
 import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
@@ -22,6 +22,7 @@ Options for dev:
   -f, --forward-to <url>       Send signed webhooks to this URL (repeatable)
       --webhook-secret <s>     Secret used to sign webhooks (default whsec_test_passerelle)
       --delay <ms>             Time before the simulated customer confirms (default 3000)
+      --db <file>              Keep transactions in this SQLite file (default: memory)
   -h, --help                   Show this help
   -v, --version                Show the version
 `;
@@ -34,6 +35,7 @@ async function main() {
       'forward-to': { type: 'string', short: 'f', multiple: true },
       'webhook-secret': { type: 'string' },
       delay: { type: 'string' },
+      db: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -57,8 +59,10 @@ async function main() {
     const secret = values['webhook-secret'] ?? process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle';
     const endpoints = (values['forward-to'] ?? []).map((url) => ({ url, secret }));
     const webhooks = new WebhookDispatcher({ endpoints, retryDelaysMs: [1_000, 3_000, 10_000], logger: consoleLogger });
+    const store = await openStore(values.db ?? process.env.PASSERELLE_DATABASE);
     const engine = new Engine({
       connectors: network.connectors(OPERATORS),
+      ...(store ? { store } : {}),
       publishers: [new DuplicateWebhookPublisher(webhooks)],
       logger: consoleLogger,
       expireAfterMs: 120_000,
@@ -77,6 +81,7 @@ async function main() {
   Dashboard   http://localhost:${port}
   API         http://localhost:${port}/v1
   API key     ${apiKey}
+  Storage     ${store ? (values.db ?? process.env.PASSERELLE_DATABASE) : 'memory (add --db passerelle.db to keep transactions)'}
   Webhooks    ${endpoints.length ? `${endpoints.map((e) => e.url).join(', ')} (secret: ${secret})` : 'none (add --forward-to http://localhost:3000/webhooks)'}
 
   Try it:
@@ -85,9 +90,11 @@ async function main() {
     -d '{"amount": 500, "currency": "XAF", "phone": "+237670000000"}'
 `);
     });
+    if (store) await engine.resume();
     shutdownOn(() => {
       engine.close();
       server.close();
+      store?.close();
     });
     return;
   }
@@ -157,7 +164,14 @@ async function main() {
     const urls = (process.env.PASSERELLE_WEBHOOK_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const endpoints: WebhookEndpoint[] = urls.map((url) => ({ url, secret: required('PASSERELLE_WEBHOOK_SECRET') }));
     const webhooks = new WebhookDispatcher({ endpoints, logger: consoleLogger });
-    const engine = new Engine({ connectors, publishers: network ? [new DuplicateWebhookPublisher(webhooks)] : [webhooks], logger: consoleLogger });
+    const store = await openStore(process.env.PASSERELLE_DATABASE);
+    if (!store) consoleLogger.warn('PASSERELLE_DATABASE is not set: transactions are kept in memory and lost on restart');
+    const engine = new Engine({
+      connectors,
+      ...(store ? { store } : {}),
+      publishers: network ? [new DuplicateWebhookPublisher(webhooks)] : [webhooks],
+      logger: consoleLogger,
+    });
     // Never serve the developer dashboard here: it would carry the API key to the browser.
     const server = createPasserelleServer({
       engine,
@@ -172,6 +186,7 @@ async function main() {
     shutdownOn(() => {
       engine.close();
       server.close();
+      store?.close();
     });
     return;
   }
@@ -179,6 +194,27 @@ async function main() {
   console.error(`Unknown command "${command}".\n`);
   console.log(HELP);
   process.exit(1);
+}
+
+/**
+ * Opens the persistent store named by --db or PASSERELLE_DATABASE: a SQLite file path, or
+ * sqlite:<path>. Loaded on demand, so a memory-only run never touches node:sqlite.
+ */
+async function openStore(spec: string | undefined): Promise<(Store & { close(): void }) | undefined> {
+  if (!spec) return undefined;
+  if (/^postgres(ql)?:\/\//.test(spec)) {
+    console.error('PostgreSQL is not supported yet (issue #9). Use a SQLite file path for now.');
+    process.exit(1);
+  }
+  // node:sqlite is stable in use but still flagged experimental on Node 22: keep the log clean.
+  const printers = process.listeners('warning');
+  process.removeAllListeners('warning');
+  process.on('warning', (w) => {
+    if (w.name === 'ExperimentalWarning' && /SQLite/.test(w.message)) return;
+    for (const print of printers) print(w);
+  });
+  const { SqliteStore } = await import('@nativia/passerelle-core/sqlite');
+  return new SqliteStore(spec.replace(/^sqlite:/, ''));
 }
 
 function required(name: string): string {

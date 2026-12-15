@@ -6,8 +6,13 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-toggle-theme]')) {
   b.addEventListener('click', () => {
     const root = document.documentElement;
     const dark = (root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-    root.dataset.theme = dark ? 'light' : 'dark';
-    localStorage.setItem('pas-theme', root.dataset.theme);
+    const apply = () => {
+      root.dataset.theme = dark ? 'light' : 'dark';
+    };
+    localStorage.setItem('pas-theme', dark ? 'light' : 'dark');
+    // The page cross-fades where the browser can; elsewhere, or with reduced motion, it just switches.
+    if (motion && document.startViewTransition) document.startViewTransition(apply);
+    else apply();
   });
 }
 

@@ -2,28 +2,47 @@
 @import '@nativia/passerelle-tokens/tokens.css';
 
 * { box-sizing: border-box; }
-html { background: var(--pas-color-bg); color: var(--pas-color-text); font-family: var(--pas-font-family-sans); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+:root { --bar: calc(var(--pas-space-8) + var(--pas-space-5)); --gutter: max(var(--pas-space-6), env(safe-area-inset-left), env(safe-area-inset-right)); }
+html { overscroll-behavior-y: none; background: var(--pas-color-bg); color: var(--pas-color-text); font-family: var(--pas-font-family-sans); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
 body { margin: 0; }
 a { color: inherit; }
 /* Only components that would jump when they upgrade are held back; text stays visible. */
 pas-checkout:not(:defined), pas-button:not(:defined), pas-operator:not(:defined) { visibility: hidden; }
-.wrap { max-width: var(--pas-size-content); margin: 0 auto; padding: 0 var(--pas-space-6); }
+.wrap { max-width: var(--pas-size-content); margin: 0 auto; padding: 0 var(--gutter); }
 
-.bar { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid transparent; transition: background-color var(--pas-duration-base) var(--pas-easing-out), border-color var(--pas-duration-base) var(--pas-easing-out); }
+/* Fixed to the top of the page frame. Nothing may be wider than the screen: phones then enlarge
+   that frame, in height too, and the bar slides half out of view. */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding-top: env(safe-area-inset-top); border-bottom: 1px solid transparent; transition: background-color var(--pas-duration-base) var(--pas-easing-out), border-color var(--pas-duration-base) var(--pas-easing-out); }
 /* Glass only once content moves under the bar: before that it would blur nothing. */
 .scrolled .bar { background: var(--pas-color-glass); backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4); -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4); border-bottom-color: var(--pas-color-line); }
-.bar .wrap { display: flex; align-items: center; gap: var(--pas-space-6); height: calc(var(--pas-space-8) + var(--pas-space-5)); }
+.bar .wrap { display: flex; align-items: center; gap: var(--pas-space-6); height: var(--bar); }
 .bar nav { display: flex; gap: var(--pas-space-6); margin-left: auto; font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-medium); }
 .bar nav a { text-decoration: none; color: var(--pas-color-text-muted); }
 .bar nav a:hover { color: var(--pas-color-text); }
-
+/* Theme switch: a visible outline, and the icon of the theme it leads to. The moon sets, the sun
+   rises. The button sits out of the page's cross-fade so its own turn stays visible. */
+:root { --night: 0; }
+[data-theme='dark'] { --night: 1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --night: 1; } }
+[data-toggle-theme] { view-transition-name: theme-switch; }
+[data-toggle-theme]::part(control) { box-shadow: inset 0 0 0 1px var(--pas-color-control-border); }
+.theme-icon { display: grid; }
+.theme-icon pas-icon { grid-area: 1 / 1; }
+.motion .theme-icon pas-icon { transition: opacity var(--pas-duration-slow) var(--pas-easing-out), transform 610ms var(--pas-easing-out); }
+.theme-icon [name='moon'] { opacity: calc(1 - var(--night)); transform: rotate(calc(var(--night) * 90deg)) scale(calc(1 - var(--night) * 0.618)); }
+.theme-icon [name='sun'] { opacity: var(--night); transform: rotate(calc((var(--night) - 1) * 90deg)) scale(calc(0.382 + var(--night) * 0.618)); }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--pas-duration-slow); }
+::view-transition-old(theme-switch) { display: none; }
+::view-transition-new(theme-switch) { animation: none; }
+.bar + main { margin-top: calc(var(--bar) + 1px + env(safe-area-inset-top)); }
 
 /* ---------- Landing. One axis: everything is centred on the page, or on a 12-column grid. ---------- */
 .rives { display: block; fill: var(--pas-color-brand); }
 .rives path { transform-box: view-box; transform-origin: 61.8px 61.8px; }
 
 /* First view: the symbol, one sentence, the operators, one action. Nothing else. */
-.hero { display: grid; justify-items: center; gap: var(--pas-space-6); padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); text-align: center; }
+.hero { display: grid; justify-items: center; gap: var(--pas-space-6); padding: var(--pas-space-8) var(--gutter) var(--pas-space-9); text-align: center; }
 .hero .rives { width: 89px; margin-bottom: var(--pas-space-5); }
 .headline { margin: 0; max-width: 12em; font-size: var(--pas-font-size-display-xl); line-height: 1.04; font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.045em; text-wrap: balance; }
 .headline .w { display: inline-block; }
@@ -55,6 +74,8 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 
 /* The path: one cobalt line that zigzags down through the four places a payment goes.
    It draws as the page scrolls, never holding it; each place lights up when the line reaches it. */
+/* The halos are wider than a phone. */
+.zz { overflow-x: clip; }
 .zz-wrap { position: relative; }
 .zz-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .zz-path .track { fill: none; stroke: var(--pas-color-line-strong); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; }
@@ -188,7 +209,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 html:not(.motion) .log li { animation: none; }
 
 /* Components gallery */
-.gallery { display: grid; gap: var(--pas-space-8); padding: var(--pas-space-8) 0 var(--pas-space-9); }
+.gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); padding-block: var(--pas-space-8) var(--pas-space-9); }
 .specimen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); gap: var(--pas-space-7); padding-top: var(--pas-space-7); border-top: 1px solid var(--pas-color-line); }
 .specimen .row { display: flex; flex-wrap: wrap; gap: var(--pas-space-5); align-items: center; }
 .specimen .states { display: grid; grid-template-columns: repeat(4, minmax(0, 89px)); gap: var(--pas-space-7); align-content: start; }
@@ -199,7 +220,7 @@ html:not(.motion) .log li { animation: none; }
 .demo-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pas-space-4); font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); text-align: center; }
 .demo-controls span { flex-basis: 100%; }
 .demo-controls[data-settled] pas-button { visibility: hidden; }
-.specimen .col { display: grid; gap: var(--pas-space-5); align-content: start; }
+.specimen .col { display: grid; gap: var(--pas-space-5); align-content: start; overflow-wrap: anywhere; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pas-space-10), 1fr)); gap: var(--pas-space-5); }
 .swatch { display: grid; gap: var(--pas-space-3); font-size: var(--pas-font-size-caption); }
 .swatch span:first-child { height: var(--pas-space-8); border-radius: var(--pas-shape-card); box-shadow: inset 0 0 0 1px var(--pas-color-line); }
@@ -211,9 +232,10 @@ html:not(.motion) .log li { animation: none; }
 
 @media (max-width: 610px) {
   .code-block pre.code { padding-top: var(--pas-space-8); }
+  .specimen .states { grid-template-columns: repeat(2, minmax(0, 89px)); }
 }
 @media (max-width: 987px) {
-  .specimen { grid-template-columns: 1fr; }
+  .specimen { grid-template-columns: minmax(0, 1fr); }
   .bar nav a:not(.keep) { display: none; }
   .headline { font-size: var(--pas-font-size-display-m); }
   .photo img { height: 377px; object-position: 40% 30%; }

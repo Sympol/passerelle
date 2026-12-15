@@ -1,0 +1,46 @@
+# Writing a connector
+
+A connector translates the Open Mobile Money API into one operator's API. The engine takes care of everything else: validation, idempotency, retries, status polling, expiry and webhooks.
+
+## 1. Implement the interface
+
+Create `src/connectors/<operator>/index.ts`:
+
+```ts
+import type { Connector, ConnectorRequest, ConnectorResult } from '../../core/connector.js';
+import { ConnectorError } from '../../core/errors.js';
+
+export class WaveConnector implements Connector {
+  readonly operator = 'wave' as const;
+  readonly name = 'Wave (Senegal)';
+  readonly livemode = true;
+  readonly currencies = ['XOF'] as const;
+  readonly supportsPayouts = false;
+
+  async initiate(req: ConnectorRequest): Promise<ConnectorResult> {
+    // Call the operator. Use req.id as the external reference so retries are safe.
+    // Return { operatorReference, status: 'pending' } when the customer must confirm.
+  }
+
+  async getStatus(req: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
+    // Map the operator status to 'pending' | 'succeeded' | 'failed' | 'expired'
+    // and its error codes to a FailureCode.
+  }
+}
+```
+
+## 2. Rules
+
+- **Idempotent initiation.** If the operator accepts a client reference, derive it from `req.id` (see `uuidFrom` in the MTN connector). A retry must never create a second debit.
+- **Retryable or not.** Throw `new ConnectorError(message, true)` for network errors, HTTP 5xx and 429; `false` for anything that will fail again.
+- **Normalized failures.** Map every operator reason to a `FailureCode` and keep the original text in `failureMessage`.
+- **No secrets in logs**, and no PIN ever.
+- **Injectable `fetch`** in the config, so tests run without network.
+
+## 3. Test it
+
+Add `test/<operator>.test.ts` with a mocked `fetch` (copy `test/mtn-momo.test.ts`). Cover: success, each failure reason, retryable versus final errors, and the exact request the operator expects.
+
+## 4. Wire it
+
+Export it from `src/index.ts`, read its environment variables in `src/cli/index.ts`, add them to `.env.example`, and write `docs/connectors/<operator>.md` explaining how to get sandbox credentials.

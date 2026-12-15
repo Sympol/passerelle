@@ -1,0 +1,52 @@
+{
+  "name": "@nativia/passerelle",
+  "version": "0.1.0",
+  "description": "One open source API for mobile money in Africa (MTN MoMo, Orange Money, Wave, M-Pesa, Airtel), with a local simulator.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "bin": {
+    "passerelle": "dist/src/cli/index.js"
+  },
+  "files": [
+    "dist/src",
+    "spec",
+    "README.md",
+    "README.fr.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "npm run build && node dist/src/cli/index.js dev",
+    "start": "node dist/src/cli/index.js start",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "mobile-money",
+    "momo",
+    "mtn",
+    "orange-money",
+    "wave",
+    "mpesa",
+    "airtel",
+    "payments",
+    "africa",
+    "simulator",
+    "fintech"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nativia-co/passerelle.git"
+  },
+  "homepage": "https://github.com/nativia-co/passerelle#readme",
+  "bugs": "https://github.com/nativia-co/passerelle/issues",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

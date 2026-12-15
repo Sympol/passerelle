@@ -1,0 +1,86 @@
+/**
+ * Open Mobile Money API: the normalized data model shared by every connector.
+ * See spec/openapi.yaml for the HTTP contract.
+ */
+
+export type Operator = 'mtn_momo' | 'orange_money' | 'wave' | 'mpesa' | 'airtel_money' | 'moov_money';
+
+export const OPERATORS: readonly Operator[] = [
+  'mtn_momo',
+  'orange_money',
+  'wave',
+  'mpesa',
+  'airtel_money',
+  'moov_money',
+];
+
+/** ISO 4217 codes used by mobile money in Africa (non exhaustive). */
+export type Currency = 'XAF' | 'XOF' | 'KES' | 'TZS' | 'UGX' | 'GHS' | 'RWF' | 'ZMW' | 'NGN' | 'CDF' | 'GNF' | 'EUR';
+
+/** Lifecycle of a transaction. `pending` is the only non final state. */
+export type TransactionStatus = 'pending' | 'succeeded' | 'failed' | 'expired';
+
+export const FINAL_STATUSES: readonly TransactionStatus[] = ['succeeded', 'failed', 'expired'];
+
+/** Normalized reasons for a failure, whatever the operator said. */
+export type FailureCode =
+  | 'insufficient_funds'
+  | 'rejected_by_user'
+  | 'invalid_account'
+  | 'limit_exceeded'
+  | 'operator_unavailable'
+  | 'operator_error'
+  | 'timeout';
+
+export type TransactionKind = 'payment' | 'payout';
+
+export interface Transaction {
+  /** Passerelle identifier, e.g. `pay_01J...` or `po_01J...`. */
+  id: string;
+  object: TransactionKind;
+  /** Amount in the currency's smallest unit. XAF and XOF have no decimals: 500 means 500 FCFA. */
+  amount: number;
+  currency: Currency;
+  operator: Operator;
+  /** Customer phone number in E.164 format, e.g. +237670000000. */
+  phone: string;
+  status: TransactionStatus;
+  failure_code: FailureCode | null;
+  failure_message: string | null;
+  /** Your own reference (order id, invoice number...). */
+  reference: string | null;
+  description: string | null;
+  metadata: Record<string, string>;
+  /** Identifier given by the operator, once known. */
+  operator_reference: string | null;
+  /** `false` when the transaction was handled by the simulator. */
+  livemode: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateTransactionInput {
+  amount: number;
+  currency: Currency;
+  phone: string;
+  operator?: Operator;
+  reference?: string;
+  description?: string;
+  metadata?: Record<string, string>;
+}
+
+export type EventType =
+  | 'payment.succeeded'
+  | 'payment.failed'
+  | 'payment.expired'
+  | 'payout.succeeded'
+  | 'payout.failed'
+  | 'payout.expired';
+
+export interface PasserelleEvent {
+  id: string;
+  object: 'event';
+  type: EventType;
+  created_at: string;
+  data: Transaction;
+}

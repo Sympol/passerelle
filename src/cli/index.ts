@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import { parseArgs } from 'node:util';
+import type { Connector } from '../core/connector.js';
+import { Engine } from '../core/engine.js';
+import { consoleLogger } from '../core/logger.js';
+import { OPERATORS } from '../core/types.js';
+import { WebhookDispatcher, type WebhookEndpoint } from '../core/webhooks.js';
+import { MtnMomoConnector } from '../connectors/mtn-momo/index.js';
+import { createPasserelleServer } from '../server/server.js';
+import { SCENARIOS } from '../simulator/scenarios.js';
+import { SimulatedNetwork } from '../simulator/simulator.js';
+
+const VERSION = '0.1.0';
+const DEV_KEY = 'sk_test_passerelle';
+
+const HELP = `Passerelle ${VERSION} · one open source API for mobile money
+
+Usage:
+  passerelle dev [options]     Local simulator of every operator, with a dashboard
+  passerelle start             Server configured by environment variables (see .env.example)
+  passerelle scenarios         List the simulator's test phone numbers
+
+Options for dev:
+  -p, --port <port>            Port (default 8787, or $PORT)
+  -f, --forward-to <url>       Send signed webhooks to this URL (repeatable)
+      --webhook-secret <s>     Secret used to sign webhooks (default whsec_test_passerelle)
+      --delay <ms>             Time before the simulated customer confirms (default 3000)
+  -h, --help                   Show this help
+  -v, --version                Show the version
+`;
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      port: { type: 'string', short: 'p' },
+      'forward-to': { type: 'string', short: 'f', multiple: true },
+      'webhook-secret': { type: 'string' },
+      delay: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+    },
+  });
+  if (values.version) return console.log(VERSION);
+  const command = positionals[0];
+  if (values.help || !command) return console.log(HELP);
+
+  if (command === 'scenarios') {
+    console.log('Simulator: the last four digits of the phone number choose the outcome.\n');
+    for (const s of SCENARIOS) console.log(`  …${s.suffix}  ${s.name.padEnd(20)} ${s.description}`);
+    console.log('\nExample: +237670000001 (MTN Cameroon) always fails with insufficient_funds.');
+    return;
+  }
+
+  const port = Number(values.port ?? process.env.PORT ?? 8787);
+
+  if (command === 'dev') {
+    const delay = values.delay ? Number(values.delay) : undefined;
+    const network = new SimulatedNetwork(delay !== undefined ? { confirmDelayMs: delay } : {});
+    const secret = values['webhook-secret'] ?? process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle';
+    const endpoints = (values['forward-to'] ?? []).map((url) => ({ url, secret }));
+    const webhooks = new WebhookDispatcher({ endpoints, retryDelaysMs: [1_000, 3_000, 10_000], logger: consoleLogger });
+    const engine = new Engine({ connectors: network.connectors(OPERATORS), webhooks, logger: consoleLogger, expireAfterMs: 120_000 });
+    const apiKey = process.env.PASSERELLE_API_KEY ?? DEV_KEY;
+    const server = createPasserelleServer({ engine, apiKey, webhooks, simulator: network });
+    server.listen(port, () => {
+      console.log(`
+  Passerelle simulator ready
+
+  Dashboard   http://localhost:${port}
+  API         http://localhost:${port}/v1
+  API key     ${apiKey}
+  Webhooks    ${endpoints.length ? `${endpoints.map((e) => e.url).join(', ')} (secret: ${secret})` : 'none (add --forward-to http://localhost:3000/webhooks)'}
+
+  Try it:
+  curl -s http://localhost:${port}/v1/payments \\
+    -H "Authorization: Bearer ${apiKey}" -H "Content-Type: application/json" \\
+    -d '{"amount": 500, "currency": "XAF", "phone": "+237670000000"}'
+`);
+    });
+    shutdownOn(() => {
+      engine.close();
+      server.close();
+    });
+    return;
+  }
+
+  if (command === 'start') {
+    const apiKey = process.env.PASSERELLE_API_KEY;
+    if (!apiKey || apiKey.length < 16) {
+      console.error(`PASSERELLE_API_KEY is required (16 characters minimum). Example: ${'sk_live_' + randomBytes(18).toString('hex')}`);
+      process.exit(1);
+    }
+    const connectors: Connector[] = [];
+    if (process.env.MTN_MOMO_SUBSCRIPTION_KEY) {
+      connectors.push(
+        new MtnMomoConnector({
+          subscriptionKey: required('MTN_MOMO_SUBSCRIPTION_KEY'),
+          apiUser: required('MTN_MOMO_API_USER'),
+          apiKey: required('MTN_MOMO_API_KEY'),
+          targetEnvironment: process.env.MTN_MOMO_TARGET_ENVIRONMENT ?? 'sandbox',
+          ...(process.env.MTN_MOMO_BASE_URL ? { baseUrl: process.env.MTN_MOMO_BASE_URL } : {}),
+        }),
+      );
+    }
+    let network: SimulatedNetwork | undefined;
+    if (process.env.PASSERELLE_SIMULATOR === 'true') {
+      network = new SimulatedNetwork();
+      const covered = new Set(connectors.map((c) => c.operator));
+      connectors.push(...network.connectors(OPERATORS.filter((o) => !covered.has(o))));
+    }
+    if (!connectors.length) {
+      console.error('No connector configured. Set MTN_MOMO_* variables, or PASSERELLE_SIMULATOR=true.');
+      process.exit(1);
+    }
+    const urls = (process.env.PASSERELLE_WEBHOOK_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const endpoints: WebhookEndpoint[] = urls.map((url) => ({ url, secret: required('PASSERELLE_WEBHOOK_SECRET') }));
+    const webhooks = new WebhookDispatcher({ endpoints, logger: consoleLogger });
+    const engine = new Engine({ connectors, webhooks, logger: consoleLogger });
+    const server = createPasserelleServer({ engine, apiKey, webhooks, ...(network ? { simulator: network } : {}) });
+    server.listen(port, () => {
+      consoleLogger.info(`listening on :${port} with ${connectors.map((c) => c.name).join(', ')}`);
+    });
+    shutdownOn(() => {
+      engine.close();
+      server.close();
+    });
+    return;
+  }
+
+  console.error(`Unknown command "${command}".\n`);
+  console.log(HELP);
+  process.exit(1);
+}
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`Missing environment variable ${name}`);
+    process.exit(1);
+  }
+  return v;
+}
+
+function shutdownOn(stop: () => void) {
+  for (const sig of ['SIGINT', 'SIGTERM'] as const)
+    process.once(sig, () => {
+      stop();
+      process.exit(0);
+    });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: Open Mobile Money API (Passerelle)
+  version: 0.1.0
+  description: |
+    One API for mobile money payments and payouts across African operators.
+    Amounts are integers in the smallest currency unit. Webhooks are signed with
+    `Passerelle-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  - url: http://localhost:8787
+    description: Local simulator (passerelle dev)
+security:
+  - bearer: []
+paths:
+  /v1/payments:
+    post:
+      summary: Ask a customer to pay
+      operationId: createPayment
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransaction' }
+      responses:
+        '201': { $ref: '#/components/responses/Transaction' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+    get:
+      summary: List recent payments
+      operationId: listPayments
+      parameters: [{ $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { $ref: '#/components/responses/TransactionList' }
+  /v1/payments/{id}:
+    get:
+      summary: Get a payment
+      operationId: getPayment
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/payments/{id}/refresh:
+    post:
+      summary: Ask the operator for the latest status now
+      operationId: refreshPayment
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+  /v1/payouts:
+    post:
+      summary: Send money to a phone number
+      operationId: createPayout
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransaction' }
+      responses:
+        '201': { $ref: '#/components/responses/Transaction' }
+        '400': { $ref: '#/components/responses/Error' }
+    get:
+      summary: List recent payouts
+      operationId: listPayouts
+      parameters: [{ $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { $ref: '#/components/responses/TransactionList' }
+  /v1/payouts/{id}:
+    get:
+      summary: Get a payout
+      operationId: getPayout
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/operators:
+    get:
+      summary: List configured operators
+      operationId: listOperators
+      responses:
+        '200':
+          description: Operators
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { const: list }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        operator: { $ref: '#/components/schemas/Operator' }
+                        name: { type: string }
+                        livemode: { type: boolean }
+                        currencies: { type: array, items: { type: string } }
+                        payouts: { type: boolean }
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200': { description: OK }
+webhooks:
+  transactionEvent:
+    post:
+      summary: A transaction reached a final status
+      parameters:
+        - in: header
+          name: Passerelle-Signature
+          required: true
+          schema: { type: string, example: 't=1734250000,v1=5f1c...' }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Event' }
+      responses:
+        '200': { description: Acknowledge with any 2xx, otherwise Passerelle retries }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Id: { in: path, name: id, required: true, schema: { type: string } }
+    Limit: { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      description: Same key and same body replays the first response; same key and another body returns 409.
+      schema: { type: string, maxLength: 255 }
+  responses:
+    Transaction:
+      description: A transaction
+      content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } }
+    TransactionList:
+      description: Most recent first
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              object: { const: list }
+              data: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                required: [type, message]
+                properties:
+                  type: { enum: [invalid_request, authentication_error, not_found, idempotency_conflict, operator_not_supported, operator_error] }
+                  message: { type: string }
+                  param: { type: string }
+  schemas:
+    Operator: { enum: [mtn_momo, orange_money, wave, mpesa, airtel_money, moov_money] }
+    Status: { enum: [pending, succeeded, failed, expired] }
+    FailureCode: { enum: [insufficient_funds, rejected_by_user, invalid_account, limit_exceeded, operator_unavailable, operator_error, timeout] }
+    CreateTransaction:
+      type: object
+      required: [amount, currency, phone]
+      properties:
+        amount: { type: integer, minimum: 1, example: 500 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', example: XAF }
+        phone: { type: string, example: '+237670000000' }
+        operator: { $ref: '#/components/schemas/Operator' }
+        reference: { type: string, example: order-42 }
+        description: { type: string }
+        metadata: { type: object, additionalProperties: { type: string } }
+    Transaction:
+      type: object
+      properties:
+        id: { type: string, example: pay_01JF8Z3K7Q2XABCDEF0123456789 }
+        object: { enum: [payment, payout] }
+        amount: { type: integer }
+        currency: { type: string }
+        operator: { $ref: '#/components/schemas/Operator' }
+        phone: { type: string }
+        status: { $ref: '#/components/schemas/Status' }
+        failure_code: { oneOf: [{ $ref: '#/components/schemas/FailureCode' }, { type: 'null' }] }
+        failure_message: { type: [string, 'null'] }
+        reference: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        metadata: { type: object, additionalProperties: { type: string } }
+        operator_reference: { type: [string, 'null'] }
+        livemode: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Event:
+      type: object
+      properties:
+        id: { type: string, description: Same id on redelivery, deduplicate on it }
+        object: { const: event }
+        type: { enum: [payment.succeeded, payment.failed, payment.expired, payout.succeeded, payout.failed, payout.expired] }
+        created_at: { type: string, format: date-time }
+        data: { $ref: '#/components/schemas/Transaction' }

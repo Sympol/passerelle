@@ -6,4 +6,4 @@
 
 **Consequences.** One more field everywhere and a migration of the SQLite schema now, while data is small. No multi-account features yet (no account API, no dashboard switcher): only the shape of the data.
 
-**Status.** Accepted.
+**Status.** Accepted. Implemented.

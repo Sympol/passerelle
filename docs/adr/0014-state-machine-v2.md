@@ -11,4 +11,4 @@
 
 **Consequences.** A new status and event (`payment.unconfirmed`) in the API, SDKs and Web Components. Stores add a transitions table and a migration. Merchants must treat `unconfirmed` as "do not deliver yet, do not cancel either". This is not full event sourcing; it is the audit trail every merchant and auditor will ask for, and it cannot be rebuilt later for existing data.
 
-**Status.** Accepted.
+**Status.** Accepted. Implemented.

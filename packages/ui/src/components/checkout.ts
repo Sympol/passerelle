@@ -18,7 +18,7 @@ export interface CheckoutTransaction {
   /** E.164 numbers are grouped for reading; anything else (a masked number) is shown as given. */
   phone: string;
   reference: string | null;
-  status: 'pending' | 'succeeded' | 'failed' | 'expired';
+  status: 'pending' | 'unconfirmed' | 'succeeded' | 'failed' | 'expired';
   /** ISO date. When set, a countdown is shown while pending. */
   expires_at?: string;
 }

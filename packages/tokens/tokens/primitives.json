@@ -64,107 +64,123 @@
         "$type": "color"
       }
     },
-    "kola": {
+    "cobalt": {
+      "50": {
+        "$value": "#F0F4FF",
+        "$type": "color"
+      },
       "100": {
-        "$value": "#E6EFE8",
+        "$value": "#E3EAFF",
         "$type": "color"
       },
       "200": {
-        "$value": "#CFE0D3",
+        "$value": "#C9D6FF",
         "$type": "color"
       },
       "300": {
-        "$value": "#9DC2A8",
+        "$value": "#8FA9FF",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#5C80FA",
         "$type": "color"
       },
       "500": {
-        "$value": "#2F7A55",
+        "$value": "#1D4EF5",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#1641D6",
         "$type": "color"
       },
       "700": {
-        "$value": "#1F5A3E",
+        "$value": "#1236AE",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#0F2A85",
         "$type": "color"
       },
       "900": {
-        "$value": "#12301F",
+        "$value": "#0C1D55",
         "$type": "color"
       }
     },
-    "ochre": {
+    "green": {
       "100": {
-        "$value": "#FBF1E0",
+        "$value": "#E3F3EA",
         "$type": "color"
       },
       "200": {
-        "$value": "#F3DFBB",
+        "$value": "#C6E6D3",
         "$type": "color"
       },
       "300": {
-        "$value": "#E9BE73",
+        "$value": "#7CCBA2",
         "$type": "color"
       },
       "500": {
-        "$value": "#D98E2B",
+        "$value": "#127A4B",
         "$type": "color"
       },
       "700": {
-        "$value": "#8F5A12",
+        "$value": "#0D5E39",
         "$type": "color"
       },
       "900": {
-        "$value": "#36230A",
+        "$value": "#0A2A1B",
         "$type": "color"
       }
     },
-    "clay": {
+    "slate": {
       "100": {
-        "$value": "#FAEAE3",
+        "$value": "#E8ECF2",
         "$type": "color"
       },
       "200": {
-        "$value": "#F2D3C4",
+        "$value": "#D5DCE6",
         "$type": "color"
       },
       "300": {
-        "$value": "#E3A189",
+        "$value": "#A9B5C6",
         "$type": "color"
       },
       "500": {
-        "$value": "#C0603D",
+        "$value": "#3E4A5B",
         "$type": "color"
       },
       "700": {
-        "$value": "#963F22",
+        "$value": "#2F3947",
         "$type": "color"
       },
       "900": {
-        "$value": "#3A1A0F",
+        "$value": "#161C25",
         "$type": "color"
       }
     },
-    "adire": {
+    "red": {
       "100": {
-        "$value": "#E9ECF5",
+        "$value": "#FDECEA",
         "$type": "color"
       },
       "200": {
-        "$value": "#D6DCEB",
+        "$value": "#F8D3CF",
         "$type": "color"
       },
       "300": {
-        "$value": "#A9B5D6",
+        "$value": "#F4A097",
         "$type": "color"
       },
       "500": {
-        "$value": "#4B5D9A",
+        "$value": "#B42318",
         "$type": "color"
       },
       "700": {
-        "$value": "#2D3A6B",
+        "$value": "#921D14",
         "$type": "color"
       },
       "900": {
-        "$value": "#151B33",
+        "$value": "#3A0E0A",
         "$type": "color"
       }
     },
@@ -198,11 +214,11 @@
   "font": {
     "family": {
       "sans": {
-        "$value": "'Schibsted Grotesk Variable', 'Schibsted Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "$value": "'Lexend Variable', 'Lexend', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         "$type": "fontFamily"
       },
       "mono": {
-        "$value": "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "$value": "'Martian Mono Variable', 'Martian Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "$type": "fontFamily"
       }
     },
@@ -291,7 +307,7 @@
     },
     "tracking": {
       "tight": {
-        "$value": "-0.025em",
+        "$value": "-0.04em",
         "$type": "dimension"
       },
       "normal": {
@@ -411,7 +427,7 @@
       "$value": "340ms",
       "$type": "duration"
     },
-    "arch": {
+    "crossing": {
       "$value": "890ms",
       "$type": "duration"
     }
@@ -460,5 +476,28 @@
       "$type": "dimension"
     }
   },
-  "$description": "Primitive tokens. Spacing follows Fibonacci, type follows a sqrt(golden ratio) scale (1.272), radii follow the role of the element."
+  "$description": "Primitive tokens. Spacing follows Fibonacci, type follows a sqrt(golden ratio) scale (1.272), radii follow the role of the element.",
+  "shape": {
+    "$description": "Les deux rives: every surface has three major corners and one minor corner (bottom-left), in a ratio close to phi squared. Never four equal corners.",
+    "input": {
+      "$value": "8px 8px 8px 3px",
+      "$type": "dimension"
+    },
+    "badge": {
+      "$value": "13px 13px 13px 3px",
+      "$type": "dimension"
+    },
+    "button": {
+      "$value": "21px 21px 21px 8px",
+      "$type": "dimension"
+    },
+    "card": {
+      "$value": "21px 21px 21px 8px",
+      "$type": "dimension"
+    },
+    "sheet": {
+      "$value": "34px 34px 34px 13px",
+      "$type": "dimension"
+    }
+  }
 }

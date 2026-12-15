@@ -39,6 +39,8 @@ const PAIRS = [
   ['colorCodeAccent', 'colorCodeBg', 4.5],
   ['colorControlBorder', 'colorSurface', 3],
   ['colorFocus', 'colorBg', 3],
+  ['colorBrand', 'colorBg', 3],
+  ['colorPrimary', 'colorBg', 3],
 ];
 
 describe('contrast (WCAG AA)', () => {

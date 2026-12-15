@@ -50,7 +50,7 @@ export class PasTransactionList extends LitElement {
       button {
         all: unset; box-sizing: border-box; cursor: pointer;
         grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; column-gap: var(--pas-space-6);
-        padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-radius-button);
+        padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-shape-button);
         transition: background-color var(--pas-duration-fast) var(--pas-easing-out);
       }
       .state { display: flex; justify-content: flex-start; }

@@ -117,8 +117,9 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 Tous les écrans de Passerelle (tableau de bord, page client, site) sont construits avec un seul jeu de tokens et de Web Components : `@nativia/passerelle-tokens` et `@nativia/passerelle-ui`.
 
 - **Des proportions tirées du nombre d'or.** La typographie grandit de √φ (×1,272) à partir de 15 px, les espacements suivent Fibonacci, les mises en page se partagent 61,8 / 38,2.
-- **Une couleur, un sens.** Vert kola : payé. Ocre : en attente. Argile : échec. Bleu adire : information et focus. Contrastes vérifiés WCAG AA dans les deux thèmes.
-- **Une seule forme.** L'arche (hauteur 0,382 de sa portée) sert de logo, de marque opérateur et d'indicateur de progression.
+- **Un symbole, un système.** Les deux rives : deux quarts de cercle de rayons 1/φ et 1/φ² qui ne se touchent qu'en un point, l'instant du paiement. C'est le logo, la marque opérateur et l'indicateur d'état, et son asymétrie dessine chaque surface : trois grands coins, un petit, jamais quatre coins égaux.
+- **Une couleur, un sens.** Cobalt : la marque et l'action principale. Vert : payé. Ardoise : en attente. Rouge : échec. Contrastes vérifiés WCAG AA dans les deux thèmes.
+- **Deux polices.** Lexend pour tout le texte, Martian Mono pour les montants, références et code. Libres (OFL).
 - **Zéro slop.** Une liste écrite et sourcée des motifs interdits, pour les visuels, les textes et le code : [docs/design/anti-slop.md](docs/design/anti-slop.md).
 
 Galerie des composants : [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Règles : [docs/design](docs/design/README.md).

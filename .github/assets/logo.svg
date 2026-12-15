@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Passerelle logo">
-  <rect width="128" height="128" rx="34" fill="#14161B"/>
-  <path d="M26 84 C 38 46, 90 46, 102 84" fill="none" stroke="#FFD66B" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="26" cy="86" r="8" fill="#C9F0DC"/>
-  <circle cx="102" cy="86" r="8" fill="#D9D3FF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Passerelle">
+  <!-- Three major corners, one minor corner: the asymmetry of the symbol. -->
+  <path d="M34 0H94A34 34 0 0 1 128 34V94A34 34 0 0 1 94 128H13A13 13 0 0 1 0 115V34A34 34 0 0 1 34 0Z" fill="#1D4EF5"/>
+  <!-- Les deux rives on a 100 x 61.8 grid, 61.8% of the tile wide. -->
+  <g transform="translate(24.45 39.55) scale(0.791)" fill="#FFFFFF">
+    <path d="M0 61.8V0A61.8 61.8 0 0 1 61.8 61.8Z"/>
+    <path d="M100 61.8V23.6A38.2 38.2 0 0 0 61.8 61.8Z"/>
+  </g>
 </svg>

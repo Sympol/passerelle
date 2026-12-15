@@ -49,19 +49,19 @@
       "$type": "color"
     },
     "focus": {
-      "$value": "{color.adire.300}",
+      "$value": "{color.cobalt.300}",
       "$type": "color"
     },
     "primary": {
-      "$value": "{color.paper.100}",
+      "$value": "{color.cobalt.300}",
       "$type": "color"
     },
     "on-primary": {
-      "$value": "{color.ink.900}",
+      "$value": "{color.ink.950}",
       "$type": "color"
     },
     "primary-hover": {
-      "$value": "{color.white}",
+      "$value": "{color.cobalt.200}",
       "$type": "color"
     },
     "secondary": {
@@ -73,35 +73,35 @@
       "$type": "color"
     },
     "success": {
-      "$value": "{color.kola.300}",
+      "$value": "{color.green.300}",
       "$type": "color"
     },
     "success-surface": {
-      "$value": "{color.kola.900}",
+      "$value": "{color.green.900}",
       "$type": "color"
     },
     "pending": {
-      "$value": "{color.ochre.300}",
+      "$value": "{color.slate.300}",
       "$type": "color"
     },
     "pending-surface": {
-      "$value": "{color.ochre.900}",
+      "$value": "{color.slate.900}",
       "$type": "color"
     },
     "danger": {
-      "$value": "{color.clay.300}",
+      "$value": "{color.red.300}",
       "$type": "color"
     },
     "danger-surface": {
-      "$value": "{color.clay.900}",
+      "$value": "{color.red.900}",
       "$type": "color"
     },
     "info": {
-      "$value": "{color.adire.300}",
+      "$value": "{color.cobalt.300}",
       "$type": "color"
     },
     "info-surface": {
-      "$value": "{color.adire.900}",
+      "$value": "{color.cobalt.900}",
       "$type": "color"
     },
     "control-border": {
@@ -121,7 +121,11 @@
       "$type": "color"
     },
     "code-accent": {
-      "$value": "{color.ochre.300}",
+      "$value": "{color.cobalt.300}",
+      "$type": "color"
+    },
+    "brand": {
+      "$value": "{color.cobalt.300}",
       "$type": "color"
     }
   },

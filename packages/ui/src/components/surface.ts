@@ -36,7 +36,7 @@ export class PasSurface extends LitElement {
     base,
     css`
       :host { display: block; }
-      .s { height: 100%; border-radius: var(--pas-radius-card); background: var(--pas-color-surface); color: var(--pas-color-text); }
+      .s { height: 100%; border-radius: var(--pas-shape-card); background: var(--pas-color-surface); color: var(--pas-color-text); }
       :host([padding='0']) .s { padding: 0; }
       :host([padding='4']) .s { padding: var(--pas-space-4); }
       :host([padding='5']) .s { padding: var(--pas-space-5); }
@@ -44,9 +44,9 @@ export class PasSurface extends LitElement {
       :host([padding='7']) .s { padding: var(--pas-space-7); }
       :host([padding='8']) .s { padding: var(--pas-space-8); }
       :host([radius='none']) .s { border-radius: 0; }
-      :host([radius='input']) .s { border-radius: var(--pas-radius-input); }
-      :host([radius='button']) .s { border-radius: var(--pas-radius-button); }
-      :host([radius='sheet']) .s { border-radius: var(--pas-radius-sheet); }
+      :host([radius='input']) .s { border-radius: var(--pas-shape-input); }
+      :host([radius='button']) .s { border-radius: var(--pas-shape-button); }
+      :host([radius='sheet']) .s { border-radius: var(--pas-shape-sheet); }
       :host([variant='raised']) .s { box-shadow: var(--pas-shadow-raised); }
       :host([variant='sunken']) .s { background: var(--pas-color-surface-sunken); }
       :host([variant='inverse']) .s { background: var(--pas-color-surface-inverse); color: var(--pas-color-text-inverse); --pas-color-text: var(--pas-color-text-inverse); }

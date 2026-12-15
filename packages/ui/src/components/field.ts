@@ -40,7 +40,7 @@ export class PasField extends LitElement {
         min-width: 0;
         height: var(--pas-size-control-md);
         padding: 0 var(--pas-space-5);
-        border-radius: var(--pas-radius-input);
+        border-radius: var(--pas-shape-input);
         border: 1px solid var(--pas-color-control-border);
         background: var(--pas-color-surface);
         color: var(--pas-color-text);

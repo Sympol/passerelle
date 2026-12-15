@@ -15,7 +15,7 @@ type Copy = {
   resend: string;
   neverPin: string;
   status: Record<'pending' | 'succeeded' | 'failed' | 'expired', string>;
-  arch: Record<'idle' | 'pending' | 'succeeded' | 'failed' | 'expired', string>;
+  crossing: Record<'idle' | 'pending' | 'succeeded' | 'failed' | 'expired', string>;
   instructions: Record<string, string>;
 };
 
@@ -34,7 +34,7 @@ export const COPY: Record<Lang, Copy> = {
       failed: "Le paiement n'a pas abouti. Aucun argent n'a été débité.",
       expired: 'La demande a expiré. Demandez-en une nouvelle au marchand.',
     },
-    arch: { idle: '', pending: 'En attente du client', succeeded: 'Payé', failed: 'Échec', expired: 'Expiré' },
+    crossing: { idle: '', pending: 'En attente du client', succeeded: 'Payé', failed: 'Échec', expired: 'Expiré' },
     instructions: {
       mtn_momo: 'Une demande MoMo arrive sur votre téléphone. Validez-la avec votre code secret MoMo.',
       orange_money: 'Terminez le paiement sur la page Orange Money qui s’est ouverte, en suivant ses étapes.',
@@ -57,7 +57,7 @@ export const COPY: Record<Lang, Copy> = {
       failed: 'The payment did not go through. No money was taken.',
       expired: 'This request expired. Ask the merchant for a new one.',
     },
-    arch: { idle: '', pending: 'Waiting for the customer', succeeded: 'Paid', failed: 'Failed', expired: 'Expired' },
+    crossing: { idle: '', pending: 'Waiting for the customer', succeeded: 'Paid', failed: 'Failed', expired: 'Expired' },
     instructions: {
       mtn_momo: 'A MoMo request is arriving on your phone. Approve it with your MoMo PIN.',
       orange_money: 'Finish the payment on the Orange Money page that opened, following its steps.',

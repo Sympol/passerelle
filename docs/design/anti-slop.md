@@ -15,9 +15,9 @@ Sources, read in December 2026:
 | Banned | Why | What we do instead |
 | --- | --- | --- |
 | Purple or blue-to-purple gradients, gradient text | The default of every generator since 2022, it says "AI startup" before a word is read | One solid signature color per meaning. No gradient text, ever |
-| Inter (or any "safest choice" font) everywhere | It is the median answer, not a decision | Schibsted Grotesk for text and display, JetBrains Mono only for code and identifiers |
+| Inter (or any "safest choice" font) everywhere | It is the median answer, not a decision | Lexend for every word, Martian Mono for amounts, references and code |
 | Centered hero over three rounded feature cards | The Tailwind tutorial layout, memorized by every model | Asymmetric golden ratio grid (61.8 / 38.2), the product itself on screen |
-| Same radius and same shadow on everything | Nothing tells you what is clickable | Radius follows the role: inputs 8, buttons 13, cards 21, sheets 34. Most elements have no shadow |
+| Same radius and same shadow on everything | Nothing tells you what is clickable | Shapes come from the symbol: three major corners and one minor, sized by role. Most elements have no shadow |
 | Borders around every block, boxes in boxes | Borders stop meaning "these belong together" | Group with space first. A border only for inputs and a selected item |
 | Decorative glass cards floating over color blobs | Lowers contrast, means nothing | Glass only for things that sit **over** moving content: the top bar, the payment sheet, a drawer |
 | Color blobs, glows, neon edges, background grid lines | Pointing at everything means pointing at nothing | Flat paper background. Light comes from hierarchy, not effects |
@@ -30,7 +30,7 @@ Sources, read in December 2026:
 | Floating "stat" chips, fake dashboards, invented metrics | Proof nobody can check | Show the real simulator. No invented numbers in marketing |
 | Overstuffed screens (insight banner, tips, quick actions...) | Everything competes, nothing is found | Each screen answers 1 or 2 questions. Remove what nobody acts on |
 | Light grey text on white | Unreadable in the sun, fails accessibility | Body text at 4.5:1 minimum, secondary text at 4.5:1 too |
-| Motion with nothing to say: pulsing dots, bouncing buttons, logo marquees, fade-up on every block | The eye goes everywhere, the page feels busy | Animate only what changes state. Under 350 ms. Respect `prefers-reduced-motion`. One written exception: the arch draws itself in 890 ms when a payment succeeds, because that moment is the reason the product exists |
+| Motion with nothing to say: pulsing dots, bouncing buttons, logo marquees, fade-up on every block | The eye goes everywhere, the page feels busy | Animate only what changes state. Under 350 ms. Respect `prefers-reduced-motion`. One written exception: the symbol completes itself in 890 ms when a payment succeeds, because that moment is the reason the product exists |
 | Illustrations of abstract shapes labelled with words | A picture that needs a caption adds nothing | Show the real thing or write one clear sentence |
 
 ## Writing

@@ -63,7 +63,7 @@ export class PasButton extends LitElement {
         gap: var(--pas-space-4);
         height: var(--pas-size-control-md);
         padding: 0 var(--pas-space-6);
-        border-radius: var(--pas-radius-button);
+        border-radius: var(--pas-shape-button);
         font: var(--pas-font-weight-semibold) var(--pas-font-size-body) / 1 var(--pas-font-family-sans);
         cursor: pointer;
         user-select: none;
@@ -91,7 +91,7 @@ export class PasButton extends LitElement {
         box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge);
       }
       :host([disabled]) .b, :host([loading]) .b { cursor: default; opacity: 0.55; transform: none; }
-      .spinner { width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin var(--pas-duration-arch) linear infinite; }
+      .spinner { width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin var(--pas-duration-crossing) linear infinite; }
       @keyframes spin { to { transform: rotate(1turn); } }
       ::slotted(svg) { width: 1.1em; height: 1.1em; }
     `,

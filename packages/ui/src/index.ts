@@ -1,6 +1,6 @@
 import { defineOnce } from './internal/define.js';
 import { PasAmount } from './components/amount.js';
-import { PasArch } from './components/arch.js';
+import { PasCrossing } from './components/crossing.js';
 import { PasButton } from './components/button.js';
 import { PasCheckout } from './components/checkout.js';
 import { PasField } from './components/field.js';
@@ -16,7 +16,7 @@ import { PasTransactionList } from './components/transaction-list.js';
 
 export const components = {
   'pas-amount': PasAmount,
-  'pas-arch': PasArch,
+  'pas-crossing': PasCrossing,
   'pas-button': PasButton,
   'pas-checkout': PasCheckout,
   'pas-field': PasField,
@@ -42,7 +42,7 @@ export function defineComponents(registry: CustomElementRegistry = customElement
 declare global {
   interface HTMLElementTagNameMap {
     'pas-amount': PasAmount;
-    'pas-arch': PasArch;
+    'pas-crossing': PasCrossing;
     'pas-button': PasButton;
     'pas-checkout': PasCheckout;
     'pas-field': PasField;
@@ -60,7 +60,7 @@ declare global {
 
 export {
   PasAmount,
-  PasArch,
+  PasCrossing,
   PasButton,
   PasCheckout,
   PasField,

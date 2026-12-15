@@ -55,12 +55,12 @@ export class PasText extends LitElement {
       :host([variant='caption']), :host([variant='code']) { display: inline; }
       .t { margin: 0; font: inherit; color: var(--pas-color-text); letter-spacing: var(--pas-font-tracking-normal); }
       .display-xl, .display-l, .display-m, .display-s, .headline {
-        font-weight: var(--pas-font-weight-bold);
+        font-weight: var(--pas-font-weight-semibold);
         line-height: var(--pas-font-line-height-tight);
         letter-spacing: var(--pas-font-tracking-tight);
         text-wrap: balance;
       }
-      .display-xl { font-size: var(--pas-font-size-display-xl); font-weight: var(--pas-font-weight-black); }
+      .display-xl { font-size: var(--pas-font-size-display-xl); font-weight: var(--pas-font-weight-bold); }
       .display-l { font-size: var(--pas-font-size-display-l); }
       .display-m { font-size: var(--pas-font-size-display-m); }
       .display-s { font-size: var(--pas-font-size-display-s); }

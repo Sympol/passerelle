@@ -14,6 +14,7 @@ describe('design tokens', () => {
     assert.match(out.css, /--pas-color-surface: #FFFFFF;/);
     assert.match(out.css, /\[data-theme='dark'\]/);
     assert.match(out.css, /--pas-radius-card: 21px;/);
+    assert.match(out.css, /--pas-shape-card: 21px 21px 21px 8px;/);
   });
   it('rejects unknown references', () => {
     assert.throws(() => resolve('{color.nope}', [flatten({ color: { a: { $value: '#000' } } })]), /Unknown token/);

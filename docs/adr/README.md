@@ -11,3 +11,4 @@ Short records of decisions that shape the code, so contributors know why things 
 | [0005](0005-no-pin-on-the-web.md) | No PIN entry on any web page | accepted |
 | [0006](0006-anti-slop.md) | A written anti-slop list is binding | accepted |
 | [0007](0007-connector-ids.md) | Connector ids by operator and country | proposed |
+| [0008](0008-identity-two-banks.md) | Identity: the two banks, cobalt, Lexend and Martian Mono | accepted |

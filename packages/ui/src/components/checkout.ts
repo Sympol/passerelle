@@ -4,9 +4,9 @@ import { currencyLabel, formatPhone } from '../internal/format.js';
 import { COPY, lang } from '../internal/i18n.js';
 import { operatorInfo } from '../internal/operators.js';
 import { base } from '../internal/styles.js';
-import type { ArchState } from './arch.js';
+import type { CrossingState } from './crossing.js';
 import './amount.js';
-import './arch.js';
+import './crossing.js';
 import './button.js';
 import './operator.js';
 
@@ -66,13 +66,13 @@ export class PasCheckout extends LitElement {
     base,
     css`
       :host { display: block; width: 100%; max-width: var(--pas-size-sheet); }
-      .sheet { display: grid; gap: var(--pas-space-6); padding: var(--pas-space-7) var(--pas-space-6) var(--pas-space-6); border-radius: var(--pas-radius-sheet); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-overlay); }
+      .sheet { display: grid; gap: var(--pas-space-6); padding: var(--pas-space-7) var(--pas-space-6) var(--pas-space-6); border-radius: var(--pas-shape-sheet); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-overlay); }
       :host([flat]) .sheet { padding: 0; background: none; box-shadow: none; border-radius: 0; }
       .head { display: flex; align-items: center; justify-content: space-between; gap: var(--pas-space-5); }
       .to { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); text-align: right; }
       .to b { display: block; font-size: var(--pas-font-size-body); color: var(--pas-color-text); }
       .amount { display: grid; justify-items: center; gap: var(--pas-space-4); text-align: center; }
-      pas-arch { width: 61.8%; }
+      pas-crossing { width: 38.2%; }
       .msg { display: grid; gap: var(--pas-space-3); margin: 0; text-align: center; text-wrap: balance; }
       .msg strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); }
       .msg span { font-size: var(--pas-font-size-body); color: var(--pas-color-text-muted); line-height: var(--pas-font-line-height-normal); }
@@ -80,6 +80,7 @@ export class PasCheckout extends LitElement {
       dl { display: grid; grid-template-columns: auto 1fr; gap: var(--pas-space-4) var(--pas-space-5); margin: 0; padding: var(--pas-space-5) 0; border-block: 1px solid var(--pas-color-line); font-size: var(--pas-font-size-caption); }
       dt { color: var(--pas-color-text-muted); }
       dd { margin: 0; text-align: right; font-weight: var(--pas-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      dd.mono { font-family: var(--pas-font-family-mono); font-weight: var(--pas-font-weight-medium); font-stretch: 87.5%; }
       .actions { display: grid; gap: var(--pas-space-4); }
       .actions:not(:has(*)) { display: none; }
       .safety, .note { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); text-align: center; text-wrap: balance; }
@@ -121,7 +122,7 @@ export class PasCheckout extends LitElement {
         ${this.merchant ? html`<span class="to">${t.paying}<b>${this.merchant}</b></span>` : nothing}
       </div>
       <div class="amount" id="amount">
-        <pas-arch state=${tx.status as ArchState} label=${t.arch[tx.status]}></pas-arch>
+        <pas-crossing state=${tx.status as CrossingState} label=${t.crossing[tx.status]}></pas-crossing>
         <pas-amount size="display-m" .value=${tx.amount} currency=${tx.currency}></pas-amount>
       </div>
       <p class="msg" role="status" aria-live="polite">
@@ -136,8 +137,8 @@ export class PasCheckout extends LitElement {
           : nothing}
       </div>
       <dl>
-        <dt>${t.from}</dt><dd>${formatPhone(tx.phone)}</dd>
-        <dt>${t.reference}</dt><dd>${tx.reference ?? tx.id}</dd>
+        <dt>${t.from}</dt><dd class="mono">${formatPhone(tx.phone)}</dd>
+        <dt>${t.reference}</dt><dd class="mono">${tx.reference ?? tx.id}</dd>
         <dt>${t.via}</dt><dd>${operatorInfo(tx.operator).name} · ${currencyLabel(tx.currency)}</dd>
       </dl>
       ${pending ? html`<span class="safety">${t.neverPin}</span>` : nothing}

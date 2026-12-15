@@ -34,11 +34,11 @@ section.band { padding: var(--pas-space-9) 0; border-top: 1px solid var(--pas-co
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-7); counter-reset: step; }
 .steps li { display: grid; grid-template-columns: var(--pas-space-8) 1fr; gap: var(--pas-space-5); counter-increment: step; }
-.steps li::before { content: counter(step); font-size: var(--pas-font-size-headline); font-weight: var(--pas-font-weight-bold); color: var(--pas-color-text); line-height: 1; font-variant-numeric: tabular-nums; }
+.steps li::before { content: counter(step, decimal-leading-zero); font-family: var(--pas-font-family-mono); font-size: var(--pas-font-size-lead); font-weight: var(--pas-font-weight-medium); color: var(--pas-color-brand); line-height: 1; font-variant-numeric: tabular-nums; }
 .steps h3 { margin: 0 0 var(--pas-space-3); font-size: var(--pas-font-size-lead); }
 .steps p { margin: 0; color: var(--pas-color-text-muted); line-height: var(--pas-font-line-height-normal); }
 
-pre.code { margin: 0; padding: var(--pas-space-6); border-radius: var(--pas-radius-card); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); overflow: auto; }
+pre.code { margin: 0; padding: var(--pas-space-6); border-radius: var(--pas-shape-card); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); overflow: auto; }
 pre.code .c { color: var(--pas-color-code-muted); }
 pre.code .s { color: var(--pas-color-code-accent); }
 .code-block { position: relative; }
@@ -62,7 +62,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .specimen .col { display: grid; gap: var(--pas-space-5); align-content: start; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pas-space-10), 1fr)); gap: var(--pas-space-5); }
 .swatch { display: grid; gap: var(--pas-space-3); font-size: var(--pas-font-size-caption); }
-.swatch span:first-child { height: var(--pas-space-8); border-radius: var(--pas-radius-button); box-shadow: inset 0 0 0 1px var(--pas-color-line); }
+.swatch span:first-child { height: var(--pas-space-8); border-radius: var(--pas-shape-button); box-shadow: inset 0 0 0 1px var(--pas-color-line); }
 .swatch code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-size: var(--pas-font-size-caption); }
 .scale { display: grid; gap: var(--pas-space-4); }
 .scale div { display: flex; align-items: center; gap: var(--pas-space-5); font-size: var(--pas-font-size-caption); }

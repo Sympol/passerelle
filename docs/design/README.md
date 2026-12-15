@@ -15,18 +15,22 @@ Paper and ink. A warm off-white page, near-black text, and colour only where it 
 | Type scale | × √φ (1.272) from 15px | 12, 15, 19, 24, 31, 39, 50, 64, 81 |
 | Space | Fibonacci | 2, 3, 5, 8, 13, 21, 34, 55, 89, 144 |
 | Layout | φ split | 61.8 / 38.2 columns (hero, dashboard, sections) |
-| Radius | by role, Fibonacci | input 8, button 13, card 21, sheet 34 |
+| Shape | three major corners, one minor (bottom left), ratio ≈ φ² | input 8/3, badge 13/3, button and card 21/8, sheet 34/13 |
 | Controls | Fibonacci heights | 34, 44 (touch minimum), 55 |
-| The arch | height = 0.382 × span | logo, operator mark, progress |
+| The symbol, les deux rives | quarter discs of radius 1/φ and 1/φ² on a 100 × 61.8 golden rectangle, touching at the golden point | logo, operator mark, payment status (`pas-crossing`), every shape |
+
+## Typography
+
+Lexend sets every word. It was designed from reading research to be easy to read, and its wide, open letters hold up on small, low-quality screens. The secondary face is Martian Mono, a niche monospace by Evil Martians with the same wide, squared geometry: it sets amounts, phone numbers, references and code, so figures line up in every list. Both are self hosted under the SIL Open Font License. Display text is semibold with -0.04em tracking, because Lexend is wide.
 
 ## Colour: one meaning each
 
 | Token | Means | Never used for |
 | --- | --- | --- |
-| `success` (kola green) | the money arrived | decoration, links |
-| `pending` (ochre) | waiting for the customer | highlights, numbering, "experimental" labels |
-| `danger` (clay) | it failed, or will fail | emphasis |
-| `info`, `focus` (adire blue) | information, keyboard focus | buttons |
+| `brand`, `primary` (cobalt #1D4EF5) | the symbol, the main action, keyboard focus, information | status, decoration |
+| `success` (green) | the money arrived | decoration, links |
+| `pending` (slate) | waiting for the customer | highlights, "experimental" labels |
+| `danger` (red) | it failed, or will fail | emphasis |
 | operator colours | the operator's mark, nothing else | backgrounds, charts |
 
 Status never relies on colour alone: `pas-status` always shows an icon and a word. Every text and control pair is tested against WCAG AA in both themes (`packages/tokens/test/contrast.test.mjs`).
@@ -43,9 +47,9 @@ Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that si
 | 130ms `fast` | hover, focus |
 | 210ms `base` | colour and state changes |
 | 340ms `slow` | sheets, a status that changes under the user's eyes |
-| 890ms `arch` | one exception: the arch drawing itself when a payment succeeds |
+| 890ms `crossing` | one exception: the merchant's bank rising into place when a payment succeeds |
 
-Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending arch, which stops as soon as the status is final. With `prefers-reduced-motion`, states change without moving.
+Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final. With `prefers-reduced-motion`, states change without moving.
 
 ## Components
 

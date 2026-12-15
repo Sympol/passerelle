@@ -248,8 +248,9 @@ Every screen of Passerelle (the simulator dashboard, the customer page, the webs
 ```
 
 - **Proportions from the golden ratio.** Type grows by √φ (×1.272) from 15px, space follows Fibonacci (2, 3, 5, 8, 13, 21, 34, 55, 89, 144), layouts split 61.8 / 38.2.
-- **One colour, one meaning.** Kola green means paid, ochre means waiting, clay means failed, adire blue marks information and focus. Operator colours appear only in operator marks. Contrast is checked against WCAG AA in both themes.
-- **One shape.** The arch (height 0.382 of its span) is the logo, the operator mark and the progress indicator.
+- **One symbol, one system.** Les deux rives: two quarter discs of radius 1/φ and 1/φ² that touch at one point, the moment of the payment. It is the logo, the operator mark and the payment status, and its asymmetry shapes every surface: three major corners, one minor, never four equal ones.
+- **One colour, one meaning.** Cobalt is the brand and the main action. Green means paid, slate means waiting, red means failed. Operator colours appear only in operator marks. Contrast is checked against WCAG AA in both themes.
+- **Two typefaces.** Lexend for every word, Martian Mono for amounts, references and code. Both free and open (OFL).
 - **No slop.** A written list of banned patterns, sourced, applies to visuals, copy and code: [docs/design/anti-slop.md](docs/design/anti-slop.md).
 
 Browse it at the [component gallery](https://nativia-co.github.io/passerelle/components.html) and read the rules in [docs/design](docs/design/README.md).

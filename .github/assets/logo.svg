@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Passerelle logo">
-  <rect width="128" height="128" rx="28" fill="#0B1220"/>
-  <path d="M18 86 C 34 40, 94 40, 110 86" fill="none" stroke="#FFC83D" stroke-width="10" stroke-linecap="round"/>
-  <path d="M18 86 H110" stroke="#FFC83D" stroke-width="6" stroke-linecap="round"/>
-  <g stroke="#FFC83D" stroke-width="4" stroke-linecap="round">
-    <line x1="42" y1="60" x2="42" y2="86"/>
-    <line x1="64" y1="52" x2="64" y2="86"/>
-    <line x1="86" y1="60" x2="86" y2="86"/>
-  </g>
-  <circle cx="18" cy="86" r="9" fill="#2DD4BF"/>
-  <circle cx="110" cy="86" r="9" fill="#2DD4BF"/>
+  <rect width="128" height="128" rx="34" fill="#14161B"/>
+  <path d="M26 84 C 38 46, 90 46, 102 84" fill="none" stroke="#FFD66B" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="26" cy="86" r="8" fill="#C9F0DC"/>
+  <circle cx="102" cy="86" r="8" fill="#D9D3FF"/>
 </svg>

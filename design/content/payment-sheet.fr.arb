@@ -19,7 +19,8 @@
       }
     },
     "x-platforms": [
-      "flutter"
+      "flutter",
+      "ios"
     ]
   },
   "pay": "Payer {total}",

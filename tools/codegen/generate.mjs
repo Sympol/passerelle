@@ -1,8 +1,8 @@
 // Generates every platform's copy of the shared contracts (ADR 0011) from one source:
 //
-//   design/content/payment-sheet.{fr,en}.arb  ->  Flutter ARB, Android strings.xml
+//   design/content/payment-sheet.{fr,en}.arb  ->  Flutter ARB, Android strings.xml, iOS Localizable.strings + accessors
 //   design/content/web-checkout.{fr,en}.arb   ->  packages/ui copy (TypeScript)
-//   design/operators/operators.json           ->  TypeScript, Kotlin and Dart operator lists
+//   design/operators/operators.json           ->  TypeScript, Kotlin, Dart and Swift operator lists
 //   design/connectors/connectors.json         ->  packages/connectors registry (TypeScript)
 //
 // Generated files are committed. `node tools/codegen/generate.mjs` writes them;
@@ -74,6 +74,52 @@ export function androidStrings({ arbs, list }, locale) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lines.join('\n')}\n</resources>\n`;
 }
 
+const swiftText = (s) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+const inOrder = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+
+/** iOS \`Localizable.strings\`: ICU \`{name}\` becomes \`%n$@\` in order of appearance. */
+export function iosStrings({ arbs, list }, locale) {
+  const lines = list
+    .filter((m) => !m.platforms || m.platforms.includes('ios'))
+    .map((m) => {
+      let i = 0;
+      return `"${m.key}" = "${swiftText(arbs[locale][m.key].replace(/\{\w+\}/g, () => `%${++i}$@`))}";`;
+    });
+  return `/* ${BANNER} */\n${lines.join('\n')}\n`;
+}
+
+/** Typed Swift accessors for the iOS strings, one member per message. */
+export function swiftAccessors({ arbs, list }) {
+  const members = list
+    .filter((m) => !m.platforms || m.platforms.includes('ios'))
+    .map(({ key }) => {
+      const ps = inOrder(arbs[TEMPLATE][key]);
+      if (ps.length === 0) return `    public var ${key}: String { text("${key}") }`;
+      const args = ps.map((p) => `_ \`${p}\`: String`).join(', ');
+      return `    public func ${key}(${args}) -> String { String(format: text("${key}"), ${ps.map((p) => `\`${p}\``).join(', ')}) }`;
+    });
+  return `// ${BANNER}
+
+import Foundation
+
+/// The sheet's text in one language. French for a French locale, English otherwise.
+public struct PasserelleStrings: Sendable {
+    public let language: String
+    private let bundle: Bundle
+
+    public init(locale: Locale = .current) {
+        language = locale.language.languageCode?.identifier == "fr" ? "fr" : "en"
+        let path = Bundle.module.path(forResource: language, ofType: "lproj")
+        bundle = path.flatMap(Bundle.init(path:)) ?? .module
+    }
+
+    private func text(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
+
+${members.join('\n')}
+}
+`;
+}
+
 const ts = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
 /** TypeScript: plain strings, and functions for messages with placeholders. */
@@ -143,6 +189,30 @@ ${list.map((o) => `    ${o.kotlin}("${o.id}", "${o.name}", 0xFF${o.hex.slice(1)}
 
     public companion object {
         public fun fromId(id: String): Operator? = entries.firstOrNull { it.id == id }
+    }
+}
+`;
+}
+
+export function swiftOperators(list) {
+  const cases = (value) => list.map((o) => `        case .${o.dart}: ${value(o)}`).join('\n');
+  return `// ${BANNER}
+
+/// The mobile money operators Passerelle knows. \`rawValue\` is the value used by the API.
+public enum Operator: String, CaseIterable, Sendable, Codable {
+${list.map((o) => `    case ${o.dart}${o.dart === o.id ? '' : ` = "${o.id}"`}`).join('\n')}
+
+    public var displayName: String {
+        switch self {
+${cases((o) => `"${o.name}"`)}
+        }
+    }
+
+    /// The operator's brand colour, used by the neutral mark.
+    var color: UInt32 {
+        switch self {
+${cases((o) => `0x${o.hex.slice(1)}`)}
+        }
     }
 }
 `;
@@ -261,6 +331,7 @@ export function outputs() {
   const web = messages('web-checkout');
   const ops = operators();
   const android = 'sdk/android/passerelle/src/main';
+  const ios = 'sdk/ios/Sources/Passerelle';
   return [
     ...LOCALES.map((l) => [`sdk/flutter/lib/src/l10n/arb/passerelle_${l}.arb`, flutterArb(sheet.arbs[l])]),
     [`${android}/res/values/strings.xml`, androidStrings(sheet, 'en')],
@@ -271,6 +342,9 @@ export function outputs() {
     ['packages/connectors/src/registry.generated.ts', typescriptConnectors(connectors())],
     [`${android}/kotlin/co/nativia/passerelle/Operator.kt`, kotlinOperators(ops)],
     ['sdk/flutter/lib/src/operator.g.dart', dartOperators(ops)],
+    ...LOCALES.map((l) => [`${ios}/Resources/${l}.lproj/Localizable.strings`, iosStrings(sheet, l)]),
+    [`${ios}/Feature/PaymentSheet/Presentation/PasserelleStrings.generated.swift`, swiftAccessors(sheet)],
+    [`${ios}/Data/Operator.generated.swift`, swiftOperators(ops)],
   ];
 }
 

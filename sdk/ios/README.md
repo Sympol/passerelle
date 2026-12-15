@@ -92,6 +92,6 @@ xcodebuild test -scheme Passerelle -destination 'platform=iOS Simulator,name=iPh
 
 The tests cover the controller, the presenter and the mapper, and write a screenshot of every step of the sheet to `screenshots/`, the same scenarios as the Flutter SDK. CI runs them on a macOS runner.
 
-Tokens are generated: change `packages/tokens/tokens/*.json`, then run `node packages/tokens/scripts/build-native.mjs`. Text is generated too: change the ARB files in `sdk/flutter/lib/src/l10n/arb`, then run `node sdk/scripts/strings.mjs`.
+Tokens are generated: change `packages/tokens/tokens/*.json`, then run `node packages/tokens/scripts/build-native.mjs`. Text and the operator list are generated too: change `design/content/payment-sheet.*.arb` or `design/operators/operators.json` at the repository root, then run `npm run codegen` (see [design/](../../design/README.md)).
 
 Fonts: Lexend and Martian Mono, under the SIL Open Font License (see [licenses](licenses)).

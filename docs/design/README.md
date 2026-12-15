@@ -15,7 +15,7 @@ Paper and ink. A warm off-white page, near-black text, and colour only where it 
 | Type scale | × √φ (1.272) from 15px | 12, 15, 19, 24, 31, 39, 50, 64, 81 |
 | Space | Fibonacci | 2, 3, 5, 8, 13, 21, 34, 55, 89, 144 |
 | Layout | φ split | 61.8 / 38.2 columns (hero, dashboard, sections) |
-| Shape | three major corners, one minor (bottom left), ratio ≈ φ² | input 8/3, badge 13/3, button and card 21/8, sheet 34/13 |
+| Shape | three major corners, one minor (bottom left), ratio ≈ φ² | input 8/3, badge 13/3, card 21/8, sheet 34/13. Buttons mirror each other: the primary's minor corner is top left, every other button's is bottom right, so a pair reads as one shape |
 | Controls | Fibonacci heights | 34, 44 (touch minimum), 55 |
 | The symbol, les deux rives | quarter discs of radius 1/φ and 1/φ² on a 100 × 61.8 golden rectangle, touching at the golden point | logo, operator mark, payment status (`pas-crossing`), every shape |
 

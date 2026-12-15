@@ -488,8 +488,14 @@
       "$type": "dimension"
     },
     "button": {
-      "$value": "21px 21px 21px 8px",
-      "$type": "dimension"
+      "$value": "8px 21px 21px 21px",
+      "$type": "dimension",
+      "$description": "Primary action: minor corner top left."
+    },
+    "button-secondary": {
+      "$value": "21px 21px 8px 21px",
+      "$type": "dimension",
+      "$description": "Every other button: minor corner bottom right, the mirror of the primary, so a pair reads as one shape."
     },
     "card": {
       "$value": "21px 21px 21px 8px",

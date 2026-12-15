@@ -54,6 +54,26 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-steps], [data-r
 }
 for (const el of document.querySelectorAll('.head, [data-reveal-code], [data-closing]')) reveal(el);
 
+// The photo settles into place as it scrolls up; its chips drift at their own pace.
+for (const photo of document.querySelectorAll<HTMLElement>('[data-photo]')) {
+  const chips = [...photo.querySelectorAll<HTMLElement>('.chip')];
+  const speeds = [-0.12, -0.2, -0.06];
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    const r = photo.getBoundingClientRect();
+    const k = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * 0.2) / (innerHeight * 0.6)));
+    photo.style.setProperty('--k', k.toFixed(3));
+    if (!motion) return;
+    for (const [i, c] of chips.entries()) c.style.setProperty('--y', String(Math.round((r.top - innerHeight / 2) * speeds[i % speeds.length])));
+  };
+  addEventListener('scroll', () => {
+    if (!queued) requestAnimationFrame(paint);
+    queued = true;
+  }, { passive: true });
+  paint();
+}
+
 // The story: the payment plays as the page scrolls, one beat per quarter of the section,
 // and rewinds when it scrolls back. The checkout is the real component. On mobile money the
 // customer always confirms on the phone, never on the page: the phone's buttons work, and

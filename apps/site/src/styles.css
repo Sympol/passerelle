@@ -23,12 +23,31 @@ pas-checkout:not(:defined), pas-button:not(:defined), pas-operator:not(:defined)
 .rives path { transform-box: view-box; transform-origin: 61.8px 61.8px; }
 
 /* First view: the symbol, one sentence, the operators, one action. Nothing else. */
-.hero { min-height: calc(100svh - var(--pas-space-8) - var(--pas-space-5)); display: grid; place-content: center; justify-items: center; gap: var(--pas-space-6); padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); text-align: center; }
+.hero { display: grid; justify-items: center; gap: var(--pas-space-6); padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); text-align: center; }
 .hero .rives { width: 89px; margin-bottom: var(--pas-space-5); }
 .headline { margin: 0; max-width: 12em; font-size: var(--pas-font-size-display-xl); line-height: 1.04; font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.045em; text-wrap: balance; }
 .headline .w { display: inline-block; }
 .ops-line { margin: 0; font: var(--pas-font-weight-regular) var(--pas-font-size-body) var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-text-muted); }
 .hero .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pas-space-4); margin-top: var(--pas-space-5); }
+
+/* The photo: people, a phone, and the payments that cross between them. Its corners follow the
+   symbol (three major, one minor) and soften as it scrolls into place. */
+.photo { --k: 0; --r: calc(89px - var(--k) * 55px); position: relative; width: min(var(--pas-size-content), 100%); margin: var(--pas-space-8) 0 0; }
+.photo img { display: block; width: 100%; height: clamp(320px, 58vh, 610px); object-fit: cover; object-position: 50% 30%; border-radius: var(--r) var(--r) var(--r) calc(var(--r) * 0.382); transform: scale(calc(0.94 + var(--k) * 0.06)); transform-origin: 50% 0; background: var(--pas-color-surface-sunken); }
+.photo figcaption { margin-top: var(--pas-space-4); font-size: 11px; color: var(--pas-color-text-muted); text-align: right; }
+.chip { position: absolute; display: flex; align-items: center; gap: var(--pas-space-4); padding: var(--pas-space-4) var(--pas-space-5) var(--pas-space-4) var(--pas-space-4); border-radius: 21px 21px 21px 8px; text-align: left;
+  background: rgb(255 255 255 / 0.7); backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.8); -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.8);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), var(--pas-shadow-overlay); color: var(--pas-color-ink-900); font-size: 12px; line-height: 1.3; translate: 0 calc(var(--y, 0) * 1px); }
+.chip b { display: block; font-weight: var(--pas-font-weight-semibold); }
+.chip small { display: block; font-size: 11px; color: var(--pas-color-ink-600); }
+.chip strong { margin-left: var(--pas-space-5); font: var(--pas-font-weight-medium) 13px var(--pas-font-family-mono); font-stretch: 87.5%; }
+.chip .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 13px 13px 13px 5px; background: var(--pas-color-green-500); }
+.chip .mark svg { width: 21px; fill: var(--pas-color-white); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pas-color-green-500); margin-left: var(--pas-space-3); }
+.chip-paid strong { color: var(--pas-color-green-700); }
+.chip-paid { left: 4%; top: 34%; }
+.chip-wave { right: 4%; top: 9%; }
+.chip-mpesa { left: 7%; bottom: 13%; }
 
 /* Sections: a centred head (title and one sentence), then the content on the grid. */
 section.band { padding: var(--pas-space-9) 0; }
@@ -90,10 +109,10 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .notif-head pas-operator::part(mark) { background: var(--pas-color-paper-50); }
 .notif-head span { margin-left: auto; opacity: 0.7; }
 .notif-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-3); }
-.notif-actions button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: var(--pas-space-4) 0; border-radius: 13px 13px 13px 5px; font-weight: var(--pas-font-weight-semibold); font-size: 12px;
+.notif-actions button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: var(--pas-space-4) 0; border-radius: 13px 13px 5px 13px; font-weight: var(--pas-font-weight-semibold); font-size: 12px;
   background: rgb(255 255 255 / 0.14); transition: transform var(--pas-duration-instant) var(--pas-easing-out), background-color var(--pas-duration-fast); }
 .notif-actions button:hover { background: rgb(255 255 255 / 0.24); }
-.notif-actions .ok { background: var(--pas-color-paper-50); color: var(--pas-color-ink-950); }
+.notif-actions .ok { border-radius: 5px 13px 13px 13px; background: var(--pas-color-paper-50); color: var(--pas-color-ink-950); }
 .notif-actions .ok:hover { background: var(--pas-color-white); }
 .notif-actions button:active, .notif-actions button.pressed { transform: scale(0.94); }
 .notif-actions button:focus-visible { outline: 2px solid var(--pas-color-paper-50); outline-offset: 2px; }
@@ -146,6 +165,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .motion .in .headline .w { opacity: 1; transform: none; filter: none; }
 .motion .hero :is(.ops-line, .actions) { opacity: 0; transform: translateY(var(--pas-space-4)); transition: opacity 890ms var(--pas-easing-out) 890ms, transform 890ms var(--pas-easing-out) 890ms; }
 .motion .hero.in :is(.ops-line, .actions) { opacity: 1; transform: none; }
+.motion .photo img { opacity: 0; transition: opacity 890ms var(--pas-easing-out) 610ms; }
+.motion .hero.in .photo img { opacity: 1; }
+.motion .chip { opacity: 0; transform: translateY(var(--pas-space-6)) scale(0.96); transition: opacity 610ms var(--pas-easing-out), transform 890ms var(--pas-easing-out); }
+.motion .hero.in .chip { opacity: 1; transform: none; }
+.motion .hero.in .chip-paid { transition-delay: 1.3s; } .motion .hero.in .chip-wave { transition-delay: 1.6s; } .motion .hero.in .chip-mpesa { transition-delay: 1.9s; }
 .motion .head, .motion [data-steps] li, .motion [data-reveal-rows] li { opacity: 0; transform: translateY(var(--pas-space-6)); transition: opacity 890ms var(--pas-easing-out), transform 890ms var(--pas-easing-out); transition-delay: calc(var(--i, 0) * 89ms); }
 .motion .head.in, .motion [data-steps].in li, .motion [data-reveal-rows].in li { opacity: 1; transform: none; }
 .motion [data-reveal-code] .later { opacity: 0; transform: translateX(var(--pas-space-6)); transition: opacity 610ms var(--pas-easing-out) 890ms, transform 610ms var(--pas-easing-out) 890ms; }
@@ -160,7 +184,7 @@ html:not(.motion) :is(.beats li, .node, .wire .fill) { transition: none; }
 .specimen .col { display: grid; gap: var(--pas-space-5); align-content: start; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pas-space-10), 1fr)); gap: var(--pas-space-5); }
 .swatch { display: grid; gap: var(--pas-space-3); font-size: var(--pas-font-size-caption); }
-.swatch span:first-child { height: var(--pas-space-8); border-radius: var(--pas-shape-button); box-shadow: inset 0 0 0 1px var(--pas-color-line); }
+.swatch span:first-child { height: var(--pas-space-8); border-radius: var(--pas-shape-card); box-shadow: inset 0 0 0 1px var(--pas-color-line); }
 .swatch code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-size: var(--pas-font-size-caption); }
 .scale { display: grid; gap: var(--pas-space-4); }
 .scale div { display: flex; align-items: center; gap: var(--pas-space-5); font-size: var(--pas-font-size-caption); }
@@ -171,6 +195,9 @@ html:not(.motion) :is(.beats li, .node, .wire .fill) { transition: none; }
   .specimen { grid-template-columns: 1fr; }
   .bar nav a:not(.keep) { display: none; }
   .headline { font-size: var(--pas-font-size-display-m); }
+  .photo img { height: 377px; object-position: 40% 30%; }
+  .chip-wave, .chip-mpesa { display: none; }
+  .chip-paid { left: 5%; top: auto; bottom: 8%; }
   /* On a phone the story shows one place at a time. */
   .story .sticky { gap: var(--pas-space-6); }
   .beats h2 { font-size: var(--pas-font-size-title); }

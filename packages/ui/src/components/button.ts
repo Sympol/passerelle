@@ -79,6 +79,8 @@ export class PasButton extends LitElement {
       :host([size='lg']) .b { height: var(--pas-size-control-lg); padding: 0 var(--pas-space-7); font-size: var(--pas-font-size-lead); }
       :host([variant='primary']) .b { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
       :host([variant='primary']) .b:hover { background: var(--pas-color-primary-hover); }
+      /* The primary's minor corner is top left; every other variant mirrors it, bottom right. */
+      :host(:not([variant='primary'])) .b { border-radius: var(--pas-shape-button-secondary); }
       :host([variant='secondary']) .b { background: var(--pas-color-secondary); color: var(--pas-color-on-secondary); }
       :host([variant='secondary']) .b:hover { background: var(--pas-color-line-strong); }
       :host([variant='ghost']) .b { color: var(--pas-color-text); }

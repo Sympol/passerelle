@@ -1,5 +1,5 @@
 // Static site: plain HTML pages + one bundled script and stylesheet. Deployed to GitHub Pages.
-import { copyFileSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -22,4 +22,6 @@ await build({
 });
 renameSync(join(out, 'assets/site-styles.css'), join(out, 'assets/site.css'));
 for (const f of readdirSync(join(root, 'src'))) if (f.endsWith('.html') || f.endsWith('.svg') || f.endsWith('.png')) copyFileSync(join(root, 'src', f), join(out, f));
+// Photos (see src/images/CREDITS.md for their licence and authors).
+cpSync(join(root, 'src/images'), join(out, 'images'), { recursive: true });
 console.log('site: built dist/');

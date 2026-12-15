@@ -45,7 +45,7 @@ export class PasSurface extends LitElement {
       :host([padding='8']) .s { padding: var(--pas-space-8); }
       :host([radius='none']) .s { border-radius: 0; }
       :host([radius='input']) .s { border-radius: var(--pas-shape-input); }
-      :host([radius='button']) .s { border-radius: var(--pas-shape-button); }
+      :host([radius='button']) .s { border-radius: var(--pas-shape-card); }
       :host([radius='sheet']) .s { border-radius: var(--pas-shape-sheet); }
       :host([variant='raised']) .s { box-shadow: var(--pas-shadow-raised); }
       :host([variant='sunken']) .s { background: var(--pas-color-surface-sunken); }

@@ -35,7 +35,7 @@ form.send .wide { grid-column: 1 / -1; }
 .error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
 
 .scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-1); }
-.scenarios button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 4.5ch 1fr; gap: var(--pas-space-5); padding: var(--pas-space-4) var(--pas-space-4); border-radius: var(--pas-shape-button); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); }
+.scenarios button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 4.5ch 1fr; gap: var(--pas-space-5); padding: var(--pas-space-4) var(--pas-space-4); border-radius: var(--pas-shape-card); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); }
 .scenarios button:hover, .scenarios button[aria-pressed='true'] { background: var(--pas-color-surface-sunken); }
 .scenarios button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
 .scenarios code { font-family: var(--pas-font-family-mono); font-weight: 600; color: var(--pas-color-text); }

@@ -144,6 +144,14 @@ Tous les écrans de Passerelle (tableau de bord, page client, site) sont constru
 
 Galerie des composants : [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Règles : [docs/design](docs/design/README.md).
 
+## SDK Android
+
+Un SDK Kotlin avec une feuille de paiement Jetpack Compose prête à l'emploi : choix de l'opérateur avec son vrai logo, numéro avec indicatif du pays, attente, écrans de succès et d'échec, en français et en anglais, clair et sombre. L'application ne détient jamais votre clé secrète : la feuille demande à votre serveur de créer le paiement, puis le suit via la vue publique de Passerelle.
+
+![La feuille de paiement Android](.github/assets/android-sheet.png)
+
+Aperçu, Android 7.0 et plus. Mode d'emploi dans [sdk/android](sdk/android/README.md).
+
 ## API, webhooks et mise en production
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
@@ -167,7 +175,8 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [ ] Stockage PostgreSQL
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
-- [ ] SDK Android (Kotlin) avec écran de paiement prêt à l'emploi et accessible
+- [x] SDK Android (Kotlin) avec feuille de paiement prête à l'emploi (aperçu)
+- [ ] SDK Android sur Maven Central
 - [ ] SDK Flutter, puis iOS et React Native
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
@@ -178,4 +187,4 @@ Toutes les contributions comptent : un connecteur pour votre pays, un correctif,
 
 ## Licence
 
-[Apache 2.0](LICENSE). Construit au Cameroun par [Nativia](https://nativia.co) et ses contributeurs.
+[Apache 2.0](LICENSE), sauf les logos des opérateurs dans `sdk/android/passerelle/src/brand`, qui sont des marques de leurs propriétaires ([avis](sdk/android/passerelle/brand/NOTICE.md)). Construit au Cameroun par [Nativia](https://nativia.co) et ses contributeurs.

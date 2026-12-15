@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pas_paying">Paying</string>
+    <string name="pas_operator">Pay with</string>
+    <string name="pas_phone">Mobile money number</string>
+    <string name="pas_phone_hint">The number that will receive the request</string>
+    <string name="pas_pay">Pay %1$s</string>
+    <string name="pas_sending">Sending the request…</string>
+    <string name="pas_cancel">Cancel</string>
+    <string name="pas_close">Close</string>
+    <string name="pas_retry">Try again</string>
+    <string name="pas_check_again">I approved it</string>
+    <string name="pas_open_operator">Open %1$s</string>
+    <string name="pas_expires_in">Expires in %1$s</string>
+    <string name="pas_offline">Connection is slow. We keep checking.</string>
+    <string name="pas_never_pin">Your PIN is typed on your phone only, never in this app.</string>
+    <string name="pas_error_generic">The request could not be sent. Check the number and try again.</string>
+    <string name="pas_status_pending">Confirm the payment on your phone</string>
+    <string name="pas_status_succeeded">Payment received</string>
+    <string name="pas_status_failed">The payment did not go through</string>
+    <string name="pas_status_expired">The request expired</string>
+    <string name="pas_detail_succeeded">You can close this screen. A receipt is on its way.</string>
+    <string name="pas_detail_failed">No money was taken. You can try again.</string>
+    <string name="pas_detail_expired">No money was taken. Send a new request when you are ready.</string>
+    <string name="pas_failure_insufficient_funds">The balance is too low.</string>
+    <string name="pas_failure_rejected_by_user">The payment was refused on the phone.</string>
+    <string name="pas_failure_invalid_account">This number has no mobile money account.</string>
+    <string name="pas_failure_limit_exceeded">A daily or per payment limit was reached.</string>
+    <string name="pas_instructions_mtn_momo">A MoMo request is arriving on %1$s. Approve it with your MoMo PIN.</string>
+    <string name="pas_instructions_orange_money">Finish the payment on the Orange Money page, following its steps.</string>
+    <string name="pas_instructions_wave">Open the Wave app to approve the payment.</string>
+    <string name="pas_instructions_mpesa">An M-Pesa prompt appears on %1$s. Enter your M-Pesa PIN there.</string>
+    <string name="pas_instructions_default">A payment request is arriving on %1$s. Approve it on the phone.</string>
+    <string name="pas_reference">Reference</string>
+    <string name="pas_summary_operator">Operator</string>
+    <string name="pas_summary_number">Number</string>
+</resources>

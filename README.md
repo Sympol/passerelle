@@ -4,7 +4,9 @@
 
 <br>
 
-**MTN MoMo, Orange Money, Wave, M-Pesa: one integration, one webhook format,<br>and a local simulator so you can build without an operator account.**
+**Reliability, freedom, and a simulator to test everything.**
+
+Open source infrastructure you host yourself to integrate African mobile money with one API.<br>Plug in your own operator or aggregator access. No intermediary, no fees.
 
 [![CI](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml/badge.svg)](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
@@ -14,7 +16,7 @@
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Docs in French](https://img.shields.io/badge/docs-fran%C3%A7ais-FFC83D)](README.fr.md)
 
-[Quick start](#quick-start) · [Simulator](#the-simulator) · [How it works](#how-it-works) · [API](#api) · [Operators](#operators) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Français](README.fr.md)
+[Quick start](#quick-start) · [Simulator](#the-simulator) · [How it works](#how-it-works) · [API](#api) · [Operators](#operators-and-aggregators) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Français](README.fr.md)
 
 </div>
 
@@ -27,9 +29,31 @@ In much of Africa people pay with a phone, not a card. Integrating mobile money 
 - every operator has its own API, its own webhook format and its own sandbox, country by country;
 - sandboxes are unstable or need a merchant contract before you can write a single line;
 - silent failures, double debits and reconciliation eat whole sprints;
-- the shortcut is a closed aggregator that takes a cut of every transaction and locks you in.
+- a direct operator contract needs a registered company, a KYC review and weeks of waiting, so many developers start with an aggregator and stay tied to its SDK.
 
-**Passerelle** ("gateway" in French) is the open source layer in between. You talk to one API; Passerelle talks to the operators. It is software you host yourself: it never holds funds.
+**Passerelle** ("gateway" in French) is the open source layer in between. You talk to one API; Passerelle talks to the operators, directly or through the aggregator account you already have. It is software you host yourself: it never holds funds and takes no fee.
+
+**Build for free, go live with the access you have.** The simulator lets you build and demo a complete app without any contract. When you go live, plug in what you have: a direct contract with MTN or Orange, or an aggregator account such as Flutterwave. The day you change access, you change a connector, not your code.
+
+### Why Passerelle, even with an operator account
+
+1. **Test what sandboxes cannot.** Timeouts, lost answers, duplicate webhooks, a customer who confirms late: the simulator plays them on demand. These are the cases that lose money in production.
+2. **Do not rewrite the hard part.** Idempotency, the "unconfirmed" state, signed webhooks and the history of every status come ready and tested.
+3. **No lock-in.** Start with an aggregator, sign directly with an operator later, open a new country: you swap a connector.
+4. **Ready made payment sheets** for Android, iOS, Flutter and the web, accessible, in French and English.
+5. **One way of doing it** for the whole team, whatever the operator.
+
+For a single small project with a single provider, that provider's own SDK may be enough. Passerelle pays off when payments must be reliable, when you work in several countries, or when you want to stay free to change.
+
+### Who it is for
+
+Developers and small tech teams at African startups, SMEs and NGOs first, then fintechs that want full control of their payment stack.
+
+### What Passerelle does not do
+
+Passerelle does **not** route a payment between several providers and does **not** fail over from one to another. Each operator is carried by exactly one connector: the one you configured. This is a deliberate scope decision. It keeps the engine simple to audit and predictable, and it keeps your contracts and your money flows between you and your providers.
+
+That said, Passerelle is open source (Apache 2.0): you are free to build your own multi-provider orchestration on top of it, for example by wrapping several connectors behind the connector interface. It simply stays out of this project's core.
 
 ## Features
 
@@ -245,9 +269,9 @@ app.post('/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
 
 A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhook-receiver.mjs).
 
-## Operators
+## Operators and aggregators
 
-`passerelle start` reads its configuration from environment variables (see [.env.example](.env.example)) and enables every connector that has credentials.
+`passerelle start` reads its configuration from environment variables (see [.env.example](.env.example)) and enables every connector that has credentials. A connector is either a direct contract with an operator, or an aggregator account that reaches several operators. Use the access you have; if you have both for one operator, the direct contract carries it.
 
 | Operator | API | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -259,9 +283,18 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Airtel Money | | East and Central Africa | planned | planned | [help wanted](https://github.com/nativia-co/passerelle/issues/1) |
 | Moov Money | | West Africa | planned | planned | [help wanted](https://github.com/nativia-co/passerelle/issues/2) |
 
+| Aggregator (mobile money only) | Operators reached | Countries | Payments | Payouts | Status |
+| --- | --- | --- | --- | --- | --- |
+| Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroon, Côte d'Ivoire, Senegal, Mali, Ghana, Uganda, Rwanda, Zambia, Kenya, Tanzania | yes | planned | experimental · [guide](docs/connectors/flutterwave.md) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Notch Pay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Campay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+
+The list of connectors, with the countries, currencies and operators each one reaches, has one source: [design/connectors/connectors.json](design/connectors/connectors.json).
+
 "Experimental" means: written from the operator's public documentation and covered by tests with mocked responses, waiting for reports from real sandbox runs. If you have access to a sandbox, your feedback is the most valuable contribution right now.
 
-Writing a connector is about 150 lines: see [docs/writing-a-connector.md](docs/writing-a-connector.md).
+Writing a connector is about 150 lines: see [docs/writing-a-connector.md](docs/writing-a-connector.md), and for an aggregator, [writing an aggregator connector](docs/connectors/writing-an-aggregator-connector.md).
 
 ## Design system
 
@@ -306,7 +339,7 @@ Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 | Package | Role |
 | --- | --- |
 | [`packages/core`](packages/core) | Domain, ports and the engine. No I/O of its own |
-| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa adapters |
+| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa and Flutterwave adapters |
 | [`packages/simulator`](packages/simulator) | Offline operators, scenarios, test helpers |
 | [`packages/server`](packages/server) | HTTP API and signed webhook delivery |
 | [`packages/passerelle`](packages/passerelle) | The `passerelle` command (`dev`, `start`, `scenarios`) |
@@ -324,6 +357,8 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Core engine: routing, idempotency, status tracking, signed webhooks with retries
 - [x] Local simulator with 14 scenarios, including lost answers, outages and late webhooks and a dashboard
 - [x] Collections for MTN MoMo, Orange Money, Wave and M-Pesa (experimental)
+- [x] Flutterwave mobile money, the first aggregator connector (experimental)
+- [ ] Paystack, Notch Pay and Campay connectors (mobile money)
 - [x] Redirect flows (`next_action`) with a simulated customer page
 - [x] Design system: tokens, Web Components, dashboard and website
 - [ ] Validation of each connector against real sandboxes
@@ -361,6 +396,7 @@ Contributions of every size are welcome: a connector for your country, a fix, a 
 | [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
 | [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
 | [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
+| [#24 Paystack connector](https://github.com/nativia-co/passerelle/issues/24), Notch Pay and Campay (same label) | One aggregator connector, with Flutterwave as the model |
 | [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5), [#6](https://github.com/nativia-co/passerelle/issues/6) Test a connector against a real sandbox | Nothing but your sandbox account and a report |
 
 Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.

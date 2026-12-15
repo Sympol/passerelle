@@ -4,14 +4,16 @@
 
 <br>
 
-**MTN MoMo, Orange Money, Wave, M-Pesa : une intégration, un format de webhook,<br>et un simulateur local pour développer sans compte opérateur.**
+**Fiabilité, liberté, et un simulateur pour tout tester.**
+
+Une infrastructure open source que vous hébergez vous-même pour intégrer le mobile money africain avec une seule API.<br>Branchez votre propre accès opérateur ou agrégateur. Sans intermédiaire, sans commission.
 
 [![CI](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml/badge.svg)](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml)
 [![Licence : Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
 ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
 [![PRs bienvenues](https://img.shields.io/badge/PRs-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
 
-[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md)
+[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs-et-agrégateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md)
 
 </div>
 
@@ -24,9 +26,31 @@ Dans une grande partie de l'Afrique, on paie avec un téléphone, pas avec une c
 - chaque opérateur a sa propre API, son format de webhook et son bac à sable, pays par pays ;
 - les bacs à sable sont instables, ou exigent un contrat marchand avant la première ligne de code ;
 - échecs silencieux, doubles débits et réconciliation mangent des sprints entiers ;
-- le raccourci, c'est un agrégateur fermé qui prend une commission sur chaque transaction.
+- un contrat direct avec un opérateur exige une entreprise enregistrée, un KYC et des semaines d'attente, alors beaucoup de développeurs commencent avec un agrégateur et restent liés à son SDK.
 
-**Passerelle** est la couche open source entre les deux. Vous parlez à une seule API, Passerelle parle aux opérateurs. C'est un logiciel que vous hébergez vous-même : il ne détient jamais de fonds.
+**Passerelle** est la couche open source entre les deux. Vous parlez à une seule API, Passerelle parle aux opérateurs, en direct ou via le compte agrégateur que vous avez déjà. C'est un logiciel que vous hébergez vous-même : il ne détient jamais de fonds et ne prend aucune commission.
+
+**Développez gratuitement, passez en production avec l'accès que vous avez.** Le simulateur permet de construire et de montrer une application complète, sans aucun contrat. Pour la production, branchez ce que vous avez : un contrat direct avec MTN ou Orange, ou un compte agrégateur comme Flutterwave. Le jour où vous changez d'accès, vous changez un connecteur, pas votre code.
+
+### Pourquoi Passerelle, même avec un compte opérateur
+
+1. **Tester ce que les bacs à sable ne permettent pas.** Délai dépassé, réponse perdue, webhook en double, client qui valide en retard : le simulateur les rejoue à la demande. Ce sont ces cas qui font perdre de l'argent en production.
+2. **Ne pas réécrire la partie difficile.** Idempotence, état « non confirmé », webhooks signés et historique de chaque statut sont prêts et testés.
+3. **Pas de prison.** Commencez avec un agrégateur, signez en direct avec un opérateur plus tard, ouvrez un nouveau pays : vous changez un connecteur.
+4. **Des feuilles de paiement prêtes à l'emploi** pour Android, iOS, Flutter et le web, accessibles, en français et en anglais.
+5. **Une seule façon de faire** pour toute l'équipe, quel que soit l'opérateur.
+
+Pour un seul petit projet avec un seul fournisseur, le SDK de ce fournisseur peut suffire. Passerelle prend tout son sens dès qu'on veut un paiement fiable, plusieurs pays, ou garder sa liberté.
+
+### Pour qui
+
+D'abord les développeurs et les petites équipes techniques des startups, PME et ONG africaines, puis les fintechs qui veulent garder la main sur leurs paiements.
+
+### Ce que Passerelle ne fait pas
+
+Passerelle ne répartit **pas** un paiement entre plusieurs fournisseurs et ne bascule **pas** de l'un à l'autre en cas de panne. Chaque opérateur passe par un seul connecteur : celui que vous avez configuré. C'est un choix délibéré. Le moteur reste simple à auditer et prévisible, et vos contrats comme vos flux d'argent restent entre vous et vos fournisseurs.
+
+Cela dit, Passerelle est open source (Apache 2.0) : vous êtes libre de construire votre propre orchestration multi-fournisseurs par-dessus, par exemple en combinant plusieurs connecteurs derrière l'interface de connecteur. Elle reste simplement hors du cœur du projet.
 
 ## Fonctionnalités
 
@@ -125,7 +149,9 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 
 <br clear="right">
 
-## Opérateurs
+## Opérateurs et agrégateurs
+
+`passerelle start` lit sa configuration dans les variables d'environnement (voir [.env.example](.env.example)) et active chaque connecteur qui a ses identifiants. Un connecteur est soit un contrat direct avec un opérateur, soit un compte agrégateur qui donne accès à plusieurs opérateurs. Utilisez l'accès que vous avez ; si vous avez les deux pour un opérateur, le contrat direct l'emporte.
 
 | Opérateur | API | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
@@ -135,6 +161,15 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Wave | Checkout | Sénégal, Côte d'Ivoire | oui | prévu | expérimental · [guide](docs/connectors/wave.md) |
 | M-Pesa | Daraja (STK push) | Kenya | oui | prévu | expérimental · [guide](docs/connectors/mpesa.md) |
 | Airtel Money, Moov Money | | | prévu | prévu | [contributions bienvenues](https://github.com/nativia-co/passerelle/issues) |
+
+| Agrégateur (mobile money uniquement) | Opérateurs | Pays | Encaissement | Versement | Statut |
+| --- | --- | --- | --- | --- | --- |
+| Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroun, Côte d'Ivoire, Sénégal, Mali, Ghana, Ouganda, Rwanda, Zambie, Kenya, Tanzanie | oui | prévu | expérimental · [guide](docs/connectors/flutterwave.md) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Notch Pay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Campay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+
+La liste des connecteurs, avec les pays, devises et opérateurs de chacun, a une seule source : [design/connectors/connectors.json](design/connectors/connectors.json). Pour en écrire un : [le guide des connecteurs agrégateurs](docs/connectors/writing-an-aggregator-connector.md) (en anglais).
 
 « Expérimental » signifie : écrit d'après la documentation publique de l'opérateur et couvert par des tests avec réponses simulées, en attente de retours sur de vrais bacs à sable. Si vous avez accès à un bac à sable, votre retour est la contribution la plus précieuse aujourd'hui.
 
@@ -183,6 +218,8 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec relances
 - [x] Simulateur local avec 14 scénarios, dont réponses perdues, pannes et webhooks en retard et tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
+- [x] Mobile money via Flutterwave, premier connecteur agrégateur (expérimental)
+- [ ] Connecteurs Paystack, Notch Pay et Campay (mobile money)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
 - [x] Design system : tokens, Web Components, tableau de bord et site
 - [ ] Validation de chaque connecteur sur les vrais bacs à sable
@@ -214,6 +251,7 @@ Toutes les contributions comptent : un connecteur pour votre pays, un correctif,
 | [#17 Partager une requête du bac à sable par un lien](https://github.com/nativia-co/passerelle/issues/17) | Le bac à sable du site |
 | [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
 | [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
+| [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
 | [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5), [#6](https://github.com/nativia-co/passerelle/issues/6) Tester un connecteur sur un vrai bac à sable | Votre compte sandbox et un compte rendu, rien de plus |
 
 Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le même travail. Lisez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation tient en un `npm install`.

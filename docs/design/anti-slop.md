@@ -16,7 +16,7 @@ Sources, read in December 2026:
 | --- | --- | --- |
 | Purple or blue-to-purple gradients, gradient text | The default of every generator since 2022, it says "AI startup" before a word is read | One solid signature color per meaning. No gradient text, ever |
 | Inter (or any "safest choice" font) everywhere | It is the median answer, not a decision | Lexend for every word, Martian Mono for amounts, references and code |
-| Centered hero over three rounded feature cards | The Tailwind tutorial layout, memorized by every model | Asymmetric golden ratio grid (61.8 / 38.2), the product itself on screen |
+| Centered hero over three rounded feature cards | The Tailwind tutorial layout, memorized by every model | A first view with only the symbol, one sentence and one action, then the product itself telling the story of a payment as the page scrolls |
 | Same radius and same shadow on everything | Nothing tells you what is clickable | Shapes come from the symbol: three major corners and one minor, sized by role. Most elements have no shadow |
 | Borders around every block, boxes in boxes | Borders stop meaning "these belong together" | Group with space first. A border only for inputs and a selected item |
 | Decorative glass cards floating over color blobs | Lowers contrast, means nothing | Glass only for things that sit **over** moving content: the top bar, the payment sheet, a drawer |

@@ -85,6 +85,7 @@ jobs:
         if: env.HAS_CENTRAL == 'true'
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           # Prints only the armor lines and the line count, never the key itself.
           first=$(printf '%s\n' "$SIGNING_KEY" | sed -n '1p' | tr -d '\r')
@@ -92,6 +93,8 @@ jobs:
           echo "first line: $first"
           echo "last line: $last"
           echo "lines: $(printf '%s\n' "$SIGNING_KEY" | wc -l)"
+          echo "carriage returns in key: $(printf '%s' "$SIGNING_KEY" | tr -cd '\r' | wc -c)"
+          echo "password length: ${#SIGNING_KEY_PASSWORD}, spaces or line breaks in it: $(printf '%s' "$SIGNING_KEY_PASSWORD" | tr -cd ' \r\n\t' | wc -c)"
           [ "$first" = "-----BEGIN PGP PRIVATE KEY BLOCK-----" ] || { echo "::error::SIGNING_KEY must start with -----BEGIN PGP PRIVATE KEY BLOCK-----"; exit 1; }
           [ "$last" = "-----END PGP PRIVATE KEY BLOCK-----" ] || { echo "::error::SIGNING_KEY must end with -----END PGP PRIVATE KEY BLOCK-----"; exit 1; }
       - name: Publish to Maven Central

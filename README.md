@@ -367,9 +367,9 @@ Comment on the issue to take it, so two people do not work on the same thing. Th
 
 ### Contributors
 
-Thank you to everyone who tests, reviews or writes code for Passerelle. The full list is on the [contributors page](https://github.com/nativia-co/passerelle/graphs/contributors). Once your contribution is merged, we add your name here. A sandbox report that ends up in the docs counts too.
+Thank you to everyone who tests, reviews or writes code for Passerelle. Your avatar appears here as soon as your contribution is merged.
 
-- [@ayushdwivedi-stack](https://github.com/ayushdwivedi-stack): Côte d'Ivoire phone prefixes ([#14](https://github.com/nativia-co/passerelle/pull/14))
+<a href="https://github.com/nativia-co/passerelle/graphs/contributors"><img src="https://contrib.rocks/image?repo=nativia-co/passerelle" alt="Passerelle contributors"></a>
 
 ## License
 

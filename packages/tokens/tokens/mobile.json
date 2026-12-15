@@ -1,0 +1,50 @@
+{
+  "$description": "Tokens of the native SDKs (Android, Flutter, iOS). Sizes in dp / logical pixels / points. Corners in the order top-start, top-end, bottom-end, bottom-start.",
+  "type": {
+    "caption": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 12, "lineHeight": 18, "fontWeight": 400, "letterSpacing": 0 } },
+    "label": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 12, "lineHeight": 16, "fontWeight": 600, "letterSpacing": 0.01 } },
+    "body": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 15, "lineHeight": 22, "fontWeight": 400, "letterSpacing": 0 } },
+    "field": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 16, "lineHeight": 20, "fontWeight": 500, "letterSpacing": 0 } },
+    "lead": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 19, "lineHeight": 26, "fontWeight": 400, "letterSpacing": 0 } },
+    "title": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 24, "lineHeight": 29, "fontWeight": 600, "letterSpacing": -0.02 } },
+    "button": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 16, "lineHeight": 20, "fontWeight": 600, "letterSpacing": 0 } },
+    "amount": { "$type": "typography", "$value": { "fontFamily": "mono", "fontSize": 39, "lineHeight": 44, "fontWeight": 500, "letterSpacing": -0.03 } },
+    "mono": { "$type": "typography", "$value": { "fontFamily": "mono", "fontSize": 13, "lineHeight": 18, "fontWeight": 400, "letterSpacing": 0 } },
+    "mono-small": { "$type": "typography", "$value": { "fontFamily": "mono", "fontSize": 12, "lineHeight": 18, "fontWeight": 400, "letterSpacing": 0 } }
+  },
+  "shape": {
+    "input": { "$type": "corners", "$value": [13, 13, 13, 5] },
+    "badge": { "$type": "corners", "$value": [13, 13, 13, 3] },
+    "button": { "$type": "corners", "$value": [8, 21, 21, 21] },
+    "button-secondary": { "$type": "corners", "$value": [21, 21, 8, 21] },
+    "card": { "$type": "corners", "$value": [21, 21, 21, 8] },
+    "sheet": { "$type": "corners", "$value": [13, 34, 0, 0] }
+  },
+  "size": {
+    "control": { "$type": "number", "$value": 55 },
+    "logo": { "$type": "number", "$value": 34 },
+    "crossing": { "$type": "number", "$value": 89 },
+    "grabber-width": { "$type": "number", "$value": 34 },
+    "grabber-height": { "$type": "number", "$value": 5 },
+    "sheet-max-width": { "$type": "number", "$value": 480 },
+    "ring-focus": { "$type": "number", "$value": 2 },
+    "ring-error": { "$type": "number", "$value": 1.5 },
+    "divider": { "$type": "number", "$value": 1 },
+    "unit-gap": { "$type": "number", "$value": 4 },
+    "nudge": { "$type": "number", "$value": 3 }
+  },
+  "duration": {
+    "fast": { "$type": "number", "$value": 130 },
+    "step-in": { "$type": "number", "$value": 377 },
+    "step-out": { "$type": "number", "$value": 233 },
+    "crossing": { "$type": "number", "$value": 890 },
+    "breathe": { "$type": "number", "$value": 1440 }
+  },
+  "alpha": {
+    "well": { "$type": "number", "$value": 0.06 },
+    "disabled": { "$type": "number", "$value": 0.45 },
+    "crossing-waiting": { "$type": "number", "$value": 0.38 },
+    "crossing-parted": { "$type": "number", "$value": 0.5 },
+    "breathe-low": { "$type": "number", "$value": 0.55 }
+  }
+}

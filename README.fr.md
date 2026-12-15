@@ -162,6 +162,14 @@ implementation("co.nativia:passerelle-android:0.2.0")
 
 Aperçu, Android 7.0 et plus, sur Maven Central. Mode d'emploi dans [sdk/android](sdk/android/README.md).
 
+## SDK Flutter
+
+La même feuille de paiement pour Flutter, au pixel près : Android, iOS, web et desktop depuis un seul paquet, sans code natif. Construit sur l'architecture UI en trois couches, avec dix composants publics `Pas…` réutilisables dans vos propres écrans.
+
+![La feuille de paiement Flutter](.github/assets/flutter-sheet.png)
+
+Aperçu. Mode d'emploi dans [sdk/flutter](sdk/flutter/README.md).
+
 ## API, webhooks et mise en production
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
@@ -187,7 +195,8 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] Première version sur npm (`@nativia/passerelle`)
 - [x] SDK Android (Kotlin) avec feuille de paiement prête à l'emploi (aperçu)
 - [x] SDK Android sur Maven Central (`co.nativia:passerelle-android`)
-- [ ] SDK Flutter, puis iOS et React Native
+- [x] SDK Flutter (aperçu)
+- [ ] SDK iOS, puis React Native
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
 

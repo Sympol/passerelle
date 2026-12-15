@@ -1,0 +1,15 @@
+name: passerelle_example
+description: Pays against the local Passerelle simulator.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  passerelle:
+    path: ..
+
+flutter:
+  uses-material-design: false

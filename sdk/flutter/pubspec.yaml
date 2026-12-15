@@ -1,0 +1,46 @@
+name: passerelle
+description: Mobile money payment sheet for Flutter (MTN MoMo, Orange Money, Wave, M-Pesa), backed by the open source Passerelle server and its local simulator.
+version: 0.2.0
+homepage: https://nativia-co.github.io/passerelle/
+repository: https://github.com/nativia-co/passerelle/tree/main/sdk/flutter
+issue_tracker: https://github.com/nativia-co/passerelle/issues
+topics: [payments, mobile-money, africa, checkout, momo]
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  generate: true
+  assets:
+    - assets/brand/
+  fonts:
+    - family: Lexend
+      fonts:
+        - asset: fonts/Lexend-Regular.ttf
+          weight: 400
+        - asset: fonts/Lexend-Medium.ttf
+          weight: 500
+        - asset: fonts/Lexend-SemiBold.ttf
+          weight: 600
+        - asset: fonts/Lexend-Bold.ttf
+          weight: 700
+    - family: MartianMono
+      fonts:
+        - asset: fonts/MartianMono-Regular.ttf
+          weight: 400
+        - asset: fonts/MartianMono-Medium.ttf
+          weight: 500

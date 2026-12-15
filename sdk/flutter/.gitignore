@@ -1,0 +1,6 @@
+build/
+.dart_tool/
+pubspec.lock
+example/pubspec.lock
+example/.dart_tool/
+example/build/

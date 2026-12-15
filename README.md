@@ -293,6 +293,14 @@ implementation("co.nativia:passerelle-android:0.2.0")
 
 Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.
 
+## Flutter SDK
+
+The same payment sheet for Flutter, pixel for pixel: Android, iOS, web and desktop from one package with no platform code. Built on the three-layer UI architecture, with ten public `Pas…` components you can reuse in your own screens.
+
+![The Flutter payment sheet](.github/assets/flutter-sheet.png)
+
+Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
+
 ## Repository layout
 
 | Package | Role |
@@ -307,6 +315,7 @@ Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android
 | [`packages/dashboard`](packages/dashboard) | Simulator dashboard and simulated customer page |
 | [`apps/site`](apps/site) | The website, deployed to GitHub Pages |
 | [`sdk/android`](sdk/android) | Kotlin SDK and Compose payment sheet |
+| [`sdk/flutter`](sdk/flutter) | Flutter SDK and payment sheet |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -327,7 +336,8 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] First release on npm (`@nativia/passerelle`)
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)
 - [x] Android SDK on Maven Central (`co.nativia:passerelle-android`)
-- [ ] Flutter SDK, then iOS and React Native
+- [x] Flutter SDK (preview)
+- [ ] iOS SDK, then React Native
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 

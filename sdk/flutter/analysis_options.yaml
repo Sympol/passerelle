@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - lib/src/l10n/passerelle_localizations*.dart
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - always_declare_return_types
+    - prefer_final_locals

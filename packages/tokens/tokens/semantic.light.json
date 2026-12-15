@@ -52,6 +52,10 @@
       "$value": "{color.cobalt.500}",
       "$type": "color"
     },
+    "focus-halo": {
+      "$value": "{color.cobalt.100}",
+      "$type": "color"
+    },
     "primary": {
       "$value": "{color.cobalt.500}",
       "$type": "color"

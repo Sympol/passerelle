@@ -1,0 +1,43 @@
+name: Flutter SDK
+
+on:
+  push:
+    branches: [main]
+    paths: ['sdk/flutter/**', 'packages/tokens/**', '.github/workflows/flutter.yml']
+  pull_request:
+    paths: ['sdk/flutter/**', 'packages/tokens/**', '.github/workflows/flutter.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+defaults:
+  run:
+    working-directory: sdk/flutter
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" | tar xJ
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter --disable-analytics && flutter pub get
+      - name: Formatting (generated files excluded)
+        run: dart format --output=none --set-exit-if-changed -l 120 $(find lib test example/lib -name '*.dart' ! -name '*.g.dart' ! -name 'passerelle_localizations*.dart')
+      - name: Generated tokens and strings are up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/src/l10n
+      - run: flutter analyze
+      - name: Logic tests and screenshots of the payment sheet (compared to screenshots/)
+        run: flutter test
+      - name: Example app
+        working-directory: sdk/flutter/example
+        run: flutter pub get && flutter analyze

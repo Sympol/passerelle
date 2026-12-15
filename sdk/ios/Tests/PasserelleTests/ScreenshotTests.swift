@@ -79,5 +79,20 @@ final class ScreenshotTests: XCTestCase {
     func testLargeText() throws {
         try shoot("large-text", .entering(operator: .mtnMomo, digits: "670000000"), textSize: .accessibility1)
     }
+
+    /// A title breaks where Flutter and Android break it: as many words as fit on the first line,
+    /// even when one word is left alone on the last.
+    func testTitlesFillTheirFirstLine() {
+        for (title, firstLine) in [
+            ("Validez le paiement sur votre téléphone", "Validez le paiement sur votre"),
+            ("Confirm the payment on your phone", "Confirm the payment on your"),
+        ] {
+            let width = { (text: String) in
+                UIHostingController(rootView: PasText(.plain(text, style: .title)))
+                    .sizeThatFits(in: CGSize(width: 348, height: 1000)).width
+            }
+            XCTAssertGreaterThanOrEqual(width(title), width(firstLine) - 1, title)
+        }
+    }
 }
 #endif

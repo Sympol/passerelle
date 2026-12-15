@@ -79,6 +79,9 @@ class PasserelleLocalizationsFr extends PasserelleLocalizations {
   String get statusExpired => 'La demande a expiré';
 
   @override
+  String get statusUnconfirmed => 'Confirmation en attente';
+
+  @override
   String get detailSucceeded => 'Vous pouvez fermer cet écran. Un reçu arrive.';
 
   @override
@@ -88,6 +91,10 @@ class PasserelleLocalizationsFr extends PasserelleLocalizations {
   @override
   String get detailExpired =>
       'Aucun argent n’a été débité. Envoyez une nouvelle demande quand vous êtes prêt.';
+
+  @override
+  String get detailUnconfirmed =>
+      'Nous attendons la confirmation de l’opérateur. Ne payez pas une seconde fois : le marchand sera prévenu dès qu’elle arrive.';
 
   @override
   String get failureInsufficientFunds => 'Le solde est insuffisant.';

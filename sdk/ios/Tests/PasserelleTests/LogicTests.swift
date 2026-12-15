@@ -98,4 +98,18 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(c.state, .waiting(payment(.pending)))
         XCTAssertEqual(PaymentSheet.result(of: c.payment), .cancelled(payment(.pending)))
     }
+
+    @MainActor
+    func testFollowsAnUnconfirmedPaymentUntilTheOperatorAnswers() async {
+        XCTAssertFalse(PaymentStatus.unconfirmed.isFinal)
+        let backend = FakeBackend(reads: [.success(payment(.unconfirmed)), .success(payment(.succeeded))])
+        let c = PaymentSheetController(checkout: akwa, backend: backend, firstPoll: 0.001, maxPoll: 0.002)
+        var seen: [SheetState] = []
+        let watch = c.$state.sink { seen.append($0) }
+        c.typeNumber("670000000")
+        await c.pay()
+        watch.cancel()
+        XCTAssertTrue(seen.contains(.waiting(payment(.unconfirmed))))
+        XCTAssertEqual(c.state, .done(payment(.succeeded)))
+    }
 }

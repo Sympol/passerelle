@@ -5,11 +5,15 @@ export 'operator.g.dart';
 /// Lifecycle of a payment. Only [pending] can still change.
 enum PaymentStatus {
   pending,
+
+  /// The delay passed and the operator has not said whether money moved. Not final: the
+  /// operator's answer can still come. The customer must not pay again.
+  unconfirmed,
   succeeded,
   failed,
   expired;
 
-  bool get isFinal => this != pending;
+  bool get isFinal => this != pending && this != unconfirmed;
 
   static PaymentStatus fromId(String? id) => values.firstWhere((s) => s.name == id, orElse: () => pending);
 }

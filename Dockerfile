@@ -1,4 +1,6 @@
-FROM node:22-alpine AS build
+# The build output is plain JavaScript with no native modules, so it is built once
+# on the runner's own platform. Running npm under QEMU for arm64 crashes (SIGILL).
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY . .
 RUN npm ci && npm run build && npm prune --omit=dev

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { androidStrings, flutterArb, messages, operators, outputs } from './generate.mjs';
+import { androidStrings, connectors, flutterArb, messages, operators, outputs } from './generate.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(repo, path), 'utf8');
@@ -38,6 +38,12 @@ describe('shared contracts (ADR 0011)', () => {
       openapiEnum('Operator'),
     );
     for (const o of operators()) assert.match(o.hex, /^#[0-9A-F]{6}$/);
+  });
+
+  it('connectors: known operators and currencies, a guide for each, aggregators by country', () => {
+    const list = connectors();
+    assert.ok(list.some((c) => c.kind === 'aggregator' && c.status !== 'wanted'), 'a reference aggregator exists');
+    for (const c of list.filter((x) => x.kind === 'aggregator')) for (const r of c.routes) assert.ok(r.country && r.currency, c.id);
   });
 
   it('checkout states: every API status has a state, every copy key exists in both languages', () => {

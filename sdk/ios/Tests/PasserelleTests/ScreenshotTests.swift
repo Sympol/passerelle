@@ -61,6 +61,7 @@ final class ScreenshotTests: XCTestCase {
     func testChoose() throws { try shoot("choose", .entering(), checkout: four) }
     func testFilled() throws { try shoot("filled", .entering(operator: .mtnMomo, digits: "670000000")) }
     func testWaiting() throws { try shoot("waiting", .waiting(waiting, secondsLeft: 237)) }
+    func testUnconfirmed() throws { try shoot("unconfirmed", .waiting(payment(.unconfirmed), secondsLeft: 0)) }
     func testPaid() throws { try shoot("paid", .done(payment(.succeeded))) }
     func testFailed() throws { try shoot("failed", .done(payment(.failed, failureCode: "insufficient_funds"))) }
     func testError() throws {

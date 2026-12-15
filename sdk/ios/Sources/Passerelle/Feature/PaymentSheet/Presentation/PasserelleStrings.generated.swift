@@ -35,9 +35,11 @@ public struct PasserelleStrings: Sendable {
     public var statusSucceeded: String { text("statusSucceeded") }
     public var statusFailed: String { text("statusFailed") }
     public var statusExpired: String { text("statusExpired") }
+    public var statusUnconfirmed: String { text("statusUnconfirmed") }
     public var detailSucceeded: String { text("detailSucceeded") }
     public var detailFailed: String { text("detailFailed") }
     public var detailExpired: String { text("detailExpired") }
+    public var detailUnconfirmed: String { text("detailUnconfirmed") }
     public var failureInsufficientFunds: String { text("failureInsufficientFunds") }
     public var failureRejectedByUser: String { text("failureRejectedByUser") }
     public var failureInvalidAccount: String { text("failureInvalidAccount") }

@@ -1,0 +1,83 @@
+{
+  "$description": "Every connector Passerelle ships or wants, in display order. One source for the connectors package and the docs: edit here, then run node tools/codegen/generate.mjs. `kind` is `operator` (a direct contract with the operator) or `aggregator` (one account that reaches several operators). `routes` lists the countries, currencies and operators a connector can reach; the operator's own dashboard decides what is enabled for your account. `status` is `experimental`, `stable` or `wanted` (not written yet: see `issue`).",
+  "connectors": [
+    {
+      "id": "mtn_momo",
+      "name": "MTN MoMo",
+      "kind": "operator",
+      "status": "experimental",
+      "docs": "docs/connectors/mtn-momo.md",
+      "routes": [{ "operators": ["mtn_momo"] }]
+    },
+    {
+      "id": "orange_money",
+      "name": "Orange Money",
+      "kind": "operator",
+      "status": "experimental",
+      "docs": "docs/connectors/orange-money.md",
+      "routes": [{ "operators": ["orange_money"] }]
+    },
+    {
+      "id": "wave",
+      "name": "Wave",
+      "kind": "operator",
+      "status": "experimental",
+      "docs": "docs/connectors/wave.md",
+      "routes": [{ "operators": ["wave"] }]
+    },
+    {
+      "id": "mpesa",
+      "name": "M-Pesa",
+      "kind": "operator",
+      "status": "experimental",
+      "docs": "docs/connectors/mpesa.md",
+      "routes": [{ "operators": ["mpesa"] }]
+    },
+    {
+      "id": "flutterwave",
+      "name": "Flutterwave",
+      "kind": "aggregator",
+      "status": "experimental",
+      "docs": "docs/connectors/flutterwave.md",
+      "routes": [
+        { "country": "CM", "currency": "XAF", "operators": ["mtn_momo", "orange_money"] },
+        { "country": "CI", "currency": "XOF", "operators": ["mtn_momo", "orange_money", "moov_money"] },
+        { "country": "SN", "currency": "XOF", "operators": ["orange_money"] },
+        { "country": "ML", "currency": "XOF", "operators": ["orange_money"] },
+        { "country": "GH", "currency": "GHS", "operators": ["mtn_momo", "airtel_money"] },
+        { "country": "UG", "currency": "UGX", "operators": ["mtn_momo", "airtel_money"] },
+        { "country": "RW", "currency": "RWF", "operators": ["mtn_momo", "airtel_money"] },
+        { "country": "ZM", "currency": "ZMW", "operators": ["mtn_momo", "airtel_money"] },
+        { "country": "KE", "currency": "KES", "operators": ["mpesa"] },
+        { "country": "TZ", "currency": "TZS", "operators": ["airtel_money", "mpesa"] }
+      ]
+    },
+    {
+      "id": "paystack",
+      "name": "Paystack",
+      "kind": "aggregator",
+      "status": "wanted",
+      "docs": "docs/connectors/writing-an-aggregator-connector.md",
+      "routes": [
+        { "country": "GH", "currency": "GHS", "operators": ["mtn_momo", "airtel_money"] },
+        { "country": "KE", "currency": "KES", "operators": ["mpesa"] }
+      ]
+    },
+    {
+      "id": "notchpay",
+      "name": "Notch Pay",
+      "kind": "aggregator",
+      "status": "wanted",
+      "docs": "docs/connectors/writing-an-aggregator-connector.md",
+      "routes": [{ "country": "CM", "currency": "XAF", "operators": ["mtn_momo", "orange_money"] }]
+    },
+    {
+      "id": "campay",
+      "name": "Campay",
+      "kind": "aggregator",
+      "status": "wanted",
+      "docs": "docs/connectors/writing-an-aggregator-connector.md",
+      "routes": [{ "country": "CM", "currency": "XAF", "operators": ["mtn_momo", "orange_money"] }]
+    }
+  ]
+}

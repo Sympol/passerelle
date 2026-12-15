@@ -5,12 +5,16 @@ import androidx.compose.runtime.Immutable
 /** Lifecycle of a payment. Only [Pending] can still change. */
 public enum class PaymentStatus(public val id: String) {
     Pending("pending"),
+
+    /** The delay passed and the operator has not said whether money moved. Not final: the
+     *  operator's answer can still come. The customer must not pay again. */
+    Unconfirmed("unconfirmed"),
     Succeeded("succeeded"),
     Failed("failed"),
     Expired("expired"),
     ;
 
-    public val isFinal: Boolean get() = this != Pending
+    public val isFinal: Boolean get() = this != Pending && this != Unconfirmed
 
     public companion object {
         public fun fromId(id: String): PaymentStatus = entries.firstOrNull { it.id == id } ?: Pending

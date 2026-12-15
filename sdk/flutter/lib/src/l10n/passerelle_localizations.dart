@@ -218,6 +218,12 @@ abstract class PasserelleLocalizations {
   /// **'La demande a expiré'**
   String get statusExpired;
 
+  /// No description provided for @statusUnconfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmation en attente'**
+  String get statusUnconfirmed;
+
   /// No description provided for @detailSucceeded.
   ///
   /// In fr, this message translates to:
@@ -235,6 +241,12 @@ abstract class PasserelleLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun argent n’a été débité. Envoyez une nouvelle demande quand vous êtes prêt.'**
   String get detailExpired;
+
+  /// No description provided for @detailUnconfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nous attendons la confirmation de l’opérateur. Ne payez pas une seconde fois : le marchand sera prévenu dès qu’elle arrive.'**
+  String get detailUnconfirmed;
 
   /// No description provided for @failureInsufficientFunds.
   ///

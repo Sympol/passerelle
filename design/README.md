@@ -7,6 +7,7 @@ What a customer sees must be the same on the web checkout and in the Android, iO
 | [`content/payment-sheet.*.arb`](content) | Copy of the native payment sheet, French first | `sdk/flutter/lib/src/l10n/arb/*.arb`, `sdk/android/.../res/values*/strings.xml`, iOS `Localizable.strings` and `PasserelleStrings` |
 | [`content/web-checkout.*.arb`](content) | Copy of `pas-checkout` | `packages/ui/src/internal/copy.generated.ts` |
 | [`operators/operators.json`](operators/operators.json) | Operators: API id, name, colour token | `packages/core` and `packages/ui` (TypeScript), `Operator.kt`, `operator.g.dart`, `Operator.generated.swift` |
+| [`connectors/connectors.json`](connectors/connectors.json) | Connectors: direct or aggregator, status, the countries, currencies and operators each reaches | `packages/connectors/src/registry.generated.ts` |
 | [`../packages/tokens/tokens`](../packages/tokens/tokens) | Design tokens (W3C format) | CSS and TypeScript (`packages/tokens`), Dart and Swift (`build-native.mjs`) |
 | [`../spec/openapi.yaml`](../spec/openapi.yaml) | The HTTP API | Checked against the operators and statuses above |
 | [`../spec/checkout-states.json`](../spec/checkout-states.json) | The states of a checkout, their copy keys, and fixtures to render them | Checked by `tools/codegen/codegen.test.mjs` |

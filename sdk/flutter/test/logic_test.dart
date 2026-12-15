@@ -97,6 +97,18 @@ void main() {
       expect((c.state as Entering).digits, '670000000');
     });
 
+    test('an unconfirmed payment is still followed until the operator answers', () async {
+      final backend = FakeBackend(reads: [payment(PaymentStatus.unconfirmed), payment(PaymentStatus.succeeded)]);
+      final c = make(backend);
+      final seen = <SheetState>[];
+      c.addListener(() => seen.add(c.state));
+      c.typeNumber('670000000');
+      await c.pay();
+      expect(seen.whereType<Waiting>().any((w) => w.payment.status == PaymentStatus.unconfirmed), isTrue);
+      expect((c.state as Done).payment.status, PaymentStatus.succeeded);
+      expect(PaymentStatus.fromId('unconfirmed').isFinal, isFalse);
+    });
+
     test('counts down to the expiry', () async {
       final now = DateTime.utc(2026, 12, 15, 9);
       final backend = FakeBackend(

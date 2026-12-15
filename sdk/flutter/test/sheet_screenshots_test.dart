@@ -113,6 +113,14 @@ void main() {
   );
 
   testWidgets(
+    'unconfirmed',
+    (t) => shoot(t, 'unconfirmed', (c) async {
+      c.typeNumber('670000000');
+      c.pay();
+    }, backend: FakeBackend(created: payment(PaymentStatus.unconfirmed))),
+  );
+
+  testWidgets(
     'paid',
     (t) => shoot(t, 'paid', (c) async {
       c.typeNumber('670000000');

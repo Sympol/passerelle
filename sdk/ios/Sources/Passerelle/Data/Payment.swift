@@ -3,8 +3,10 @@ import Foundation
 /// Lifecycle of a payment. Only `pending` can still change.
 public enum PaymentStatus: String, Sendable, Codable {
     case pending, succeeded, failed, expired
+    /// The operator has not answered yet and the server stopped waiting (ADR 0014). Not final.
+    case unconfirmed
 
-    public var isFinal: Bool { self != .pending }
+    public var isFinal: Bool { self != .pending && self != .unconfirmed }
 
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)

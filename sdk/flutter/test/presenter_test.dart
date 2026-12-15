@@ -67,6 +67,18 @@ void main() {
       expect(s.openOperatorLabel, isNull);
     });
 
+    test('unconfirmed: no countdown, no way to pay again, a close button', () {
+      final s =
+          presentPaymentSheet(Waiting(payment(PaymentStatus.unconfirmed), secondsLeft: 0), checkout, fr)
+              as SheetWaitingUiState;
+      expect(s.title, fr.statusUnconfirmed);
+      expect(s.instructions, contains('Ne payez pas une seconde fois'));
+      expect(s.expiry, isNull);
+      expect(s.openOperatorLabel, isNull);
+      expect(s.cancelLabel, fr.close);
+      expect(s.checkAgainLabel, fr.checkAgain);
+    });
+
     test('waiting: offers to open the operator only when the app can', () {
       final wave = Payment(
         id: 'pay_1',

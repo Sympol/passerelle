@@ -162,18 +162,26 @@ private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, 
     val uri = LocalUriHandler.current
     // Non-breaking spaces keep the masked number on one line.
     val phone = p.phone.replace(' ', '\u00A0')
+    // Unconfirmed: no countdown and no way to pay again, since paying twice could charge twice.
+    val unconfirmed = p.status == PaymentStatus.Unconfirmed
+    val title = stringResource(if (unconfirmed) R.string.pas_status_unconfirmed else R.string.pas_status_pending)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Crossing(PaymentStatus.Pending, stringResource(R.string.pas_status_pending), Modifier.width(89.dp))
+        Crossing(PaymentStatus.Pending, title, Modifier.width(89.dp))
         Spacer(Modifier.height(Space.s6))
         Text(
-            stringResource(R.string.pas_status_pending),
+            title,
             PasserelleTheme.type.title,
             align = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         Spacer(Modifier.height(Space.s4))
-        Text(instructions(p.operator, phone), PasserelleTheme.type.body, c.textMuted, align = TextAlign.Center)
-        if (s.secondsLeft != null) {
+        Text(
+            if (unconfirmed) stringResource(R.string.pas_detail_unconfirmed) else instructions(p.operator, phone),
+            PasserelleTheme.type.body,
+            c.textMuted,
+            align = TextAlign.Center,
+        )
+        if (s.secondsLeft != null && !unconfirmed) {
             Spacer(Modifier.height(Space.s5))
             val m = s.secondsLeft / 60
             val sec = (s.secondsLeft % 60).toString().padStart(2, '0')
@@ -187,7 +195,7 @@ private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, 
         }
         Spacer(Modifier.height(Space.s7))
         val redirect = p.redirectUrl
-        if (redirect != null && p.operator != null) {
+        if (redirect != null && p.operator != null && !unconfirmed) {
             PasButton(stringResource(R.string.pas_open_operator, p.operator.displayName), { uri.openUri(redirect) }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(Space.s4))
             PasButton(stringResource(R.string.pas_check_again), controller::refreshNow, Modifier.fillMaxWidth(), primary = false)
@@ -196,7 +204,7 @@ private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, 
         }
         Spacer(Modifier.height(Space.s4))
         Text(
-            stringResource(R.string.pas_cancel),
+            stringResource(if (unconfirmed) R.string.pas_close else R.string.pas_cancel),
             PasserelleTheme.type.button,
             c.textMuted,
             Modifier.clip(Shapes.buttonSecondary).clickable(role = Role.Button, onClick = onCancel).padding(Space.s4),

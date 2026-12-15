@@ -26,7 +26,7 @@
       "id": "unconfirmed",
       "status": "unconfirmed",
       "description": "The delay passed and the operator has not said whether money moved (ADR 0014). No countdown, no retry button: paying again could charge twice.",
-      "copy": { "web": ["statusUnconfirmed", "crossingUnconfirmed"], "mobile": null }
+      "copy": { "web": ["statusUnconfirmed", "crossingUnconfirmed"], "mobile": ["statusUnconfirmed", "detailUnconfirmed", "checkAgain", "close"] }
     },
     {
       "id": "succeeded",
@@ -50,7 +50,6 @@
       "copy": { "web": ["statusExpired", "crossingExpired"], "mobile": ["statusExpired", "detailExpired"] }
     }
   ],
-  "$todo": "mobile copy of `unconfirmed`: add statusUnconfirmed and detailUnconfirmed to design/content/payment-sheet.*.arb with the sheet's unconfirmed state.",
   "fixtures": {
     "pending": {
       "id": "pay_01JF8Z3K7Q2XABCDEF0123456789",

@@ -82,6 +82,19 @@ SheetWaitingUiState _waiting(SheetHeaderUiModel header, Waiting state, Passerell
   // Non-breaking spaces keep the masked number on one line.
   final phone = p.phone.replaceAll(' ', ' ');
   final left = state.secondsLeft;
+  if (p.status == PaymentStatus.unconfirmed) {
+    // No countdown and no way to pay again: paying twice could charge the customer twice.
+    return SheetWaitingUiState(
+      header: header,
+      title: l.statusUnconfirmed,
+      instructions: l.detailUnconfirmed,
+      expiry: null,
+      offline: state.offline ? l.offline : null,
+      openOperatorLabel: null,
+      checkAgainLabel: l.checkAgain,
+      cancelLabel: l.close,
+    );
+  }
   return SheetWaitingUiState(
     header: header,
     title: l.statusPending,

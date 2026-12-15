@@ -41,7 +41,7 @@ jobs:
           set -o pipefail
           xcodebuild test -scheme Passerelle -destination "id=${{ steps.sim.outputs.id }}" -skipPackagePluginValidation | tail -n 120
       - name: Commit the screenshots (working branches only)
-        if: github.ref != 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref != 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

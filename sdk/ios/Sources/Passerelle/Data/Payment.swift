@@ -1,38 +1,5 @@
 import Foundation
 
-/// The mobile money operators Passerelle knows. `rawValue` is the value used by the API.
-public enum Operator: String, CaseIterable, Sendable, Codable {
-    case mtnMomo = "mtn_momo"
-    case orangeMoney = "orange_money"
-    case wave
-    case mpesa
-    case airtelMoney = "airtel_money"
-    case moovMoney = "moov_money"
-
-    public var displayName: String {
-        switch self {
-        case .mtnMomo: "MTN MoMo"
-        case .orangeMoney: "Orange Money"
-        case .wave: "Wave"
-        case .mpesa: "M-Pesa"
-        case .airtelMoney: "Airtel Money"
-        case .moovMoney: "Moov Money"
-        }
-    }
-
-    /// The operator's brand colour, used by the neutral mark.
-    var color: UInt32 {
-        switch self {
-        case .mtnMomo: 0xFFCC00
-        case .orangeMoney: 0xFF7900
-        case .wave: 0x1DC8FF
-        case .mpesa: 0x4CAF50
-        case .airtelMoney: 0xE40000
-        case .moovMoney: 0x0066B3
-        }
-    }
-}
-
 /// Lifecycle of a payment. Only `pending` can still change.
 public enum PaymentStatus: String, Sendable, Codable {
     case pending, succeeded, failed, expired

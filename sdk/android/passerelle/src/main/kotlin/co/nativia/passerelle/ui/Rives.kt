@@ -59,12 +59,14 @@ internal fun Crossing(status: PaymentStatus?, description: String, modifier: Mod
         else -> c.pending
     }
     val major by animateColorAsState(target, tween(890, easing = FastOutSlowInEasing), label = "major")
-    val minorTarget = if (status == PaymentStatus.Pending || status == null) c.pending.copy(alpha = 0.38f) else target.copy(alpha = if (status == PaymentStatus.Failed) 0.5f else 1f)
+    // Pending and unconfirmed are both waiting: the same faded, breathing minor bank as Flutter and iOS.
+    val waiting = status == null || status == PaymentStatus.Pending || status == PaymentStatus.Unconfirmed
+    val minorTarget = if (waiting) c.pending.copy(alpha = 0.38f) else target.copy(alpha = if (status == PaymentStatus.Failed) 0.5f else 1f)
     val minor by animateColorAsState(minorTarget, tween(890, easing = FastOutSlowInEasing), label = "minor")
     val shift by animateFloatAsState(if (status == PaymentStatus.Failed) 1f else 0f, tween(890, easing = FastOutSlowInEasing), label = "shift")
-    val breathe = if (status == PaymentStatus.Pending) {
+    val breathe = if (status == PaymentStatus.Pending || status == PaymentStatus.Unconfirmed) {
         val t = rememberInfiniteTransition(label = "breathe")
-        t.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1440, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "alpha").value
+        t.animateFloat(1f, 0.55f, infiniteRepeatable(tween(1440, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "alpha").value
     } else {
         1f
     }

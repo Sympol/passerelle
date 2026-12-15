@@ -17,7 +17,7 @@ struct ButtonFilled: View {
             background: primary ? colors.primary : colors.secondary,
             corners: primary ? PasShapes.button : PasShapes.buttonSecondary,
             minHeight: PasSize.control,
-            padding: PasSpace.s6,
+            padding: EdgeInsets(top: 0, leading: PasSpace.s6, bottom: 0, trailing: PasSpace.s6),
             disabledOpacity: PasAlpha.disabled,
             expand: true,
             onTap: onTap
@@ -39,8 +39,8 @@ struct ButtonQuiet: View {
             content: colors.textMuted,
             background: nil,
             corners: PasShapes.buttonSecondary,
-            minHeight: 44,
-            padding: PasSpace.s4,
+            minHeight: 0,
+            padding: EdgeInsets(top: PasSpace.s4, leading: PasSpace.s4, bottom: PasSpace.s4, trailing: PasSpace.s4),
             disabledOpacity: PasAlpha.disabled,
             expand: false,
             onTap: onTap

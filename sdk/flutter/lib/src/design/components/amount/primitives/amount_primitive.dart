@@ -1,5 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+/// Width of the narrow space between digit groups ("15 000"), in em of the figures.
+/// Martian Mono has no narrow no-break space, so the gap is laid out here rather than left
+/// to whichever fallback font the platform picks: every SDK draws the same amount.
+const double groupGapEm = 0.3;
+
 /// The figures, then the unit beside them.
 class AmountPrimitive extends StatelessWidget {
   const AmountPrimitive({
@@ -31,7 +36,10 @@ class AmountPrimitive extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(figures, style: figuresStyle),
+        for (final (i, group) in figures.split('\u202F').indexed) ...[
+          if (i > 0) SizedBox(width: (figuresStyle.fontSize ?? 0) * groupGapEm),
+          Text(group, style: figuresStyle),
+        ],
         SizedBox(width: gap),
         Padding(
           padding: EdgeInsets.only(bottom: unitLift),

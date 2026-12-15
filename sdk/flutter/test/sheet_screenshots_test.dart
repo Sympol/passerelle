@@ -21,20 +21,24 @@ class _Screen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = dark ? PasserelleColors.dark : PasserelleColors.light;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Localizations(
-        locale: locale,
-        delegates: const [DefaultWidgetsLocalizations.delegate],
-        child: PasserelleTheme(
-          colors: colors,
-          child: ColoredBox(
-            color: Color.alphaBlend(colors.scrim, colors.bg),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 34),
-                child: PaymentSheet(controller: controller, onResult: (_) {}),
+    // Screenshots show the symbol at rest: no breathing, so every platform captures the same frame.
+    return MediaQuery(
+      data: MediaQueryData.fromView(View.of(context)).copyWith(disableAnimations: true),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Localizations(
+          locale: locale,
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: PasserelleTheme(
+            colors: colors,
+            child: ColoredBox(
+              color: Color.alphaBlend(colors.scrim, colors.bg),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 34),
+                  child: PaymentSheet(controller: controller, onResult: (_) {}),
+                ),
               ),
             ),
           ),

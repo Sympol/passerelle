@@ -175,5 +175,13 @@ describe('M-Pesa connector', () => {
     assert.equal((await c.getStatus(req(), 'ws')).failureCode, 'insufficient_funds');
     answer = { status: 200, body: { ResultCode: '1037', ResultDesc: 'DS timeout' } };
     assert.equal((await c.getStatus(req(), 'ws')).status, 'expired');
+    answer = { status: 200, body: { ResultCode: 17, ResultDesc: 'Rule limited.' } };
+    assert.equal((await c.getStatus(req(), 'ws')).failureCode, 'limit_exceeded');
+    // Seen in the sandbox while the prompt was still open on the phone (issue #6).
+    answer = { status: 200, body: { ResultCode: '4999', ResultDesc: 'The transaction is still under processing' } };
+    assert.equal((await c.getStatus(req(), 'ws')).status, 'pending');
+    // Never guess a failure (ADR 0014): the engine logs it and asks again.
+    answer = { status: 200, body: { ResultCode: '7777', ResultDesc: 'Something new' } };
+    await assert.rejects(c.getStatus(req(), 'ws'), /unknown ResultCode 7777: Something new/);
   });
 });

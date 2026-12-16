@@ -88,7 +88,8 @@ export class MtnMomoConnector implements Connector {
     const body = (await res.json()) as { status?: string; reason?: string | { code?: string; message?: string } };
     const status = (body.status ?? '').toUpperCase();
     if (status === 'SUCCESSFUL') return { operatorReference, status: 'succeeded' };
-    if (status === 'PENDING' || status === 'CREATED' || status === 'ONGOING') return { operatorReference, status: 'pending' };
+    // PENDING, CREATED, ONGOING, or anything new: never guess a failure (ADR 0014).
+    if (!['FAILED', 'REJECTED', 'TIMEOUT', 'EXPIRED'].includes(status)) return { operatorReference, status: 'pending' };
     const reason = typeof body.reason === 'string' ? body.reason : body.reason?.code ?? '';
     const message = typeof body.reason === 'object' ? body.reason?.message : undefined;
     if (status === 'TIMEOUT' || status === 'EXPIRED' || reason === 'EXPIRED')

@@ -33,6 +33,8 @@ Lexend sets every word. It was designed from reading research to be easy to read
 | `danger` (red) | it failed, or will fail | emphasis |
 | operator colours | the operator's mark, nothing else | backgrounds, charts |
 
+In the dark theme `brand` is a lighter blue (`cobalt-300`) so that lines, the logo and small shapes stay readable. The symbol at full size keeps `cobalt-500` in both themes.
+
 Status never relies on colour alone: `pas-status` always shows an icon and a word. Every text and control pair is tested against WCAG AA in both themes (`packages/tokens/test/contrast.test.mjs`).
 
 ## Glass
@@ -49,7 +51,25 @@ Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that si
 | 340ms `slow` | sheets, a status that changes under the user's eyes |
 | 890ms `crossing` | one exception: the merchant's bank rising into place when a payment succeeds |
 
-Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final. With `prefers-reduced-motion`, states change without moving.
+Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final, and the light of [the night](#the-night), which stops when it leaves the screen. With `prefers-reduced-motion`, states change without moving.
+
+## The night
+
+The home page is paper from top to bottom, then ends at night. It is the only place with a glow, film grain and a slow continuous movement, and it stays the only one: used twice, it becomes a background. The one other light on the page is the screen of the phone in step 3, because it is a phone.
+
+The break between paper and night is wanted, with a hard edge and no fade. What makes it one page is what crosses that edge:
+
+- **The payment line.** It leaves the operators, turns white as it enters the night, touches the wide bank and lights it. The bridge is drawn with the same line: 3px, round ends, 13px dots.
+- **The symbol.** The banks have the size and the place they have in the SDK section, on the same golden rectangle, in the same cobalt in both themes. Past their quarter discs they run level to the edge of the screen, so they never become hills. A glow with no bank under it is a colour blob, and those stay banned.
+- **The scroll.** The light goes from the wide bank down to the golden point, then up the narrow one, at the reader's pace, like the line before it. It never goes back.
+
+Its limits:
+
+- **Cobalt alone,** from `cobalt-900` to `cobalt-100` (`--night-0` to `--night-5`). No violet, no second hue.
+- **Text in white or `cobalt-200`,** in the dark parts, at 4.5:1 or more while the light moves. The main action is white.
+- **A small cost.** One WebGL shader without a library, 1 pixel per CSS pixel, 30 images a second, nothing off screen. With `prefers-reduced-motion` it is a still picture, already lit, and without WebGL a plain gradient.
+
+The contributors cross a footbridge between the banks, because that is what passerelle means. The Website workflow puts them there after each merge (`tools/contributors.mjs`). It holds 11 places and a free one; past 11 people, the first place counts the others.
 
 ## Components
 

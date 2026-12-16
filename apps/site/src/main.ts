@@ -1,5 +1,6 @@
 import '@nativia/passerelle-ui/define';
 import type { CheckoutTransaction, PasCheckout } from '@nativia/passerelle-ui';
+import { night } from './night.js';
 
 // Theme: the inline head script applies a saved choice before paint; this only switches it.
 for (const b of document.querySelectorAll<HTMLElement>('[data-toggle-theme]')) {
@@ -57,7 +58,7 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-steps], [data-r
   for (const [i, li] of [...list.children].entries()) (li as HTMLElement).style.setProperty('--i', String(i));
   reveal(list, 0.2);
 }
-for (const el of document.querySelectorAll('.head, [data-reveal-code], [data-closing]')) reveal(el);
+for (const el of document.querySelectorAll('.head, [data-reveal-code]')) reveal(el);
 
 // SDKs: the code changes language, and the sheet moves to the moment that code is about.
 for (const banks of document.querySelectorAll<HTMLElement>('[data-banks]')) {
@@ -82,6 +83,10 @@ for (const banks of document.querySelectorAll<HTMLElement>('[data-banks]')) {
   near.observe(banks);
 }
 for (const el of document.querySelectorAll('[data-aggregator]')) reveal(el);
+for (const el of document.querySelectorAll<HTMLElement>('[data-night]')) {
+  reveal(el, 0.3);
+  night(el, motion);
+}
 
 // The photo settles into place as it scrolls up; its chips drift at their own pace.
 for (const photo of document.querySelectorAll<HTMLElement>('[data-photo]')) {

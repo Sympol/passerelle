@@ -74,7 +74,6 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 
 /* The path: one cobalt line that zigzags down through the four places a payment goes.
    It draws as the page scrolls, never holding it; each place lights up when the line reaches it. */
-/* The halos are wider than a phone. */
 .zz { overflow-x: clip; }
 .zz-wrap { position: relative; }
 .zz-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -88,7 +87,6 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .zz-steps > li { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-9); align-items: center; min-height: 440px; }
 .zz-steps > li:nth-child(even) .vis { order: 2; }
 .zz .vis { position: relative; z-index: 1; display: grid; place-items: center; transition: opacity 610ms var(--pas-easing-out), transform 610ms var(--pas-easing-out), filter 610ms var(--pas-easing-out); }
-.zz .vis::before { content: ''; position: absolute; width: 377px; height: 377px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--pas-color-cobalt-500) 12%, transparent), transparent); z-index: -1; }
 .zz .txt { position: relative; z-index: 1; display: grid; gap: var(--pas-space-5); max-width: 420px; }
 .zz-steps > li:nth-child(odd) .txt { justify-self: start; } .zz-steps > li:nth-child(even) .txt { justify-self: end; }
 .zz .txt .n { font: var(--pas-font-weight-medium) var(--pas-font-size-caption) var(--pas-font-family-mono); color: var(--pas-color-brand); }
@@ -166,7 +164,8 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
    line, 1px short of where it ends, so nothing stands half a pixel off. */
 .stage { --inset: 4.833%; --sheet: 30.228%; position: relative; aspect-ratio: 1138 / 703; }
 .scene { position: absolute; inset: 0; overflow: clip; }
-.scene > .rives { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 1px); }
+/* At this size the banks keep the cobalt of the symbol in both themes, the one the night is lit with. */
+.scene > .rives { fill: var(--pas-color-cobalt-500); position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 1px); }
 .stage header { position: absolute; left: 61.8%; right: 0; top: 0; display: grid; gap: var(--pas-space-6); }
 .stage h2 { margin: 0; font-size: var(--pas-font-size-display-m); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: var(--pas-font-tracking-tight); text-wrap: balance; text-box: trim-both cap alphabetic; }
 .stage header p { margin: 0; font-size: var(--pas-font-size-lead); line-height: 1.5; color: var(--pas-color-text-muted); text-wrap: pretty; }
@@ -222,20 +221,90 @@ pre.code .s { color: var(--pas-color-code-accent); }
    Drawn on the list's own columns; Wave has no line because Flutterwave does not carry it. */
 .aggregator { display: grid; justify-items: center; gap: var(--pas-space-4); text-align: center; }
 .aggregator svg { display: block; width: 100%; height: 144px; margin-top: var(--pas-space-5); overflow: visible; }
-.aggregator path { fill: none; stroke: var(--pas-color-brand); stroke-width: 3; stroke-linecap: round; }
+:is(.aggregator, .way, .deck) path { fill: none; stroke: var(--pas-color-brand); stroke-width: 3; stroke-linecap: round; }
 /* A dot is a line of no length: its round cap stays round when the drawing stretches. */
-.aggregator .stop { stroke-width: 13; vector-effect: non-scaling-stroke; }
+:is(.aggregator, .way, .deck) .stop { stroke-width: 13; vector-effect: non-scaling-stroke; }
 .aggregator .hub { stroke-width: 21; }
 .aggregator h3 { margin: var(--pas-space-5) 0 0; font-size: var(--pas-font-size-title); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.02em; text-wrap: balance; }
 .aggregator p { margin: 0; max-width: 610px; line-height: 1.55; color: var(--pas-color-text-muted); text-wrap: balance; }
 .aggregator a { color: var(--pas-color-text); font-weight: var(--pas-font-weight-medium); text-underline-offset: 3px; }
+/* The payment leaves the operators for the night: from the middle of the page to the top of the wide
+   bank. Its last 89 pass behind the night, whose corner is that large. */
+section.last { padding-bottom: 0; }
+.way { display: block; width: 100%; height: 288px; margin: var(--pas-space-7) 0 calc(-1 * var(--pas-space-9)); overflow: visible; }
 
-.closing { display: grid; justify-items: center; gap: var(--pas-space-6); text-align: center; }
-.closing .rives { width: 144px; margin-bottom: var(--pas-space-5); }
-.closing h2 { margin: 0; font-size: var(--pas-font-size-display-m); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: var(--pas-font-tracking-tight); }
-.closing p { margin: 0; font-size: var(--pas-font-size-lead); color: var(--pas-color-text-muted); }
 footer { padding: var(--pas-space-8) 0; border-top: 1px solid var(--pas-color-line); color: var(--pas-color-text-muted); font-size: var(--pas-font-size-caption); }
 footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-space-6); flex-wrap: wrap; }
+/* The night: the one place where the page turns dark, at its end. The symbol becomes a landscape:
+   two banks on the horizon, the light of a payment along their edges (night.ts), the people who
+   build Passerelle on a footbridge between them, and the links in the water below.
+   --night-0 to --night-5 are the only colours of the light: one hue, from night to glare. */
+.night { --night-0: #060919; --night-1: var(--pas-color-cobalt-900); --night-2: var(--pas-color-cobalt-700); --night-3: var(--pas-color-cobalt-500); --night-4: var(--pas-color-cobalt-300); --night-5: var(--pas-color-cobalt-100);
+  --pas-color-text: var(--pas-color-white); --pas-color-text-muted: var(--pas-color-cobalt-200); --pas-color-brand: var(--pas-color-white); --pas-color-focus: var(--pas-color-white);
+  --pas-color-primary: var(--pas-color-white); --pas-color-on-primary: var(--pas-color-cobalt-900); --pas-color-primary-hover: var(--pas-color-cobalt-100);
+  --pas-color-secondary: color-mix(in srgb, var(--pas-color-white) 13%, transparent); --pas-color-on-secondary: var(--pas-color-white);
+  position: relative; isolation: isolate; overflow: clip; padding: 0; border: 0; border-radius: 89px 34px 0 0; color: var(--pas-color-text-muted); font-size: var(--pas-font-size-body);
+  background: linear-gradient(var(--night-0), var(--night-1) 50%, var(--night-2) 72%, var(--night-0)); }
+.night canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.night .wrap { display: block; }
+.night :is(h2, h3, p) { margin: 0; }
+.night a { text-decoration: none; }
+.night a:hover { color: var(--pas-color-text); }
+.night a:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: var(--pas-space-2); border-radius: var(--pas-space-1); }
+/* A golden rectangle standing on the horizon, with 55 of sky above it. The line crosses that sky. */
+.landscape { position: relative; }
+.horizon { position: relative; box-sizing: content-box; aspect-ratio: 100 / 61.8; padding-top: var(--pas-space-8); }
+.horizon::before { content: ''; position: absolute; left: -1.5px; top: 0; width: 3px; height: var(--pas-space-8); background: var(--pas-color-brand); transform: scaleY(var(--fall, 1)); transform-origin: 50% 0; }
+/* It lands with the page's dot, on the first point of the bank to light up. */
+.landscape::before { content: ''; position: absolute; z-index: 1; left: -6.5px; top: calc(var(--pas-space-8) - 6.5px); width: 13px; height: 13px; border-radius: 50%; background: var(--pas-color-brand); opacity: calc((var(--fall, 1) - 0.89) * 9); }
+.offer { position: absolute; left: 0; bottom: var(--pas-space-9); width: 48.6%; display: grid; justify-items: start; gap: var(--pas-space-6); }
+.offer h2 { max-width: 11em; font-size: var(--pas-font-size-display-m); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: var(--pas-font-tracking-tight); color: var(--pas-color-text); }
+.offer p { max-width: 21em; font-size: var(--pas-font-size-lead); line-height: 1.5; text-wrap: pretty; }
+.offer .actions { display: flex; flex-wrap: wrap; gap: var(--pas-space-4); margin-top: var(--pas-space-5); }
+/* The footbridge leaves from the top of the narrow bank (38.2 high) and lands on the wide one at the
+   same height, so its length is the distance between the two arcs there: 51.4 of the 100. */
+.crossing { position: absolute; right: 0; bottom: calc((100% - var(--pas-space-8)) * 0.618); width: 51.42%; container-type: inline-size; display: grid; justify-items: center; text-align: center; }
+.crossing h2 { font-size: var(--pas-font-size-title); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.02em; color: var(--pas-color-text); }
+.crossing > p { order: 1; margin-top: var(--pas-space-4); }
+.people { --face: 55px; --room: 34px; --drop: 13px; --step: min(var(--room), (100cqi - var(--face) - 6px) / (var(--n) - 1)); order: 2; position: relative; display: flex; justify-content: center; width: 100%; margin: var(--pas-space-8) 0 0; padding: 0 0 30px; list-style: none; }
+.people.few { --face: 89px; --room: 55px; --drop: 5px; }
+/* The deck arches by 26. Each face stands on it: --u runs from -1 to 1 over the group, which comes
+   down by --drop at its two ends, as the deck does there. */
+.deck { position: absolute; left: 0; bottom: 0; width: 100%; height: 26px; overflow: visible; }
+.people li { --u: calc((2 * var(--i) + 1) / var(--n) - 1); position: relative; width: var(--step); height: var(--face); translate: 0 calc(var(--u) * var(--u) * var(--drop)); transition: transform var(--pas-duration-base) var(--pas-easing-out); }
+.people a { position: absolute; left: 50%; top: 0; width: var(--face); height: var(--face); margin-left: calc(var(--face) / -2); border-radius: 50%; box-shadow: 0 0 0 3px var(--pas-color-cobalt-900); background: var(--pas-color-cobalt-900); color: var(--pas-color-text); transform-origin: 50% 100%; transition: transform var(--pas-duration-base) var(--pas-easing-out); }
+.people a:focus-visible { border-radius: 50%; outline-offset: 3px; }
+/* Keeps the pointer on a face once it has stepped up. */
+.people a::after { content: ''; position: absolute; inset: 0 0 calc(-1 * var(--pas-space-6)); }
+.people img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* The count stays readable: it stands in front of the first face. */
+.people li:has(.more) { z-index: 1; }
+.people .more { display: grid; place-items: center; background: var(--pas-color-cobalt-500); font-weight: var(--pas-font-weight-semibold); }
+.people .open { display: grid; place-items: center; background: var(--pas-color-cobalt-900); }
+.people .open::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--pas-color-cobalt-300); }
+.people .open svg { width: 38.2%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* The name hangs under the bridge, between the two banks. */
+.people span { position: absolute; left: 50%; top: calc(100% + var(--pas-space-7)); display: grid; gap: var(--pas-space-1); width: max-content; padding: var(--pas-space-4) var(--pas-space-5); border-radius: 3px 13px 13px 13px; background: var(--pas-color-white); color: var(--pas-color-ink-900); font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-regular); line-height: var(--pas-font-line-height-snug); text-align: left; pointer-events: none; opacity: 0; transform: translate(-50%, calc(-1 * var(--pas-space-3))) scale(0.96); transform-origin: 50% 0; transition: opacity var(--pas-duration-fast) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out); }
+.people b { font-weight: var(--pas-font-weight-semibold); }
+.people li:has(:focus-visible) { z-index: 2; }
+.people a:focus-visible span { opacity: 1; transform: translate(-50%, 0); }
+/* Under the pointer a face steps up and the others make room on both sides. */
+@media (hover: hover) and (pointer: fine) {
+  .people li:hover { z-index: 2; }
+  .people li:hover span { opacity: 1; transform: translate(-50%, 0); }
+  .motion .people li:hover a { transform: translateY(calc(-1 * var(--pas-space-5))) scale(1.146); }
+  .motion .people li:has(~ li:hover) { transform: translateX(calc((var(--face) - var(--step)) * -0.618)); }
+  .motion .people li:hover ~ li { transform: translateX(calc((var(--face) - var(--step)) * 0.618)); }
+  .motion .people li:has(+ li:hover) a, .motion .people li:hover + li a { transform: translateY(calc(-1 * var(--pas-space-3))); }
+}
+
+.water { display: grid; grid-template-columns: 61.8fr 38.2fr; padding: var(--pas-space-8) 0; }
+.water nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.water h3 { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
+.water ul { display: grid; justify-items: start; gap: var(--pas-space-4); margin: var(--pas-space-5) 0 0; padding: 0; list-style: none; }
+.signature { display: grid; justify-items: start; align-content: start; gap: var(--pas-space-5); }
+.signature p a { color: var(--pas-color-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.signature small { font-size: var(--pas-font-size-caption); line-height: 1.55; text-wrap: pretty; }
 
 /* Motion: only with JavaScript and without prefers-reduced-motion (html.motion). Each reveal plays once. */
 .motion .rives .major { transform: scale(0.618); opacity: 0; transition: transform 890ms var(--pas-easing-out), opacity 610ms var(--pas-easing-out); }
@@ -260,11 +329,20 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .motion .sdk-code { transform: translateY(100%); transition: transform 890ms var(--pas-easing-out) 610ms; }
 .motion .in .sdk-code { transform: none; }
 .motion .panel { transition: opacity var(--pas-duration-slow) var(--pas-easing-out), visibility var(--pas-duration-slow); }
+/* From the operators down to the account, the way the page goes. An offset of 2 is the same as 0. */
 .motion .aggregator path:not(.stop) { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.44s var(--pas-easing-out); }
-.motion .aggregator.in path:not(.stop) { stroke-dashoffset: 0; }
-.motion .aggregator .stop { opacity: 0; transition: opacity var(--pas-duration-slow) var(--pas-easing-out) 890ms; }
-.motion .aggregator .hub { transition-delay: 0ms; }
+.motion .aggregator.in path:not(.stop) { stroke-dashoffset: 2; }
+.motion .way path:not(.stop) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.motion .night { --fall: 0; }
+.motion .aggregator .stop { opacity: 0; transition: opacity var(--pas-duration-slow) var(--pas-easing-out); }
+.motion .aggregator .hub { transition-delay: 890ms; }
 .motion .aggregator.in .stop { opacity: 1; }
+/* The banks light up along the path of a payment, then people cross, one after the other. */
+.motion .night :is(.offer, .crossing) { opacity: 0; transition: opacity 890ms var(--pas-easing-out) 340ms; }
+.motion .night.in :is(.offer, .crossing) { opacity: 1; }
+.motion .people li { opacity: 0; }
+.motion .in .people li { opacity: 1; animation: cross 890ms var(--pas-easing-out) calc(890ms + var(--i) * 55ms) backwards; }
+@keyframes cross { from { opacity: 0; transform: translateX(calc(-1 * var(--pas-space-8))); } }
 html:not(.motion) .log li { animation: none; }
 
 /* Components gallery */
@@ -290,6 +368,7 @@ html:not(.motion) .log li { animation: none; }
 
 
 @media (max-width: 610px) {
+  .offer .actions pas-button { flex: 1; }
   .code-block pre.code { padding-top: var(--pas-space-8); }
   .specimen .states { grid-template-columns: repeat(2, minmax(0, 89px)); }
 }
@@ -311,7 +390,7 @@ html:not(.motion) .log li { animation: none; }
   /* Cards start where their text starts; the phone, narrower, stays centred. */
   .zz-steps > li:nth-child(odd) .vis { justify-items: start; }
   .zz-steps > li:nth-child(even) .vis { justify-items: end; }
-  .zz .vis::before, .zz .phone-screen { justify-self: center; }
+  .zz .phone-screen { justify-self: center; }
   .zz-steps > li:nth-child(odd) .txt { justify-self: start; }
   .zz-steps > li:nth-child(even) .txt { justify-self: end; text-align: end; }
   .zz .txt h3 { font-size: var(--pas-font-size-title); }
@@ -331,6 +410,20 @@ html:not(.motion) .log li { animation: none; }
   .pick span { padding-inline: var(--pas-space-4); }
   .pick legend { float: none; margin-bottom: var(--pas-space-4); }
   .aggregator svg { display: none; }
+  /* On a phone the night opens on the bridge and the light; the words come under the horizon. */
+  .way, .horizon::before, .landscape::before, .deck .stop { display: none; }
+  .night { margin-top: calc(2 * var(--pas-space-9)); border-radius: 55px 21px 0 0; }
+  .horizon { aspect-ratio: auto; padding-top: var(--pas-space-8); }
+  .horizon::after { content: ''; display: block; aspect-ratio: 100 / 61.8; }
+  .crossing, .offer { position: relative; inset: auto; width: auto; }
+  .crossing { margin-bottom: var(--pas-space-5); }
+  .offer { padding-top: var(--pas-space-8); }
+  .offer h2 { font-size: var(--pas-font-size-display-s); }
+  /* Wider than the screen, so the bridge has no loose end. */
+  .deck { left: calc(-1 * var(--pas-space-8)); width: calc(100% + 2 * var(--pas-space-8)); }
+  .water { grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); }
+  .water nav { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: var(--pas-space-5); }
+  .water a { padding-block: var(--pas-space-2); }
   .aggregator { margin-top: var(--pas-space-8); }
 }
 

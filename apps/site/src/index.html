@@ -259,7 +259,7 @@ payment.status</pre></div>
         </div>
       </section>
 
-      <section class="band" id="operators" aria-labelledby="ops-title">
+      <section class="band last" id="operators" aria-labelledby="ops-title">
         <div class="wrap">
           <header class="head">
             <h2 id="ops-title">Six operators, one shape.</h2>
@@ -278,21 +278,72 @@ payment.status</pre></div>
             <h3>One Flutterwave account reaches 5 of them.</h3>
             <p>In 10 countries: MTN MoMo, Orange Money, M-Pesa, Airtel Money and Moov&nbsp;Money. Sign with an operator later: your code does not change. <a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/flutterwave.md">Set it up</a></p>
           </div>
+          <svg class="way" viewBox="0 0 1138 288" preserveAspectRatio="none" data-way aria-hidden="true"><path pathLength="1" d="M569 7C569 103 0 103 0 199V288"/><path class="stop" d="M569 7h0"/></svg>
         </div>
-      </section>
-
-      <section class="band closing" data-closing aria-labelledby="close-title">
-        <svg class="rives" viewBox="0 0 100 61.8" aria-hidden="true"><path class="major" d="M0 61.8V0A61.8 61.8 0 0 1 61.8 61.8Z"/><path class="minor" d="M100 61.8V23.6A38.2 38.2 0 0 0 61.8 61.8Z"/></svg>
-        <h2 id="close-title">Free and open source. You host it.</h2>
-        <p>Apache 2.0. Passerelle never holds funds and never sees a PIN.</p>
-        <pas-button size="lg" href="https://github.com/nativia-co/passerelle/issues">Pick an open issue <pas-icon slot="end" name="arrow-right"></pas-icon></pas-button>
       </section>
     </main>
 
-    <footer>
+    <footer class="night" data-night data-theme="dark">
+      <canvas aria-hidden="true"></canvas>
       <div class="wrap">
-        <span>Built in Cameroon by <a href="https://nativia.co">Nativia</a> and contributors.</span>
-        <span>Operator names and logos are trademarks of their owners, shown to identify the payment method. Passerelle is not affiliated with them.</span>
+        <div class="landscape">
+          <div class="horizon" data-horizon>
+            <section class="crossing" aria-labelledby="people-title">
+              <!-- people: the Website workflow writes the faces here (tools/contributors.mjs) -->
+              <h2 id="people-title"><a href="https://github.com/nativia-co/passerelle/graphs/contributors">See who built this bridge.</a></h2>
+              <!-- /people -->
+              <p>Passerelle is French for footbridge.</p>
+              <svg class="deck" viewBox="0 0 585 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26Q292.5 -26 585 26"/><path class="stop" d="M0 26h0"/><path class="stop" d="M585 26h0"/></svg>
+            </section>
+          </div>
+          <section class="offer" aria-labelledby="close-title">
+            <h2 id="close-title">Free and open source. You host it.</h2>
+            <p>Apache 2.0. Passerelle never holds funds and never sees a PIN.</p>
+            <div class="actions">
+              <pas-button size="lg" href="https://github.com/nativia-co/passerelle#quick-start">Get started</pas-button>
+              <pas-button size="lg" variant="secondary" href="https://github.com/nativia-co/passerelle/issues">Pick an open issue</pas-button>
+            </div>
+          </section>
+        </div>
+        <div class="water">
+          <nav aria-label="Footer">
+            <div>
+              <h3>Build</h3>
+              <ul>
+                <li><a href="https://github.com/nativia-co/passerelle#quick-start">Quick start</a></li>
+                <li><a href="playground.html">Playground</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/spec/openapi.yaml">API reference</a></li>
+                <li><a href="#sdks">SDKs</a></li>
+                <li><a href="components.html">Design system</a></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Connect</h3>
+              <ul>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/mtn-momo.md">MTN MoMo</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/orange-money.md">Orange Money</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/wave.md">Wave</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/mpesa.md">M-Pesa</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/flutterwave.md">Flutterwave</a></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Contribute</h3>
+              <ul>
+                <li><a href="https://github.com/nativia-co/passerelle">GitHub</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/CONTRIBUTING.md">Guide</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/issues">Open issues</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/releases">Releases</a></li>
+                <li><a href="https://github.com/nativia-co/passerelle/blob/main/SECURITY.md">Security</a></li>
+              </ul>
+            </div>
+          </nav>
+          <div class="signature">
+            <pas-logo></pas-logo>
+            <p>Built in Cameroon by <a href="https://nativia.co">Nativia</a>.</p>
+            <small>Operator names and logos are trademarks of their owners, shown to identify the payment method. Passerelle is not affiliated with them.</small>
+          </div>
+        </div>
       </div>
     </footer>
   </body>

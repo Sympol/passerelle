@@ -4,9 +4,9 @@
 
 <br>
 
-**Fiabilité, liberté, et un simulateur pour tout tester.**
+**Fiabilité, liberté et un simulateur pour tout tester.**
 
-Une infrastructure open source que vous hébergez vous-même pour intégrer le mobile money africain avec une seule API.<br>Branchez votre propre accès opérateur ou agrégateur. Sans intermédiaire, sans commission.
+Une infrastructure open source que vous hébergez vous-même pour intégrer le mobile money africain avec une seule API.<br>Connectez votre propre compte opérateur ou agrégateur. Sans intermédiaire et sans commission.
 
 [![CI](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml/badge.svg)](https://github.com/nativia-co/passerelle/actions/workflows/ci.yml)
 [![Licence : Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
@@ -21,47 +21,47 @@ Une infrastructure open source que vous hébergez vous-même pour intégrer le m
 
 ## Pourquoi
 
-Dans une grande partie de l'Afrique, on paie avec un téléphone, pas avec une carte. Intégrer le mobile money reste pourtant pénible :
+Dans une grande partie de l'Afrique, les paiements se font avec un téléphone, pas avec une carte. Pourtant, intégrer le mobile money reste compliqué :
 
-- chaque opérateur a sa propre API, son format de webhook et son bac à sable, pays par pays ;
-- les bacs à sable sont instables, ou exigent un contrat marchand avant la première ligne de code ;
-- échecs silencieux, doubles débits et réconciliation mangent des sprints entiers ;
-- un contrat direct avec un opérateur exige une entreprise enregistrée, un KYC et des semaines d'attente, alors beaucoup de développeurs commencent avec un agrégateur et restent liés à son SDK.
+- chaque opérateur a sa propre API, son propre format de webhook et son propre environnement de test, selon le pays ;
+- les environnements de test sont instables ou nécessitent un contrat marchand avant même de pouvoir écrire la première ligne de code ;
+- les échecs silencieux, les doubles débits et le rapprochement des transactions peuvent mobiliser une équipe pendant des sprints entiers ;
+- pour obtenir un contrat direct avec un opérateur, il faut une entreprise enregistrée, passer par une procédure KYC et attendre plusieurs semaines. Beaucoup de développeurs commencent donc avec un agrégateur et finissent par dépendre de son SDK.
 
-**Passerelle** est la couche open source entre les deux. Vous parlez à une seule API, Passerelle parle aux opérateurs, en direct ou via le compte agrégateur que vous avez déjà. C'est un logiciel que vous hébergez vous-même : il ne détient jamais de fonds et ne prend aucune commission.
+**Passerelle** est une couche open source qui fait le lien entre votre application et les opérateurs. Vous utilisez une seule API ; Passerelle communique avec les opérateurs, directement ou via le compte agrégateur dont vous disposez déjà. Vous hébergez vous-même le logiciel : il ne détient jamais de fonds et ne prélève aucune commission.
 
-**Développez gratuitement, passez en production avec l'accès que vous avez.** Le simulateur permet de construire et de montrer une application complète, sans aucun contrat. Pour la production, branchez ce que vous avez : un contrat direct avec MTN ou Orange, ou un compte agrégateur comme Flutterwave. Le jour où vous changez d'accès, vous changez un connecteur, pas votre code.
+**Développez gratuitement, passez en production avec les accès dont vous disposez.** Le simulateur vous permet de créer et de présenter une application complète, sans aucun contrat. Pour la production, connectez vos accès existants : un contrat direct avec MTN ou Orange, ou un compte agrégateur comme Flutterwave. Le jour où vous changez de fournisseur ou de mode d'accès, vous n'avez qu'un connecteur à remplacer, pas votre code.
 
 ### Pourquoi Passerelle, même avec un compte opérateur
 
-1. **Tester ce que les bacs à sable ne permettent pas.** Délai dépassé, réponse perdue, webhook en double, client qui valide en retard : le simulateur les rejoue à la demande. Ce sont ces cas qui font perdre de l'argent en production.
-2. **Ne pas réécrire la partie difficile.** Idempotence, état « non confirmé », webhooks signés et historique de chaque statut sont prêts et testés.
-3. **Pas de prison.** Commencez avec un agrégateur, signez en direct avec un opérateur plus tard, ouvrez un nouveau pays : vous changez un connecteur.
-4. **Des feuilles de paiement prêtes à l'emploi** pour Android, iOS, Flutter, React Native et le web, accessibles, en français et en anglais.
-5. **Une seule façon de faire** pour toute l'équipe, quel que soit l'opérateur.
+1. **Tester ce que les environnements de test ne permettent pas.** Délais dépassés, réponses perdues, webhooks reçus en double, clients qui confirment tardivement : le simulateur reproduit tous ces cas à la demande. Ce sont précisément les situations qui peuvent coûter de l'argent en production.
+2. **Ne pas avoir à réécrire les parties complexes.** L'idempotence, l'état « non confirmé », les webhooks signés et l'historique de chaque changement de statut sont déjà implémentés et testés.
+3. **Ne pas dépendre d'un fournisseur.** Commencez avec un agrégateur, passez ensuite un contrat direct avec un opérateur ou ouvrez un nouveau pays : il suffit de changer de connecteur.
+4. **Des interfaces de paiement prêtes à l'emploi** pour Android, iOS, Flutter, React Native et le web, accessibles et disponibles en français et en anglais.
+5. **Une méthode commune** pour toute l'équipe, quel que soit l'opérateur.
 
-Pour un seul petit projet avec un seul fournisseur, le SDK de ce fournisseur peut suffire. Passerelle prend tout son sens dès qu'on veut un paiement fiable, plusieurs pays, ou garder sa liberté.
+Pour un petit projet avec un seul fournisseur, le SDK de ce fournisseur peut suffire. Passerelle devient particulièrement utile dès que vous avez besoin de paiements fiables, que vous travaillez dans plusieurs pays ou que vous souhaitez garder votre liberté de choix.
 
 ### Pour qui
 
-D'abord les développeurs et les petites équipes techniques des startups, PME et ONG africaines, puis les fintechs qui veulent garder la main sur leurs paiements.
+En priorité, les développeurs et les petites équipes techniques de startups, PME et ONG africaines. Puis les fintechs qui souhaitent garder la maîtrise de leurs paiements.
 
 ### Ce que Passerelle ne fait pas
 
-Passerelle ne répartit **pas** un paiement entre plusieurs fournisseurs et ne bascule **pas** de l'un à l'autre en cas de panne. Chaque opérateur passe par un seul connecteur : celui que vous avez configuré. C'est un choix délibéré. Le moteur reste simple à auditer et prévisible, et vos contrats comme vos flux d'argent restent entre vous et vos fournisseurs.
+Passerelle ne répartit **pas** un paiement entre plusieurs fournisseurs et ne bascule **pas** automatiquement vers un autre en cas de panne. Chaque opérateur est associé à un seul connecteur : celui que vous avez configuré. C'est un choix délibéré. Le moteur reste ainsi simple à auditer et prévisible, tandis que vos contrats et vos flux financiers restent directement entre vous et vos fournisseurs.
 
-Cela dit, Passerelle est open source (Apache 2.0) : vous êtes libre de construire votre propre orchestration multi-fournisseurs par-dessus, par exemple en combinant plusieurs connecteurs derrière l'interface de connecteur. Elle reste simplement hors du cœur du projet.
+Passerelle est toutefois open source (Apache 2.0) : vous êtes libre de développer votre propre orchestration multi-fournisseurs par-dessus, par exemple en regroupant plusieurs connecteurs derrière l'interface de connecteur. Cette fonctionnalité reste simplement en dehors du cœur du projet.
 
 ## Fonctionnalités
 
-- **Une seule API** pour encaisser (paiements) et verser (versements), avec des statuts et des codes d'échec normalisés.
-- **Simulateur local** de tous les opérateurs, avec tableau de bord : solde insuffisant, PIN refusé, délai expiré, API opérateur instable, webhook en double, le tout hors ligne.
-- **Webhooks signés** (HMAC-SHA256, protection contre le rejeu), livrés au moins une fois avec relances automatiques.
-- **Clés d'idempotence** : la clé est réservée avant l'appel à l'opérateur, donc une requête relancée ou envoyée deux fois renvoie la première transaction au lieu d'en créer une seconde.
-- **Suivi automatique** de chaque transaction jusqu'à son statut final, avec un seul événement final émis.
-- **Détection de l'opérateur** à partir du numéro (Cameroun pour l'instant, les autres pays sont bienvenus).
-- **Un design system** de Web Components (`<pas-checkout>`, `<pas-amount>`...) utilisables en HTML simple, React, Vue, Angular et Svelte.
-- **Aucune dépendance** à l'exécution côté serveur, Node.js 22+, une seule image Docker.
+- **Une seule API** pour encaisser des paiements et effectuer des versements, avec des statuts et des codes d'échec normalisés.
+- **Un simulateur local** pour tous les opérateurs, avec un tableau de bord : solde insuffisant, code secret incorrect, délai expiré, API opérateur instable, webhook reçu en double. Tout fonctionne hors ligne.
+- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), livrés au moins une fois avec de nouvelles tentatives automatiques en cas d'échec.
+- **Des clés d'idempotence** : chaque clé est réservée avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle.
+- **Le suivi automatique** de chaque transaction jusqu'à son statut final, avec l'émission d'un seul événement final.
+- **La détection de l'opérateur** à partir du numéro de téléphone (Cameroun, Côte d'Ivoire et Kenya pour l'instant, les contributions pour d'autres pays sont les bienvenues).
+- **Un design system** composé de Web Components (`<pas-checkout>`, `<pas-amount>`...) utilisables en HTML simple, React, Vue, Angular et Svelte.
+- **Aucune dépendance d'exécution côté serveur**, Node.js 22+ et une seule image Docker.
 
 ## Démarrage rapide
 
@@ -72,7 +72,7 @@ npm install
 npm run dev
 ```
 
-Ouvrez le tableau de bord sur http://localhost:8787, ou appelez l'API :
+Ouvrez le tableau de bord à l'adresse http://localhost:8787 ou appelez directement l'API :
 
 ```bash
 curl -s http://localhost:8787/v1/payments \
@@ -82,7 +82,7 @@ curl -s http://localhost:8787/v1/payments \
   -d '{"amount": 500, "currency": "XAF", "phone": "+237670000000", "reference": "commande-42"}'
 ```
 
-Le paiement est créé en `pending`, le client simulé confirme trois secondes plus tard, le paiement passe en `succeeded` et Passerelle envoie un webhook `payment.succeeded`.
+Le paiement est créé avec le statut `pending`. Trois secondes plus tard, le client simulé le confirme. Le paiement passe alors à `succeeded` et Passerelle envoie le webhook `payment.succeeded`.
 
 <p align="center">
   <img src=".github/assets/dashboard.png" alt="Le tableau de bord du simulateur Passerelle" width="88%">
@@ -94,17 +94,17 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-Avec Docker, depuis GitHub Container Registry (`:latest` est la dernière version, `:edge` suit `main`) :
+Avec Docker, depuis GitHub Container Registry (`:latest` correspond à la dernière version publiée, `:edge` suit `main`) :
 
 ```bash
 docker run -p 8787:8787 ghcr.io/nativia-co/passerelle
 ```
 
-Avec npm, sans cloner le dépôt : `npx @nativia/passerelle dev`.
+Avec npm, sans avoir à cloner le dépôt : `npx @nativia/passerelle dev`.
 
-### Garder les transactions après un redémarrage
+### Conserver les transactions après un redémarrage
 
-Par défaut, les transactions vivent en mémoire. Donnez un fichier SQLite à Passerelle et elles survivent aux redémarrages ; les paiements en attente sont de nouveau suivis au retour du serveur. SQLite est inclus dans Node.js 22 : rien à installer.
+Par défaut, les transactions sont stockées en mémoire. Indiquez à Passerelle un fichier SQLite pour les conserver après les redémarrages. Les paiements en attente sont de nouveau suivis au redémarrage du serveur. SQLite est inclus dans Node.js 22 : aucune installation supplémentaire n'est nécessaire.
 
 ```bash
 npm run dev -- --db passerelle.db                       # simulateur
@@ -112,46 +112,46 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Plusieurs processus peuvent partager le fichier : les clés d'idempotence et les statuts finaux sont atomiques, un paiement reste donc débité et notifié une seule fois. PostgreSQL est suivi dans [#9](https://github.com/nativia-co/passerelle/issues/9).
+Plusieurs processus peuvent partager le même fichier : les clés d'idempotence et les statuts finaux sont traités de manière atomique. Un paiement n'est donc débité et notifié qu'une seule fois. La prise en charge de PostgreSQL est suivie dans [#9](https://github.com/nativia-co/passerelle/issues/9).
 
-Les montants sont des entiers dans l'unité mineure de la devise (ISO 4217) : le XAF et le XOF n'en ont pas (`500` vaut 500 FCFA), le KES en a deux (`50000` vaut 500,00 KES).
+Les montants sont des entiers exprimés dans la plus petite unité de la devise, conformément à la norme ISO 4217 : le XAF et le XOF n'ont pas de décimales (`500` correspond à 500 FCFA), tandis que le KES en a deux (`50000` correspond à 500,00 KES).
 
 ## Le simulateur
 
-Comme les numéros de carte de test, **les quatre derniers chiffres du numéro** choisissent le comportement de l'opérateur simulé :
+Comme pour les numéros de carte de test, **les quatre derniers chiffres du numéro de téléphone** déterminent le comportement de l'opérateur simulé :
 
-| Le numéro finit par | Scénario | Résultat |
+| Le numéro se termine par | Scénario | Résultat |
 | --- | --- | --- |
 | `0000` (ou autre) | succès | `succeeded` après 3 s |
 | `0001` | solde insuffisant | `failed` / `insufficient_funds` |
-| `0002` | le client refuse ou se trompe de PIN | `failed` / `rejected_by_user` |
+| `0002` | le client refuse ou saisit un code secret incorrect | `failed` / `rejected_by_user` |
 | `0003` | le client ne répond jamais | `expired` / `timeout` |
-| `0004` | l'API opérateur échoue deux fois | relancé, puis `succeeded` |
-| `0005` | webhook en double | `succeeded`, webhook envoyé deux fois |
-| `0006` | pas de compte mobile money | `failed` / `invalid_account` immédiatement |
+| `0004` | l'API opérateur échoue deux fois | nouvelle tentative, puis `succeeded` |
+| `0005` | webhook reçu en double | `succeeded`, webhook envoyé deux fois |
+| `0006` | aucun compte mobile money | `failed` / `invalid_account` immédiatement |
 | `0007` | plafond atteint | `failed` / `limit_exceeded` |
 | `0008` | réseau saturé | `succeeded` après 20 s |
 | `0009` | manuel | reste `pending` jusqu'à ce que vous l'approuviez ou le refusiez dans le tableau de bord |
-| `0010` | coupure réseau : l'opérateur reçoit la demande, sa réponse se perd | reste `pending`, retrouvé par son id, puis `succeeded` |
-| `0011` | opérateur injoignable | `502 operator_error` après les relances, rien n'est créé |
-| `0012` | API de statut en panne pendant 8 s | le suivi continue, puis `succeeded` |
-| `0013` | webhook en retard | `succeeded`, webhook envoyé 15 s plus tard |
+| `0010` | coupure réseau : l'opérateur reçoit la demande, mais sa réponse est perdue | reste `pending`, retrouvé à partir de son identifiant, puis `succeeded` |
+| `0011` | opérateur injoignable | `502 operator_error` après les nouvelles tentatives, aucune transaction créée |
+| `0012` | API de consultation du statut indisponible pendant 8 s | le suivi continue, puis `succeeded` |
+| `0013` | webhook reçu en retard | `succeeded`, webhook envoyé 15 s plus tard |
 
-Les scénarios `0010` à `0013` reproduisent une mauvaise journée en production. Un paiement dont la réponse s'est perdue n'est jamais déclaré échoué tant que l'opérateur peut encore l'avoir : Passerelle le lui redemande par son id, et ne le passe en `operator_unavailable` qu'une fois que l'opérateur confirme ne jamais l'avoir reçu.
+Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir lors d'une mauvaise journée en production. Un paiement dont la réponse a été perdue n'est jamais déclaré en échec tant que l'opérateur peut encore l'avoir reçu. Passerelle l'interroge à partir de son identifiant et ne le passe à `operator_unavailable` que lorsque l'opérateur confirme ne jamais avoir reçu la demande.
 
-Exemple : `+237670000001` est un numéro MTN Cameroun qui échoue toujours pour solde insuffisant.
+Par exemple, `+237670000001` est un numéro MTN Cameroun qui provoque systématiquement un échec pour solde insuffisant.
 
-<img align="right" src=".github/assets/checkout.png" alt="Page client Wave simulée : le montant, ce qu'il faut faire sur le téléphone, un compte à rebours et deux boutons pour jouer le client" width="240">
+<img align="right" src=".github/assets/checkout.png" alt="Page client Wave simulée : le montant, les instructions à suivre sur le téléphone, un compte à rebours et deux boutons pour simuler les actions du client" width="240">
 
-**Les parcours avec redirection aussi.** Wave et Orange Money Web Payment envoient le client sur une page de paiement. Dans le simulateur, ces paiements reçoivent un `next_action.url` vers une page simulée où vous jouez le téléphone du client : votre application gère le même parcours qu'en production, hors ligne.
+**Les parcours avec redirection sont également pris en charge.** Wave et Orange Money Web Payment redirigent le client vers une page de paiement. Dans le simulateur, ces paiements reçoivent un `next_action.url` qui mène à une page simulée où vous pouvez reproduire les actions du client sur son téléphone. Votre application suit ainsi le même parcours qu'en production, mais entièrement hors ligne.
 
-Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API : elle lit une vue publique et masquée du paiement (`GET /v1/checkout/:id`). En mobile money, le code secret se saisit sur le téléphone uniquement ; une page web qui le demande habitue les gens au hameçonnage.
+Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API : elle consulte une version publique du paiement, où le numéro est masqué (`GET /v1/checkout/:id`). Avec le mobile money, le code secret se saisit uniquement sur le téléphone. Une page web qui le demande habitue les clients à le donner n'importe où, et facilite l'hameçonnage.
 
 <br clear="right">
 
 ## Opérateurs et agrégateurs
 
-`passerelle start` lit sa configuration dans les variables d'environnement (voir [.env.example](.env.example)) et active chaque connecteur qui a ses identifiants. Un connecteur est soit un contrat direct avec un opérateur, soit un compte agrégateur qui donne accès à plusieurs opérateurs. Utilisez l'accès que vous avez ; si vous avez les deux pour un opérateur, le contrat direct l'emporte.
+`passerelle start` lit sa configuration dans les variables d'environnement (voir [.env.example](.env.example)) et active chaque connecteur pour lequel des identifiants sont disponibles. Un connecteur correspond soit à un contrat direct avec un opérateur, soit à un compte agrégateur donnant accès à plusieurs opérateurs. Utilisez les accès dont vous disposez. Si vous avez les deux types d'accès pour un même opérateur, le contrat direct est prioritaire.
 
 | Opérateur | API | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
@@ -169,53 +169,53 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Notch Pay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
-La liste des connecteurs, avec les pays, devises et opérateurs de chacun, a une seule source : [design/connectors/connectors.json](design/connectors/connectors.json). Pour en écrire un : [le guide des connecteurs agrégateurs](docs/connectors/writing-an-aggregator-connector.md) (en anglais).
+La liste des connecteurs, des pays, des devises et des opérateurs pris en charge est définie à un seul endroit : [design/connectors/connectors.json](design/connectors/connectors.json). Pour en développer un, consultez le [guide des connecteurs pour agrégateurs](docs/connectors/writing-an-aggregator-connector.md) (en anglais).
 
-« Expérimental » signifie : écrit d'après la documentation publique de l'opérateur et couvert par des tests avec réponses simulées, en attente de retours sur de vrais bacs à sable. Si vous avez accès à un bac à sable, votre retour est la contribution la plus précieuse aujourd'hui.
+Le statut « expérimental » signifie que le connecteur a été développé à partir de la documentation publique de l'opérateur et testé avec des réponses simulées. Il reste à recueillir des retours issus d'essais dans de véritables environnements de test. Si vous avez accès à l'un d'eux, votre retour est actuellement la contribution la plus précieuse.
 
 ## Design system
 
-Tous les écrans de Passerelle (tableau de bord, page client, site) sont construits avec un seul jeu de tokens et de Web Components : `@nativia/passerelle-tokens` et `@nativia/passerelle-ui`.
+Toutes les interfaces de Passerelle (tableau de bord, page client, site web) reposent sur un même ensemble de tokens et de Web Components : `@nativia/passerelle-tokens` et `@nativia/passerelle-ui`.
 
-- **Des proportions tirées du nombre d'or.** La typographie grandit de √φ (×1,272) à partir de 15 px, les espacements suivent Fibonacci, les mises en page se partagent 61,8 / 38,2.
-- **Un symbole, un système.** Les deux rives : deux quarts de cercle de rayons 1/φ et 1/φ² qui ne se touchent qu'en un point, l'instant du paiement. C'est le logo, la marque opérateur et l'indicateur d'état, et son asymétrie dessine chaque surface : trois grands coins, un petit, jamais quatre coins égaux.
-- **Une couleur, un sens.** Cobalt : la marque et l'action principale. Vert : payé. Ardoise : en attente. Rouge : échec. Contrastes vérifiés WCAG AA dans les deux thèmes.
-- **Deux polices.** Lexend pour tout le texte, Martian Mono pour les montants, références et code. Libres (OFL).
-- **Zéro slop.** Une liste écrite et sourcée des motifs interdits, pour les visuels, les textes et le code : [docs/design/anti-slop.md](docs/design/anti-slop.md).
+- **Des proportions fondées sur le nombre d'or.** La taille de la typographie augmente selon un facteur √φ (×1,272) à partir de 15 px. Les espacements suivent la suite de Fibonacci et les mises en page respectent une proportion de 61,8 / 38,2.
+- **Un symbole, un système.** Les deux rives : deux quarts de cercle de rayons 1/φ et 1/φ² qui se rejoignent en un seul point, celui du paiement. Ce symbole sert de logo, de marque opérateur et d'indicateur d'état. Son asymétrie se retrouve dans chaque surface : trois grands coins et un petit, jamais quatre coins identiques.
+- **Une couleur, une signification.** Le cobalt représente la marque et l'action principale. Le vert indique un paiement réussi, l'ardoise un paiement en attente et le rouge un échec. Les contrastes respectent les exigences WCAG AA dans les deux thèmes.
+- **Deux polices.** Lexend pour tous les textes, Martian Mono pour les montants, les références et le code. Les deux sont libres et sous licence OFL.
+- **Pas de contenu bâclé.** Une liste documentée et sourcée de motifs à proscrire pour les visuels, les textes et le code : [docs/design/anti-slop.md](docs/design/anti-slop.md).
 
-Galerie des composants : [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Règles : [docs/design](docs/design/README.md).
+Découvrez la galerie des composants sur [nativia-co.github.io/passerelle/components.html](https://nativia-co.github.io/passerelle/components.html). Les règles sont disponibles dans [docs/design](docs/design/README.md).
 
 ## SDK Android
 
-Un SDK Kotlin avec une feuille de paiement Jetpack Compose prête à l'emploi : choix de l'opérateur avec son vrai logo, numéro avec indicatif du pays, attente, écrans de succès et d'échec, en français et en anglais, clair et sombre. L'application ne détient jamais votre clé secrète : la feuille demande à votre serveur de créer le paiement, puis le suit via la vue publique de Passerelle.
+Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'emploi : choix de l'opérateur avec son véritable logo, saisie du numéro avec l'indicatif du pays, écrans d'attente, de succès et d'échec, en français et en anglais, avec des thèmes clair et sombre. L'application ne détient jamais votre clé secrète : l'interface demande à votre serveur de créer le paiement, puis suit son statut grâce à la version publique du paiement fournie par Passerelle.
 
-![La feuille de paiement Android](.github/assets/android-sheet.png)
+![L'interface de paiement Android](.github/assets/android-sheet.png)
 
 ```kotlin
 implementation("co.nativia:passerelle-android:0.3.1")
 ```
 
-Aperçu, Android 7.0 et plus, sur Maven Central. Mode d'emploi dans [sdk/android](sdk/android/README.md).
+Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).
 
 ## SDK Flutter
 
-La même feuille de paiement pour Flutter, au pixel près : Android, iOS, web et desktop depuis un seul paquet, sans code natif. Construit sur l'architecture UI en trois couches, avec dix composants publics `Pas…` réutilisables dans vos propres écrans.
+La même interface de paiement pour Flutter, au pixel près : Android, iOS, web et ordinateur depuis un seul paquet, sans code natif. L'ensemble repose sur une architecture d'interface à trois couches et comprend dix composants publics `Pas…`, réutilisables dans vos propres écrans.
 
-![La feuille de paiement Flutter](.github/assets/flutter-sheet.png)
+![L'interface de paiement Flutter](.github/assets/flutter-sheet.png)
 
-Aperçu. Mode d'emploi dans [sdk/flutter](sdk/flutter/README.md).
+Version préliminaire. Instructions d'intégration dans [sdk/flutter](sdk/flutter/README.md).
 
 ## SDK React Native
 
-La même feuille de paiement pour React Native, avec ou sans Expo, en TypeScript et sans code natif propre. La même architecture en trois couches et les mêmes dix composants `Pas…`.
+La même interface de paiement pour React Native, avec ou sans Expo, en TypeScript et sans code natif spécifique. Elle repose sur la même architecture à trois couches et propose les mêmes dix composants `Pas…`.
 
-![La feuille de paiement React Native](.github/assets/react-native-sheet.png)
+![L'interface de paiement React Native](.github/assets/react-native-sheet.png)
 
-Aperçu. Mode d'emploi dans [sdk/react-native](sdk/react-native/README.md).
+Version préliminaire. Instructions d'intégration dans [sdk/react-native](sdk/react-native/README.md).
 
 ## PHP et Laravel
 
-Un client PHP sans dépendance, généré depuis [spec/openapi.yaml](spec/openapi.yaml), et un petit paquet Laravel : le client se configure dans votre `.env`, et chaque webhook arrive comme un événement Laravel une fois sa signature vérifiée.
+Un client PHP sans dépendance, généré à partir de [spec/openapi.yaml](spec/openapi.yaml), ainsi qu'un petit paquet Laravel. Le client se configure dans votre fichier `.env` et chaque webhook est transmis sous forme d'événement Laravel après vérification de sa signature.
 
 ```php
 $payment = $passerelle->createPayment(
@@ -227,11 +227,11 @@ $payment = $passerelle->createPayment(
 );
 ```
 
-Aperçu, PHP 8.2 et plus, Laravel 12 et 13. Mode d'emploi dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
+Version préliminaire, compatible avec PHP 8.2 et versions ultérieures, ainsi qu'avec Laravel 12 et 13. Instructions d'intégration dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
 
 ## Python
 
-Un client Python typé et sans dépendance, généré depuis le même contrat, avec la vérification des webhooks pour Django, FastAPI ou tout autre framework.
+Un client Python typé et sans dépendance, généré à partir du même contrat, avec la vérification des webhooks pour Django, FastAPI ou tout autre framework.
 
 ```python
 payment = passerelle.create_payment(
@@ -243,67 +243,67 @@ payment = passerelle.create_payment(
 )
 ```
 
-Aperçu, Python 3.11 et plus. Mode d'emploi dans [sdk/python](sdk/python/README.md).
+Version préliminaire, compatible avec Python 3.11 et versions ultérieures. Instructions d'intégration dans [sdk/python](sdk/python/README.md).
 
 ## API, webhooks et mise en production
 
-La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
+La documentation de référence complète (en anglais) se trouve dans le [README anglais](README.md#api), avec les schémas de fonctionnement, ainsi que dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur dispose de son guide de configuration dans [docs/connectors](docs/connectors).
 
 ### Remboursements
 
-`POST /v1/payments/:id/refunds` rend l'argent au payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant est réservé sur le paiement avant l'appel à l'opérateur : la somme des remboursements ne peut jamais dépasser ce qui a été payé, même si deux demandes arrivent en même temps, et un remboursement qui échoue rend son montant. Le paiement indique `amount_refunded`, le remboursement pointe vers lui avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur gère déjà les remboursements ; les vrais connecteurs suivront un par un ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+`POST /v1/payments/:id/refunds` permet de rembourser le payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant à rembourser est réservé sur le paiement avant l'appel à l'opérateur. Le total des remboursements ne peut donc jamais dépasser le montant payé, même si deux demandes arrivent simultanément. Si un remboursement échoue, le montant correspondant est libéré. Le paiement indique `amount_refunded`, le remboursement contient une référence vers le paiement avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur prend déjà en charge les remboursements. Les connecteurs réels les intégreront progressivement ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 ## Feuille de route
 
-- [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec relances
-- [x] Simulateur local avec 14 scénarios, dont réponses perdues, pannes et webhooks en retard et tableau de bord
+- [x] Moteur : routage, idempotence, suivi des statuts, webhooks signés avec nouvelles tentatives
+- [x] Simulateur local avec 14 scénarios, dont les réponses perdues, les pannes et les webhooks en retard, ainsi qu'un tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
 - [x] Mobile money via Flutterwave, premier connecteur agrégateur (expérimental)
 - [ ] Connecteurs Paystack, Notch Pay et Campay (mobile money)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
-- [x] Design system : tokens, Web Components, tableau de bord et site
-- [ ] Validation de chaque connecteur sur les vrais bacs à sable
+- [x] Design system : tokens, Web Components, tableau de bord et site web
+- [ ] Validation de chaque connecteur sur de véritables environnements de test
 - [ ] Orange Money Cameroun en push USSD (API « MP »)
 - [x] API de remboursement (simulateur)
-- [ ] Remboursements et versements sur les vrais connecteurs
+- [ ] Remboursements et versements sur les connecteurs réels
 - [x] Stockage persistant avec SQLite
 - [ ] Stockage PostgreSQL
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
-- [x] SDK Android (Kotlin) avec feuille de paiement prête à l'emploi (aperçu)
+- [x] SDK Android (Kotlin) avec interface de paiement prête à l'emploi (version préliminaire)
 - [x] SDK Android sur Maven Central (`co.nativia:passerelle-android`)
-- [x] SDK Flutter (aperçu)
-- [x] SDK iOS et React Native (aperçu)
-- [x] Client PHP et paquet Laravel (aperçu)
-- [x] Client Python (aperçu)
+- [x] SDK Flutter (version préliminaire)
+- [x] SDK iOS et React Native (version préliminaire)
+- [x] Client PHP et paquet Laravel (version préliminaire)
+- [x] Client Python (version préliminaire)
 - [ ] Connecteurs Airtel Money et Moov Money
-- [ ] Documentation bilingue avec un tutoriel de premier paiement
+- [ ] Documentation bilingue avec un tutoriel pour effectuer un premier paiement
 
 ## Contribuer
 
-Toutes les contributions comptent : un connecteur pour votre pays, un correctif, une traduction, un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
+Chaque contribution compte : un connecteur pour votre pays, un correctif, une traduction ou un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
 
-**Par où commencer.** Chacune de ces issues est courte, dit où regarder et quand c'est terminé :
+**Par où commencer ?** Chacune de ces issues est courte, indique où intervenir et précise ce qui permettra de considérer le travail comme terminé :
 
-| Issue | Ce que vous toucherez |
+| Issue | Ce que vous modifierez |
 | --- | --- |
-| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du cœur, avec une source |
-| [#15 Textes en swahili pour la feuille de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes client, web et Android |
+| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du moteur, avec une source |
+| [#15 Textes en swahili pour l'interface de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes destinés aux clients, sur le web et Android |
 | [#16 `passerelle scenarios --json`](https://github.com/nativia-co/passerelle/issues/16) | L'outil en ligne de commande |
-| [#17 Partager une requête du bac à sable par un lien](https://github.com/nativia-co/passerelle/issues/17) | Le bac à sable du site |
+| [#17 Partager une requête du playground avec un lien](https://github.com/nativia-co/passerelle/issues/17) | Le playground du site |
 | [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
 | [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
 | [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5) Tester un connecteur sur un vrai bac à sable | Votre compte sandbox et un compte rendu, rien de plus |
+| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5) Tester un connecteur sur un véritable environnement de test | Votre compte d'accès à l'environnement de test et un compte rendu, rien de plus |
 
-Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le même travail. Lisez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation tient en un `npm install`.
+Commentez l'issue pour signaler que vous souhaitez vous en charger. Cela évitera que deux personnes travaillent sur la même tâche. Consultez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation se résume à un `npm install`.
 
 ### Contributeurs
 
-Merci à toutes les personnes qui testent, relisent ou écrivent du code pour Passerelle. Votre avatar apparaît ici dès que votre contribution est fusionnée.
+Merci à toutes les personnes qui testent, relisent ou écrivent du code pour Passerelle. Votre avatar apparaîtra ici dès que votre contribution sera fusionnée.
 
 <a href="https://github.com/nativia-co/passerelle/graphs/contributors"><img src="https://nativia-co.github.io/passerelle/contributors.svg" alt="Contributeurs de Passerelle"></a>
 
 ## Licence
 
-[Apache 2.0](LICENSE), sauf les logos des opérateurs dans `sdk/android/passerelle/src/brand`, qui sont des marques de leurs propriétaires ([avis](sdk/android/passerelle/brand/NOTICE.md)). Construit au Cameroun par [Nativia](https://nativia.co) et ses contributeurs.
+[Apache 2.0](LICENSE), à l'exception des logos des opérateurs présents dans `sdk/android/passerelle/src/brand`, qui sont des marques appartenant à leurs propriétaires respectifs ([avis](sdk/android/passerelle/brand/NOTICE.md)). Développé au Cameroun par [Nativia](https://nativia.co) et ses contributeurs.

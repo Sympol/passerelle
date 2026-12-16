@@ -294,7 +294,7 @@ Chaque contribution compte : un connecteur pour votre pays, un correctif, une tr
 | [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
 | [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
 | [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5) Tester un connecteur sur un véritable environnement de test | Votre compte d'accès à l'environnement de test et un compte rendu, rien de plus |
+| [#5 Tester Orange Money sur son environnement de test](https://github.com/nativia-co/passerelle/issues/5) | Un compte marchand Orange Money et un compte rendu |
 
 Commentez l'issue pour signaler que vous souhaitez vous en charger. Cela évitera que deux personnes travaillent sur la même tâche. Consultez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation se résume à un `npm install`.
 

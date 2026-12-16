@@ -193,15 +193,7 @@ paths:
                   object: { const: list }
                   data:
                     type: array
-                    items:
-                      type: object
-                      properties:
-                        operator: { $ref: '#/components/schemas/Operator' }
-                        name: { type: string }
-                        livemode: { type: boolean }
-                        currencies: { type: array, items: { type: string } }
-                        payouts: { type: boolean }
-                        refunds: { type: boolean }
+                    items: { $ref: '#/components/schemas/ConfiguredOperator' }
   /v1/checkout/{id}:
     get:
       summary: Public view of a payment, for customer pages
@@ -216,22 +208,7 @@ paths:
           description: Checkout view
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  id: { type: string }
-                  object: { const: checkout }
-                  amount: { type: integer }
-                  currency: { type: string }
-                  operator: { $ref: '#/components/schemas/Operator' }
-                  phone: { type: string, example: '+237 6••••••00' }
-                  reference: { type: [string, 'null'] }
-                  description: { type: [string, 'null'] }
-                  status: { $ref: '#/components/schemas/Status' }
-                  failure_code: { oneOf: [{ $ref: '#/components/schemas/FailureCode' }, { type: 'null' }] }
-                  next_action: { $ref: '#/components/schemas/NextAction' }
-                  livemode: { type: boolean }
-                  expires_at: { type: string, format: date-time }
+              schema: { $ref: '#/components/schemas/Checkout' }
         '404': { $ref: '#/components/responses/Error' }
   /v1/simulator/scenarios:
     get:
@@ -251,12 +228,7 @@ paths:
                   object: { const: list }
                   data:
                     type: array
-                    items:
-                      type: object
-                      properties:
-                        suffix: { type: string, example: '0001' }
-                        name: { type: string, example: insufficient_funds }
-                        description: { type: string }
+                    items: { $ref: '#/components/schemas/Scenario' }
   /v1/simulator/transactions/{id}/approve:
     post:
       tags: [Simulator]
@@ -345,7 +317,7 @@ components:
                 type: object
                 required: [type, message]
                 properties:
-                  type: { enum: [invalid_request, authentication_error, not_found, idempotency_conflict, operator_not_supported, operator_error] }
+                  type: { $ref: '#/components/schemas/ErrorType' }
                   message: { type: string }
                   param: { type: string }
   schemas:
@@ -358,6 +330,8 @@ components:
     TransitionSource: { enum: [api, operator, timer, recovery, reconciliation, manual] }
     Transition:
       type: object
+      description: One line of a transaction's history. Append only, never edited.
+      required: [id, object, transaction_id, account_id, from, to, source, failure_code, created_at]
       properties:
         id: { type: string, example: tr_01JF8Z3K7Q2XABCDEF0123456789 }
         object: { const: transition }
@@ -369,30 +343,34 @@ components:
         failure_code: { oneOf: [{ $ref: '#/components/schemas/FailureCode' }, { type: 'null' }] }
         created_at: { type: string, format: date-time }
     FailureCode: { enum: [insufficient_funds, rejected_by_user, invalid_account, limit_exceeded, operator_unavailable, operator_error, timeout] }
+    ErrorType: { enum: [invalid_request, authentication_error, not_found, idempotency_conflict, operator_not_supported, operator_error] }
+    TransactionKind: { enum: [payment, payout, refund] }
     CreateTransaction:
       type: object
       required: [amount, currency, phone]
       properties:
-        amount: { type: integer, minimum: 1, example: 500 }
-        currency: { type: string, pattern: '^[A-Z]{3}$', example: XAF }
-        phone: { type: string, example: '+237670000000' }
-        operator: { $ref: '#/components/schemas/Operator' }
-        reference: { type: string, example: order-42 }
-        description: { type: string }
-        metadata: { type: object, additionalProperties: { type: string } }
+        amount: { type: integer, minimum: 1, description: 'In the currency''s minor unit: 500 is 500 FCFA, 50000 is 500.00 KES', example: 500 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', description: 'ISO 4217: XAF, XOF, KES...', example: XAF }
+        phone: { type: string, description: International format, example: '+237670000000' }
+        operator: { $ref: '#/components/schemas/Operator', description: Guessed from the number when possible }
+        reference: { type: string, description: Your order or invoice id, example: order-42 }
+        description: { type: string, description: Shown to the customer when the operator allows it }
+        metadata: { type: object, additionalProperties: { type: string }, description: 'Text values, returned as is' }
     CreateRefund:
       type: object
       properties:
         amount: { type: integer, minimum: 1, description: In the minor unit. Defaults to what is left to refund, example: 5000 }
-        reason: { type: string, example: Article returned }
-        metadata: { type: object, additionalProperties: { type: string } }
+        reason: { type: string, description: Shown to the customer by some operators, example: Article returned }
+        metadata: { type: object, additionalProperties: { type: string }, description: 'Text values, returned as is' }
     Transaction:
       type: object
+      description: A payment, a payout or a refund.
+      required: [id, object, account_id, amount, currency, operator, phone, status, failure_code, failure_message, reference, description, metadata, operator_reference, payment_id, amount_refunded, next_action, livemode, created_at, updated_at, expires_at]
       properties:
         id: { type: string, example: pay_01JF8Z3K7Q2XABCDEF0123456789 }
-        object: { enum: [payment, payout, refund] }
+        object: { $ref: '#/components/schemas/TransactionKind' }
         account_id: { type: string, example: acct_default, description: 'The merchant account that owns it. acct_default for a single merchant' }
-        amount: { type: integer }
+        amount: { type: integer, description: 'In the currency''s minor unit: 500 is 500 FCFA, 50000 is 500.00 KES' }
         currency: { type: string }
         operator: { $ref: '#/components/schemas/Operator' }
         phone: { type: string }
@@ -415,20 +393,61 @@ components:
       oneOf:
         - type: 'null'
         - type: object
+          required: [type, url]
           properties:
             type: { const: redirect }
             url: { type: string, format: uri }
+    Checkout:
+      type: object
+      description: What a customer may see of a payment.
+      required: [id, object, amount, currency, operator, phone, reference, description, status, failure_code, next_action, livemode, expires_at]
+      properties:
+        id: { type: string }
+        object: { const: checkout }
+        amount: { type: integer }
+        currency: { type: string }
+        operator: { $ref: '#/components/schemas/Operator' }
+        phone: { type: string, description: Masked, example: '+237 6••••••00' }
+        reference: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/Status' }
+        failure_code: { oneOf: [{ $ref: '#/components/schemas/FailureCode' }, { type: 'null' }] }
+        next_action: { $ref: '#/components/schemas/NextAction' }
+        livemode: { type: boolean }
+        expires_at: { type: string, format: date-time }
+    ConfiguredOperator:
+      type: object
+      description: An operator this Passerelle server can reach.
+      required: [operator, name, livemode, currencies, payouts, refunds]
+      properties:
+        operator: { $ref: '#/components/schemas/Operator' }
+        name: { type: string }
+        livemode: { type: boolean }
+        currencies: { type: array, items: { type: string } }
+        payouts: { type: boolean }
+        refunds: { type: boolean }
+    Scenario:
+      type: object
+      description: What the simulator does for numbers that end with these digits.
+      required: [suffix, name, description]
+      properties:
+        suffix: { type: string, example: '0001' }
+        name: { type: string, example: insufficient_funds }
+        description: { type: string }
+    EventType:
+      enum:
+        [
+          payment.unconfirmed, payment.succeeded, payment.failed, payment.expired,
+          payout.unconfirmed, payout.succeeded, payout.failed, payout.expired,
+          refund.unconfirmed, refund.succeeded, refund.failed, refund.expired,
+        ]
     Event:
       type: object
+      description: What a webhook carries.
+      required: [id, object, type, created_at, data]
       properties:
         id: { type: string, description: 'Same id on redelivery, deduplicate on it' }
         object: { const: event }
-        type:
-          enum:
-            [
-              payment.unconfirmed, payment.succeeded, payment.failed, payment.expired,
-              payout.unconfirmed, payout.succeeded, payout.failed, payout.expired,
-              refund.unconfirmed, refund.succeeded, refund.failed, refund.expired,
-            ]
+        type: { $ref: '#/components/schemas/EventType' }
         created_at: { type: string, format: date-time }
         data: { $ref: '#/components/schemas/Transaction' }

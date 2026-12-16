@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { androidStrings, connectors, flutterArb, messages, operators, outputs } from './generate.mjs';
+import { php, readSpec, typeOf } from './openapi.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(repo, path), 'utf8');
@@ -30,6 +31,14 @@ describe('shared contracts (ADR 0011)', () => {
   it('drops only our x- extensions from the Flutter ARB', () => {
     const arb = { '@@locale': 'fr', '@@x-description': 'd', a: 'A', '@a': { 'x-android': 'pas_b' }, b: '{n}', '@b': { placeholders: { n: {} }, 'x-platforms': ['flutter'] } };
     assert.deepEqual(JSON.parse(flutterArb(arb)), { '@@locale': 'fr', a: 'A', b: '{n}', '@b': { placeholders: { n: {} } } });
+  });
+
+  it('clients: every call of the spec has its method, and an unknown type stops the generator', () => {
+    const spec = readSpec();
+    const calls = Object.values(spec.paths).flatMap((path) => Object.values(path).map((op) => op.operationId));
+    const client = php(spec).find(([path]) => path.endsWith('/Operations.php'))[1];
+    assert.deepEqual([...client.matchAll(/public function (\w+)\(/g)].map((m) => m[1]).sort(), calls.sort());
+    assert.throws(() => typeOf(spec, { type: 'number' }), /no client type/);
   });
 
   it('operators: the same ids as the OpenAPI spec, colours from the tokens', () => {

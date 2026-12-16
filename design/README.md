@@ -9,7 +9,7 @@ What a customer sees must be the same on the web checkout and in the Android, iO
 | [`operators/operators.json`](operators/operators.json) | Operators: API id, name, colour token | `packages/core` and `packages/ui` (TypeScript), `Operator.kt`, `operator.g.dart`, `Operator.generated.swift`, `sdk/react-native/src/operator.generated.ts` |
 | [`connectors/connectors.json`](connectors/connectors.json) | Connectors: direct or aggregator, status, the countries, currencies and operators each reaches | `packages/connectors/src/registry.generated.ts` |
 | [`../packages/tokens/tokens`](../packages/tokens/tokens) | Design tokens (W3C format) | CSS and TypeScript (`packages/tokens`), Dart, Swift and TypeScript for React Native (`build-native.mjs`) |
-| [`../spec/openapi.yaml`](../spec/openapi.yaml) | The HTTP API | Checked against the operators and statuses above |
+| [`../spec/openapi.yaml`](../spec/openapi.yaml) | The HTTP API | The PHP client (`sdk/php/src`). Checked against the operators and statuses above |
 | [`../spec/checkout-states.json`](../spec/checkout-states.json) | The states of a checkout, their copy keys, and fixtures to render them | Checked by `tools/codegen/codegen.test.mjs` |
 
 ## Changing a text, an operator, a state

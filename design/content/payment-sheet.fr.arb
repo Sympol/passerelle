@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "@@x-description": "Customer copy of the native payment sheet (Android, Flutter, iOS). French is the template. Edit here, then run node tools/codegen/generate.mjs. Placeholders use ICU syntax. x-android overrides the Android resource name; x-platforms limits a message to some SDKs.",
+  "@@x-description": "Customer copy of the native payment sheet (Android, Flutter, iOS, React Native). French is the template. Edit here, then run node tools/codegen/generate.mjs. Placeholders use ICU syntax. x-android overrides the Android resource name; x-platforms limits a message to some SDKs.",
   "paying": "Paiement à",
   "payWith": "Payer avec",
   "@payWith": {
@@ -20,7 +20,8 @@
     },
     "x-platforms": [
       "flutter",
-      "ios"
+      "ios",
+      "react-native"
     ]
   },
   "pay": "Payer {total}",

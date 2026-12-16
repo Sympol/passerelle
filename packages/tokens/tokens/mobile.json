@@ -1,5 +1,5 @@
 {
-  "$description": "Tokens of the native SDKs (Android, Flutter, iOS). Sizes in dp / logical pixels / points. Corners in the order top-start, top-end, bottom-end, bottom-start.",
+  "$description": "Tokens of the native SDKs (Android, Flutter, iOS, React Native). Sizes in dp / logical pixels / points. Corners in the order top-start, top-end, bottom-end, bottom-start.",
   "type": {
     "caption": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 12, "lineHeight": 18, "fontWeight": 400, "letterSpacing": 0 } },
     "label": { "$type": "typography", "$value": { "fontFamily": "sans", "fontSize": 12, "lineHeight": 16, "fontWeight": 600, "letterSpacing": 0.01 } },

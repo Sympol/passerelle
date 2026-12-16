@@ -77,6 +77,25 @@ The contributors cross a footbridge between the banks, because that is what pass
 
 Polymorphic where it removes duplication: `pas-button` becomes a link with `href`; `pas-text` and `pas-surface` take `variant` (how it looks) and `as` (what it is). Native where the platform already does it well: `pas-field` wraps a real input, `pas-sheet` is a real `<dialog>`.
 
+### How a component is layered
+
+On every platform a component is a folder with the same layers ([ADR 0009](../adr/0009-three-layer-ui.md)). On the web, `packages/ui/src/components/<name>/`:
+
+| File | Holds | Never holds |
+| --- | --- | --- |
+| `Pas<Name>.ts` | The `<pas-x>` element: attributes, slots, events, and the model built from them. The only public part | Markup, styles |
+| `models/` | The UI model: what the component shows, as a typed union of finished values | Colours, sizes, API objects |
+| `variants/` | One function per kind of model, and `<name>.styles.ts`, the only file that names `--pas-*` tokens | Markup of its own |
+| `primitives/` | Markup and layout from values already resolved | Tokens, custom elements |
+
+A component that shows API data adds a mapper beside its element, a pure function from the data to the model (`checkoutMapper.ts`, `transactionListMapper.ts`), so every case is tested without a browser.
+
+To use another component, go through its element (`<pas-amount>`) and its models, never its variants or primitives: Biome refuses the import. `packages/ui/test/layers.test.mjs` checks the rest.
+
+`icon.ts` and `logo.ts` stay one file each. They have one look and no choice to make, so there is nothing for a variant to resolve.
+
+The SDKs have the same four folders: `sdk/android` (`ui/components`), `sdk/ios` (`DesignSystem/Components`), `sdk/flutter` and `sdk/react-native` (`design/components`).
+
 ## Words
 
 - Customer-facing copy is French first (`lang="en"` switches `pas-checkout`). Developer surfaces are in English, like the API.

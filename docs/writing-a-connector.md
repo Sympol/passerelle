@@ -38,6 +38,7 @@ export class WaveConnector implements Connector {
 - **Amounts.** `req.amount` is in the ISO 4217 minor unit. Use `toMajorString(req.amount, req.currency)` for APIs that take a decimal string, `toWholeMajor` for APIs that refuse cents.
 - **Retryable or not.** Throw `new ConnectorError(message, true)` for network errors, HTTP 5xx and 429; `false` for anything that will fail again. Use the shared `send()` from `../http.js`: it does this for you.
 - **Lost answers.** A timeout or a connection cut after sending means the operator may have the transaction. `send()` marks those errors `maybeReceived`. If the operator can look a transaction up by your reference, implement `findByRequestId(req)` (return `null` when it has none): the engine then keeps the transaction `pending` and asks, instead of reporting a failure that may be false. Test it with the simulator's `0010` scenario.
+- **Links that expire.** When the operator gives a payment link, make it die at `req.expiresAt`, the moment Passerelle stops waiting (see the Orange Money Senegal connector).
 - **Normalized failures.** Map every operator reason to a `FailureCode` and keep the original text in `failureMessage`.
 - **No secrets in logs**, and no PIN ever.
 - **Injectable `fetch`** in the config, so tests run without network.

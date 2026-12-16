@@ -10,6 +10,8 @@ export interface ConnectorRequest {
   description: string | null;
   /** Your own reference, if any. */
   reference: string | null;
+  /** When Passerelle stops waiting (ISO 8601). Give it to an operator whose payment link can expire. */
+  expiresAt?: string;
   /** On a refund: the operator's reference of the payment being refunded. */
   paymentOperatorReference?: string;
 }

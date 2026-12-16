@@ -18,6 +18,14 @@
       "routes": [{ "operators": ["orange_money"] }]
     },
     {
+      "id": "orange_money_sn",
+      "name": "Orange Money Senegal",
+      "kind": "operator",
+      "status": "experimental",
+      "docs": "docs/connectors/orange-money-senegal.md",
+      "routes": [{ "country": "SN", "currency": "XOF", "operators": ["orange_money"] }]
+    },
+    {
       "id": "wave",
       "name": "Wave",
       "kind": "operator",

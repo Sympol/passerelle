@@ -51,3 +51,18 @@ describe('Engine, lost answers (ADR 0014)', () => {
     engine.close();
   });
 });
+
+describe('Engine, connector requests', () => {
+  test('tells the connector when it stops waiting', async () => {
+    const op = silentOperator();
+    let expiresAt: string | undefined;
+    op.initiate = async (request) => {
+      expiresAt = request.expiresAt;
+      return { operatorReference: 'op-1', status: 'pending' };
+    };
+    const engine = new Engine({ connectors: [op] });
+    const tx = await engine.create('payment', { amount: 500, currency: 'XAF', phone: '+237670000000' });
+    engine.close();
+    assert.equal(expiresAt, tx.expires_at);
+  });
+});

@@ -518,7 +518,16 @@ function transition(tx: Transaction, from: TransactionStatus | null, source: Tra
 }
 
 function toRequest(tx: Transaction): ConnectorRequest {
-  return { id: tx.id, kind: tx.object, amount: tx.amount, currency: tx.currency, phone: tx.phone, description: tx.description, reference: tx.reference };
+  return {
+    id: tx.id,
+    kind: tx.object,
+    amount: tx.amount,
+    currency: tx.currency,
+    phone: tx.phone,
+    description: tx.description,
+    reference: tx.reference,
+    expiresAt: tx.expires_at,
+  };
 }
 
 function checkMetadata(m: unknown) {

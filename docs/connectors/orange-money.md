@@ -10,7 +10,7 @@ Status: **experimental**. Payments through the Orange Money **Web Payment** API 
 
 ## Get sandbox access
 
-Orange keeps this API, tests included, for [Orange Money merchants](https://developer.orange.com/apis/om-webpay/faq) and the companies that integrate for them. Without a merchant account, build with the simulator: it needs no contract.
+Orange keeps this API, tests included, for [Orange Money merchants](https://developer.orange.com/apis/om-webpay/faq) and the companies that integrate for them. Without a merchant account, build with the simulator: it needs no contract. In Senegal, [another API](orange-money-senegal.md) has a free sandbox.
 
 1. Become an Orange Money merchant with Orange in your country.
 2. Create an account on [Orange Developer](https://developer.orange.com) and [ask for access](https://developer.orange.com/products/payment/apply-orange-money/) to **Orange Money Web Payment**. The local team answers you.

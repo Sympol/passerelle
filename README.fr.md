@@ -193,7 +193,7 @@ Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'
 ![L'interface de paiement Android](.github/assets/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.3.1")
+implementation("co.nativia:passerelle-android:0.4.0")
 ```
 
 Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).

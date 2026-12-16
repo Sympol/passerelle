@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "One open source API for mobile money in Africa (MTN MoMo, Orange Money, Wave, M-Pesa), with a local simulator. CLI and umbrella package.",
   "license": "Apache-2.0",
   "type": "module",
@@ -42,11 +42,11 @@
   },
   "homepage": "https://github.com/nativia-co/passerelle#readme",
   "dependencies": {
-    "@nativia/passerelle-core": "0.3.0",
-    "@nativia/passerelle-connectors": "0.3.0",
-    "@nativia/passerelle-simulator": "0.3.0",
-    "@nativia/passerelle-server": "0.3.0",
-    "@nativia/passerelle-dashboard": "0.3.0"
+    "@nativia/passerelle-core": "0.3.1",
+    "@nativia/passerelle-connectors": "0.3.1",
+    "@nativia/passerelle-simulator": "0.3.1",
+    "@nativia/passerelle-server": "0.3.1",
+    "@nativia/passerelle-dashboard": "0.3.1"
   },
   "publishConfig": {
     "access": "public",

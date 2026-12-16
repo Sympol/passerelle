@@ -321,7 +321,7 @@ A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice wi
 ![The Android payment sheet](.github/assets/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.3.0")
+implementation("co.nativia:passerelle-android:0.3.1")
 ```
 
 Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.

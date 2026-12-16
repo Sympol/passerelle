@@ -1,11 +1,21 @@
 // Static site: plain HTML pages + one bundled script and stylesheet. Deployed to GitHub Pages.
-import { copyFileSync, cpSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SCENARIOS } from '@nativia/passerelle-simulator';
 import { build } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
+
+// The home page shows every ending of the simulator: a new one must get its stop and its words.
+const numbers = SCENARIOS.map((s) => s.suffix).join();
+for (const [file, pattern] of [['index.html', /name="dial" value="(\d{4})"/g], ['endings.ts', /^ {2}'(\d{4})':/gm]]) {
+  const shown = [...readFileSync(join(root, 'src', file), 'utf8').matchAll(pattern)].map((m) => m[1]).join();
+  if (shown !== numbers) throw new Error(`apps/site/src/${file} shows ${shown}, the simulator has ${numbers}`);
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
 
@@ -23,9 +33,14 @@ await build({
   logLevel: 'warning',
 });
 renameSync(join(out, 'assets/site-styles.css'), join(out, 'assets/site.css'));
-for (const f of readdirSync(join(root, 'src'))) if (f.endsWith('.html') || f.endsWith('.svg') || f.endsWith('.png')) copyFileSync(join(root, 'src', f), join(out, f));
+// Each address carries the hash of its file, so a returning visitor never sees a new page with the old styles.
+const versioned = (path) => `${path}?v=${createHash('sha256').update(readFileSync(join(out, path))).digest('hex').slice(0, 8)}`;
+for (const f of readdirSync(join(root, 'src'))) {
+  if (f.endsWith('.html')) writeFileSync(join(out, f), readFileSync(join(root, 'src', f), 'utf8').replace(/(?<=(?:href|src)=")assets\/[\w-]+\.(?:css|js)(?=")/g, versioned));
+  if (f.endsWith('.svg') || f.endsWith('.png')) copyFileSync(join(root, 'src', f), join(out, f));
+}
 // Photos (see src/images/CREDITS.md for their licence and authors).
 cpSync(join(root, 'src/images'), join(out, 'images'), { recursive: true });
-// The payment sheet in the SDK section: the iOS SDK's own screenshots, so the site never shows an old one.
-for (const n of ['filled', 'waiting', 'paid']) copyFileSync(join(root, '../../sdk/ios/screenshots', `${n}.png`), join(out, 'images', `sheet-${n}.png`));
+// The payment sheet in the SDK section: the iOS SDK's own screenshot, so the site never shows an old one.
+copyFileSync(join(root, '../../sdk/ios/screenshots/filled.png'), join(out, 'images/sheet-filled.png'));
 console.log('site: built dist/');

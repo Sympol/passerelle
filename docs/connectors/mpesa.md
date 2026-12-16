@@ -11,7 +11,7 @@ Status: **experimental**. Payments through Safaricom **Daraja M-Pesa Express** (
 
 ```bash
 MPESA_CONSUMER_KEY=... MPESA_CONSUMER_SECRET=... MPESA_SHORTCODE=174379 MPESA_PASSKEY=... \
-MPESA_CALLBACK_URL=[https://your-shop.example/mpesa](https://your-shop.example/mpesa) PASSERELLE_API_KEY=$(openssl rand -hex 24) \
+MPESA_CALLBACK_URL=https://your-shop.example/mpesa PASSERELLE_API_KEY=$(openssl rand -hex 24) \
 node packages/passerelle/dist/cli.js start
 
 ```

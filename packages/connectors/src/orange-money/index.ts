@@ -6,7 +6,7 @@ import { send, TokenCache, unexpected } from '../http.js';
 /**
  * Orange Money Web Payment API (Orange Developer). Status: experimental.
  * The customer confirms on the Orange page given in `next_action.url`.
- * Free sandbox ("dev") access at https://developer.orange.com (see docs/connectors/orange-money.md).
+ * Sandbox ("dev") access is for Orange Money merchants (see docs/connectors/orange-money.md).
  */
 export interface OrangeMoneyConfig {
   /** The "Authorization header" value of your Orange Developer app, without the "Basic " prefix. */

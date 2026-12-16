@@ -443,7 +443,7 @@ Contributions of every size are welcome: a connector for your country, a fix, a 
 | [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
 | [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
 | [#24 Paystack connector](https://github.com/nativia-co/passerelle/issues/24), Notch Pay and Campay (same label) | One aggregator connector, with Flutterwave as the model |
-| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5) Test a connector against a real sandbox | Nothing but your sandbox account and a report |
+| [#5 Test Orange Money against its sandbox](https://github.com/nativia-co/passerelle/issues/5) | An Orange Money merchant account and a report |
 
 Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.
 

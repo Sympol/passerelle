@@ -8,11 +8,13 @@ Status: **experimental**. Payments through the Orange Money **Web Payment** API 
 2. The response has `next_action.url`: open it in a browser or a WebView so the customer enters their Orange Money PIN.
 3. Passerelle follows the status and sends `payment.succeeded`, `payment.failed` or `payment.expired`.
 
-## Get free sandbox access
+## Get sandbox access
 
-1. Create an account on [Orange Developer](https://developer.orange.com) and an app.
-2. Add the **Orange Money Web Payment / M Payment** API to the app, choosing the `dev` (sandbox) environment.
-3. Copy the app's **Authorization header** (the part after `Basic `) into `ORANGE_MONEY_AUTHORIZATION`, and the **merchant key** into `ORANGE_MONEY_MERCHANT_KEY`.
+Orange keeps this API, tests included, for [Orange Money merchants](https://developer.orange.com/apis/om-webpay/faq) and the companies that integrate for them. Without a merchant account, build with the simulator: it needs no contract.
+
+1. Become an Orange Money merchant with Orange in your country.
+2. Create an account on [Orange Developer](https://developer.orange.com) and [ask for access](https://developer.orange.com/products/payment/apply-orange-money/) to **Orange Money Web Payment**. The local team answers you.
+3. Once accepted, choose the `dev` (sandbox) environment. Copy the app's **Authorization header** (the part after `Basic `) into `ORANGE_MONEY_AUTHORIZATION`, and the **merchant key** into `ORANGE_MONEY_MERCHANT_KEY`.
 4. Keep `ORANGE_MONEY_COUNTRY=dev`. The sandbox uses the test currency `OUV`; Passerelle sends it for you and accepts `XAF` and `XOF` requests.
 
 ```bash
@@ -28,5 +30,5 @@ Orange activates your merchant account per country. Set `ORANGE_MONEY_COUNTRY` t
 ## Known limits
 
 - Status is obtained by polling; Orange notifications are not used yet.
-- Tested with mocked responses based on Orange's documentation. Reports from real sandbox runs are very welcome.
+- Tested with mocked responses based on Orange's documentation. If you are a merchant with access, a report from a real sandbox run is [very welcome](https://github.com/nativia-co/passerelle/issues/5).
 - Orange Money Cameroon also exposes a separate "MP" API for USSD push payments: a connector for it is a [good first contribution](https://github.com/nativia-co/passerelle/issues).

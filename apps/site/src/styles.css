@@ -3,7 +3,7 @@
 
 * { box-sizing: border-box; }
 :root { --bar: calc(var(--pas-space-8) + var(--pas-space-5)); --gutter: max(var(--pas-space-6), env(safe-area-inset-left), env(safe-area-inset-right)); }
-html { overscroll-behavior-y: none; background: var(--pas-color-bg); color: var(--pas-color-text); font-family: var(--pas-font-family-sans); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-y: none; background: var(--pas-color-bg); color: var(--pas-color-text); font-family: var(--pas-font-family-sans); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
 body { margin: 0; }
 a { color: inherit; }
 /* Only components that would jump when they upgrade are held back; text stays visible. */
@@ -157,43 +157,54 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .log .sub { grid-column: 2; color: var(--pas-color-code-muted); }
 @keyframes line { from { opacity: 0; transform: translateY(var(--pas-space-4)); } }
 
-/* SDKs: the symbol at full size is the stage. The wide bank is the app, where the payment sheet
-   stands; the narrow one is the server. The code crosses between them, and each SDK is named
-   under its own bank, so the list splits at the golden point too. Everything scales with the
-   stage: an inset is 55 of its 1138, the sheet 344. The scene cuts everything at the ground
-   line, 1px short of where it ends, so nothing stands half a pixel off. */
-.stage { --inset: 4.833%; --sheet: 30.228%; position: relative; aspect-ratio: 1138 / 703; }
-.scene { position: absolute; inset: 0; overflow: clip; }
+/* SDKs: two columns on the golden ratio, the app on the left and the server on the right, from the
+   title down to the code. Each side is a sentence the visitor completes, its choices, then its own
+   bank. The banks meet on the column line, so everything on the right starts where they touch. */
+:root { --react: #087EA4; }
+[data-theme='dark'] { --react: #58C4DC; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --react: #58C4DC; } }
+.duo { container-type: inline-size; display: grid; grid-template-columns: 61.776fr 38.224fr; }
+.duo > * { min-width: 0; }
+.duo h2 { margin: 0; font-size: min(var(--pas-font-size-display-l), 5.6cqi); line-height: 1; font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.045em; text-box: trim-both cap alphabetic; }
+.why { margin: 0; font-size: var(--pas-font-size-lead); line-height: 1.5; color: var(--pas-color-text-muted); text-wrap: pretty; text-box: trim-start cap alphabetic; }
+.half { margin: var(--pas-space-9) 0 var(--pas-space-8); }
+/* The word has its own line, so a long name never moves what is under it. */
+.sent { margin: 0; font-size: var(--pas-font-size-display-s); line-height: 1.236; font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.045em; white-space: nowrap; text-box: trim-both cap alphabetic; }
+.sent > span { display: block; }
+/* An M starts 2px inside its own box: the eye aligns on the letter. */
+.sent > span:first-child { margin-left: -0.052em; color: var(--pas-color-text-muted); }
+.sent > .word { display: flex; align-items: center; gap: 0.2em; }
+.word b { font-weight: inherit; }
+.mark { flex: none; width: 0.786em; height: 0.786em; transform-origin: 0 0; }
+.mark:has(.wide) { width: 1em; }
+.mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.half pas-choice { margin-top: var(--pas-space-7); }
+.half pas-choice:not(:defined) { display: block; height: var(--pas-size-control-lg); visibility: hidden; }
+/* Wide logos get more width, so they all weigh the same to the eye. */
+.half pas-choice .wide, .half .icons svg { width: 26px; }
+.half .icons svg { height: 26px; }
+/* The chosen logo is in the sentence; its tile keeps the trace of it. */
+.half pas-choice svg { transition: opacity var(--pas-duration-base) var(--pas-easing-out); }
+.half pas-choice svg.away { opacity: 0.21; }
 /* At this size the banks keep the cobalt of the symbol in both themes, the one the night is lit with. */
-.scene > .rives { fill: var(--pas-color-cobalt-500); position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 1px); }
-.stage header { position: absolute; left: 61.8%; right: 0; top: 0; display: grid; gap: var(--pas-space-6); }
-.stage h2 { margin: 0; font-size: var(--pas-font-size-display-m); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: var(--pas-font-tracking-tight); text-wrap: balance; text-box: trim-both cap alphabetic; }
-.stage header p { margin: 0; font-size: var(--pas-font-size-lead); line-height: 1.5; color: var(--pas-color-text-muted); text-wrap: pretty; }
-/* Clipped at the ground line: a sheet leaves and arrives from below, as it does on a phone.
+.shore, .bank { display: block; fill: var(--pas-color-cobalt-500); }
+.shore { grid-area: 3 / 1 / 4 / 3; width: 100%; height: auto; }
+.shore path { transform-box: view-box; transform-origin: 500px 500px; }
+.bank { display: none; }
+.ground { grid-row: 3; position: relative; overflow: clip; }
+.ground.app { grid-column: 1; } .ground.server { grid-column: 2; }
+/* The screenshot is a whole screen, 780 by 1688: only the sheet shows, 1193 pixels from the bottom.
    Its radii repeat the ones in the screenshot, and the code mirrors them: they face each other. */
-.sheets { position: absolute; left: var(--inset); bottom: -1px; width: var(--sheet); display: grid; align-items: end; overflow: hidden; }
-/* The screenshots are whole screens, 780 by 1688: only the sheet shows, so many pixels from the bottom. */
-[data-sheet='filled'] { aspect-ratio: 780 / 1193; } [data-sheet='waiting'] { aspect-ratio: 780 / 1132; } [data-sheet='paid'] { aspect-ratio: 780 / 1061; }
-.sheets img { grid-area: 1 / 1; display: block; width: 100%; height: auto; object-fit: cover; object-position: bottom; border-radius: 13px 34px 0 0; visibility: hidden; }
-.sheets img.on { visibility: visible; }
-.sdk-code { position: absolute; left: calc(var(--sheet) + 2 * var(--inset)); right: var(--inset); bottom: -1px; display: grid; border-radius: 34px 13px 0 0; background: var(--pas-color-code-bg); color: var(--pas-color-code-text); overflow: hidden; }
+.sheet { display: block; position: absolute; left: 4.836%; bottom: -1px; width: 35.6%; height: auto; aspect-ratio: 780 / 1193; object-fit: cover; object-position: bottom; border-radius: 13px 34px 0 0; }
+.sdk-code { position: absolute; bottom: -1px; display: grid; min-height: max(364px, 33.65cqi); border-radius: 34px 13px 0 0; background: var(--pas-color-code-bg); color: var(--pas-color-code-text); overflow: hidden; }
+.app .sdk-code { left: 45.273%; right: 4.836%; } .server .sdk-code { left: 0; right: 7.816%; }
 .panel { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
 .panel.on { visibility: visible; opacity: 1; }
 .panel .bar-line { display: flex; justify-content: space-between; gap: var(--pas-space-5); padding: var(--pas-space-5) var(--pas-space-6); border-bottom: 1px solid rgb(255 255 255 / 0.08); font-size: var(--pas-font-size-caption); color: var(--pas-color-code-muted); }
 .panel .bar-line a { color: var(--pas-color-code-text); font-weight: var(--pas-font-weight-medium); text-underline-offset: 3px; }
-.panel pre { margin: 0; padding: var(--pas-space-6); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); font-stretch: 87.5%; overflow-x: auto; }
+.panel pre { margin: 0; padding: var(--pas-space-6); font: 11.5px / 1.7 var(--pas-font-family-mono); font-stretch: 75%; white-space: pre-wrap; }
 .panel .c { color: var(--pas-color-code-muted); }
 .panel .s { color: var(--pas-color-code-accent); }
-.pick { display: grid; grid-template-columns: 61.8fr 38.2fr; margin-top: var(--pas-space-6); }
-.pick fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pas-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
-.pick legend { float: left; margin-right: var(--pas-space-5); padding: 0; font-weight: var(--pas-font-weight-semibold); }
-.pick label { position: relative; }
-.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pick span { display: grid; place-items: center; min-height: var(--pas-size-control-md); padding: 0 var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); transition: background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out); }
-.pick label:active span, .pg-presets button:active { transform: scale(0.97); }
-.pick label:hover span { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
-.pick input:checked + span { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
-.pick input:focus-visible + span { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
 
 /* Code: request and webhook side by side, same height. */
 .code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-6); align-items: stretch; }
@@ -205,12 +216,45 @@ pre.code .s { color: var(--pas-color-code-accent); }
 .code-block { position: relative; }
 .code-block .copy { position: absolute; top: var(--pas-space-4); right: var(--pas-space-4); --pas-color-text: var(--pas-color-code-text); --pas-color-surface-sunken: rgb(255 255 255 / 0.08); }
 
-/* Steps: four equal columns, a numbered rule on top of each. */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-6); counter-reset: step; }
-.steps li { display: grid; align-content: start; gap: var(--pas-space-4); padding-top: var(--pas-space-5); border-top: 2px solid var(--pas-color-line); counter-increment: step; }
-.steps li::before { content: counter(step, decimal-leading-zero); font: var(--pas-font-weight-medium) var(--pas-font-size-caption) var(--pas-font-family-mono); color: var(--pas-color-brand); }
-.steps h3 { margin: 0; font-size: var(--pas-font-size-lead); font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.02em; }
-.steps p { margin: 0; color: var(--pas-color-text-muted); line-height: 1.55; }
+/* The simulator: the last 4 digits of a number, at full size, on the line every payment takes.
+   Each stop on the line is an ending, and what happens after it is drawn past the golden point.
+   Drawn on 1138 units: the stops take the wide part, the ending the narrow one. */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dial { --tone: var(--pas-color-brand); }
+.dial[data-tone='danger'] { --tone: var(--pas-color-danger); }
+.dial[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.dial .head { margin-bottom: var(--pas-space-9); }
+.cross { container-type: inline-size; }
+/* Both sizes are measured: the prefix ends with the stops, the digits fill the rest. */
+.number { margin: 0; padding-bottom: 1.9cqi; display: flex; align-items: baseline; justify-content: space-between; font-family: var(--pas-font-family-mono); font-stretch: 75%; font-weight: 500; line-height: 0.74; letter-spacing: -0.04em; white-space: pre; }
+.number .pre { font-size: 7.11cqi; font-weight: 400; color: var(--pas-color-text-muted); }
+.number .last { display: inline-flex; font-size: 13.56cqi; color: var(--tone); transition: color var(--pas-duration-slow) var(--pas-easing-out); }
+.number b { display: inline-block; font-weight: inherit; }
+.rail { position: relative; }
+.rail svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rail path { fill: none; stroke: var(--pas-color-brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rail :is(.plan, .tall) { display: none; }
+.rail [data-route] path { stroke: var(--tone); }
+.rail [data-route] .dash { stroke-dasharray: 0.1 10; }
+.rail [data-route] .stop { stroke-width: 13; }
+.rail fieldset { position: absolute; left: 0; top: 0; width: 61.776%; margin: 0; padding: 0; border: 0; }
+.ticks { display: grid; grid-template-columns: repeat(14, 1fr); }
+.rail label { position: relative; display: grid; justify-items: center; gap: var(--pas-space-5); padding-bottom: var(--pas-space-4); cursor: pointer; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); font-stretch: 75%; color: var(--pas-color-text-muted); }
+.rail label::before { content: ''; width: 13px; height: 13px; margin-top: calc(7 / 1138 * 100cqi - 6.5px); border-radius: 50%; background: var(--pas-color-bg); box-shadow: inset 0 0 0 3px var(--pas-color-brand); transition: background-color var(--pas-duration-fast); }
+.motion .rail label::before { transition: background-color var(--pas-duration-fast), transform var(--pas-duration-base) var(--pas-easing-out); }
+@media (hover: hover) and (pointer: fine) { .rail label:hover { color: var(--pas-color-text); } .rail label:hover::before { transform: scale(1.3); } }
+.rail label:has(:checked) { color: var(--pas-color-text); font-weight: 600; }
+.rail label:has(:checked)::before { background: var(--pas-color-brand); transform: scale(1.618); }
+.rail label:has(:focus-visible) { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; border-radius: 5px; }
+.rail i { font-style: normal; }
+.rail input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.under { display: grid; grid-template-columns: 61.776fr 38.224fr; }
+.how { margin: 0; max-width: 34em; padding-right: var(--pas-space-8); color: var(--pas-color-text-muted); line-height: 1.6; text-wrap: pretty; }
+.how code { color: var(--pas-color-text); }
+.out { display: grid; align-content: start; gap: var(--pas-space-4); min-height: 110px; }
+.out h3 { margin: 0; font-size: var(--pas-font-size-title); font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.025em; }
+.out p { margin: 0; color: var(--pas-color-text-muted); line-height: 1.5; text-wrap: pretty; }
+.out code { font-size: 13px; color: var(--tone); }
 
 /* Operators: six equal columns. */
 .operators { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--pas-space-6); }
@@ -304,7 +348,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .water h3 { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
 .water ul { display: grid; justify-items: start; gap: var(--pas-space-4); margin: var(--pas-space-5) 0 0; padding: 0; list-style: none; }
 .signature { display: grid; justify-items: start; align-content: start; gap: var(--pas-space-5); }
-.signature p a { color: var(--pas-color-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.signature :is(p, small) a { color: var(--pas-color-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .signature small { font-size: var(--pas-font-size-caption); line-height: 1.55; text-wrap: pretty; }
 
 /* Motion: only with JavaScript and without prefers-reduced-motion (html.motion). Each reveal plays once. */
@@ -320,16 +364,23 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .motion .chip { opacity: 0; transform: translateY(var(--pas-space-6)) scale(0.96); transition: opacity 610ms var(--pas-easing-out), transform 890ms var(--pas-easing-out); }
 .motion .hero.in .chip { opacity: 1; transform: none; }
 .motion .hero.in .chip-paid { transition-delay: 1.3s; } .motion .hero.in .chip-wave { transition-delay: 1.6s; } .motion .hero.in .chip-mpesa { transition-delay: 1.9s; }
-.motion .head, .motion [data-steps] li, .motion [data-reveal-rows] li { opacity: 0; transform: translateY(var(--pas-space-6)); transition: opacity 890ms var(--pas-easing-out), transform 890ms var(--pas-easing-out); transition-delay: calc(var(--i, 0) * 89ms); }
-.motion .head.in, .motion [data-steps].in li, .motion [data-reveal-rows].in li { opacity: 1; transform: none; }
+.motion .head, .motion [data-reveal-rows] li { opacity: 0; transform: translateY(var(--pas-space-6)); transition: opacity 890ms var(--pas-easing-out), transform 890ms var(--pas-easing-out); transition-delay: calc(var(--i, 0) * 89ms); }
+.motion .head.in, .motion [data-reveal-rows].in li { opacity: 1; transform: none; }
 .motion [data-reveal-code] .later { opacity: 0; transform: translateX(var(--pas-space-6)); transition: opacity 610ms var(--pas-easing-out) 340ms, transform 610ms var(--pas-easing-out) 340ms; }
 .motion [data-reveal-code].in .later { opacity: 1; transform: none; }
-/* The banks rise from the golden point, then the sheet and the code stand up on them. */
-.motion .sheets img { transform: translateY(100%); transition: transform 610ms var(--pas-easing-out), visibility 610ms; }
-.motion .in .sheets img.on { transform: none; }
+/* The banks rise from the point where they meet, then the sheet and the code stand up on them. */
+.motion .shore .major { transform: scale(0.618); opacity: 0; transition: transform 890ms var(--pas-easing-out), opacity 610ms var(--pas-easing-out); }
+.motion .shore .minor { transform: scale(0); transition: transform 890ms var(--pas-easing-out) 340ms; }
+.motion .shore.in path { transform: none; opacity: 1; }
+.motion .sheet { transform: translateY(100%); transition: transform 610ms var(--pas-easing-out); }
 .motion .sdk-code { transform: translateY(100%); transition: transform 890ms var(--pas-easing-out) 610ms; }
-.motion .in .sdk-code { transform: none; }
+.motion .ground.in :is(.sheet, .sdk-code) { transform: none; }
 .motion .panel { transition: opacity var(--pas-duration-slow) var(--pas-easing-out), visibility var(--pas-duration-slow); }
+/* A new ending is drawn from the stops outwards, then its last dot lands. */
+.motion [data-route] path:not(.dash, .stop) { stroke-dasharray: 1; animation: run 890ms var(--pas-easing-out) both; }
+.motion [data-route] :is(.stop, .dash) { animation: land var(--pas-duration-base) var(--pas-easing-out) 340ms both; }
+@keyframes run { from { stroke-dashoffset: 1; } }
+@keyframes land { from { opacity: 0; } }
 /* From the operators down to the account, the way the page goes. An offset of 2 is the same as 0. */
 .motion .aggregator path:not(.stop) { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.44s var(--pas-easing-out); }
 .motion .aggregator.in path:not(.stop) { stroke-dashoffset: 2; }
@@ -372,6 +423,26 @@ html:not(.motion) .log li { animation: none; }
   .offer .actions pas-button { flex: 1; }
   .code-block pre.code { padding-top: var(--pas-space-8); }
   .specimen .states { grid-template-columns: repeat(2, minmax(0, 89px)); }
+  /* The simulator on a phone: one centred axis. The line of stops slides under the thumb, the one in the middle is chosen,
+     and the payment goes down from it to what your server receives. Same drawings as above, turned to run downwards. */
+  .dial .head { margin-bottom: var(--pas-space-8); }
+  .number { display: grid; justify-items: center; gap: var(--pas-space-7); padding-bottom: var(--pas-space-6); }
+  .number .pre { font-size: 7.64cqi; } .number .last { font-size: 35.8cqi; } .number :is(.pre, .last) { margin-right: -0.04em; }
+  .rail { --run: 233px; margin-inline: calc(-1 * var(--gutter)); padding-bottom: var(--run); overflow-x: clip; }
+  .rail::before { content: ''; position: absolute; inset: 37px 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--pas-color-brand) 38.2%, var(--pas-color-brand) 61.8%, transparent); }
+  .rail fieldset { position: relative; width: 100%; min-width: 0; }
+  .ticks { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 38.2%, #000 61.8%, transparent); }
+  .ticks::before, .ticks::after { content: ''; flex: 0 0 calc(50% - 36px); }
+  .rail label { flex: 0 0 72px; height: 55px; align-content: end; gap: var(--pas-space-5); padding-bottom: 10px; scroll-snap-align: center; font-size: var(--pas-font-size-caption); }
+  .rail label::before { order: 1; margin-top: 0; }
+  .rail label:has(:checked) { color: transparent; }
+  /* 428 units from the last stop to the edge become the 233px of the run; x and y change places. */
+  .rail svg { position: absolute; left: 50%; top: 38.5px; width: 620px; transform-origin: 0 0; transform: matrix(0, 1, 1, 0, -3.8, -383); pointer-events: none; }
+  .rail .track, .rail .wide:has(+ .tall) { display: none; } .rail .tall { display: inline; }
+  .rail .plan { display: block; stroke: color-mix(in srgb, var(--pas-color-text-muted) 21%, transparent); }
+  .under { grid-template-columns: 1fr; gap: var(--pas-space-8); text-align: center; }
+  .out { order: -1; justify-items: center; }
+  .how { padding: 0; text-wrap: balance; } .how code:first-child { display: block; margin-bottom: var(--pas-space-4); }
 }
 @media (max-width: 987px) {
   .specimen { grid-template-columns: minmax(0, 1fr); }
@@ -397,19 +468,31 @@ html:not(.motion) .log li { animation: none; }
   .zz .txt h3 { font-size: var(--pas-font-size-title); }
   .browser .zoom { zoom: 0.75; }
   .browser, .route, .term { width: min(377px, 100%); }
-  .code-pair, .steps { grid-template-columns: 1fr; }
+  .code-pair { grid-template-columns: 1fr; }
   .operators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* On a phone only the wide bank fits: the sheet stands on it, and the code is its ground. */
-  .stage { aspect-ratio: auto; max-width: 610px; margin: 0 auto; }
-  .scene { position: relative; display: grid; }
-  .scene > .rives { grid-area: 1 / 1; position: static; width: 161.8%; height: auto; margin-bottom: -1px; }
-  .stage header { position: static; margin-bottom: var(--pas-space-7); }
-  .stage h2 { font-size: var(--pas-font-size-display-s); }
-  .sheets { grid-area: 1 / 1; position: relative; left: auto; bottom: 0; align-self: end; width: 61.8%; margin-left: 9.8%; filter: drop-shadow(0 8px 21px rgb(20 24 29 / 0.12)); }
-  .sdk-code { position: relative; inset: auto; border-radius: 0 0 21px 8px; }
-  .pick { grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-6); max-width: 610px; margin-inline: auto; }
-  .pick span { padding-inline: var(--pas-space-4); }
-  .pick legend { float: none; margin-bottom: var(--pas-space-4); }
+  /* On a phone each side is told in full before the other: its sentence, its choices, its bank, its code. */
+  .duo { grid-template-columns: minmax(0, 1fr); max-width: 610px; margin-inline: auto; }
+  .duo h2 { font-size: min(var(--pas-font-size-display-m), 12.4cqi); line-height: 1.1; text-wrap: balance; }
+  .why { margin-top: var(--pas-space-7); }
+  .half { margin: var(--pas-space-8) 0 var(--pas-space-7); }
+  .half.server { order: 2; margin-top: var(--pas-space-9); } .ground.app { order: 1; } .ground.server { order: 3; }
+  .sent { font-size: min(var(--pas-font-size-headline), 8.9cqi); }
+  .half pas-choice { margin-top: var(--pas-space-6); }
+  .half pas-choice::part(group) { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: var(--pas-space-4); }
+  .half pas-choice::part(tile) { width: auto; }
+  .half.app { --columns: 2; } .half.server { --columns: 3; }
+  .half pas-choice.icons::part(group) { grid-template-columns: repeat(auto-fill, minmax(var(--pas-size-control-lg), 1fr)); }
+  .half.app pas-choice:not(.icons)::part(tile) { justify-content: start; }
+  .half.server pas-choice:not(.icons)::part(tile) { padding-inline: var(--pas-space-3); }
+  .half.app pas-choice:not(:defined) { height: calc(2 * var(--pas-size-control-lg) + var(--pas-space-4)); }
+  .shore { display: none; }
+  .ground { display: grid; } .ground.app, .ground.server { grid-area: auto; }
+  .bank { display: block; margin-bottom: -1px; }
+  .app .bank { grid-area: 1 / 1; width: 100%; } .server .bank { width: 38.2%; justify-self: end; }
+  .sheet { grid-area: 1 / 1; position: relative; left: auto; bottom: 0; align-self: end; width: 61.8%; margin-left: 9.8%; filter: drop-shadow(0 8px 21px rgb(20 24 29 / 0.12)); }
+  .app .sdk-code, .server .sdk-code { position: relative; inset: auto; min-height: 0; }
+  .app .sdk-code { border-radius: 0 0 21px 8px; } .server .sdk-code { border-radius: 21px 0 8px 21px; }
+  .panel pre { padding-inline: var(--pas-space-5); font-size: clamp(9.5px, 2.78vw, 13px); } .panel .bar-line { padding-inline: var(--pas-space-5); }
   .aggregator svg { display: none; }
   /* On a phone the night opens on the bridge and the light; the words come under the horizon. */
   .way, .horizon::before, .landscape::before, .deck .stop { display: none; }
@@ -427,6 +510,15 @@ html:not(.motion) .log li { animation: none; }
   .water a { padding-block: var(--pas-space-2); }
   .aggregator { margin-top: var(--pas-space-8); }
 }
+/* Held on its side, a phone gets the wide drawing: the words need more room, and the stops keep their last two digits. */
+@media (min-width: 611px) and (max-width: 987px) { .out { min-height: 140px; } .rail i { display: none; } }
+@media (min-width: 611px) and (max-width: 767px) { .out { min-height: 165px; } }
+@media (max-width: 359px) {
+  .half.server pas-choice:not(.icons)::part(tile) { flex-direction: column; gap: 3px; font-size: var(--pas-font-size-caption); }
+  .out { min-height: 144px; } .out code { font-size: var(--pas-font-size-caption); }
+  /* Too narrow for the longest line: the code scrolls instead of breaking in the middle of a word. */
+  .panel pre { white-space: pre; overflow-x: auto; }
+}
 
 /* Playground: the real engine in the page. Request on the wide column, answer on the narrow one. */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -439,6 +531,7 @@ html:not(.motion) .log li { animation: none; }
 .pg-presets { display: flex; flex-wrap: wrap; gap: var(--pas-space-3); }
 .pg-presets button, .pg-scenarios button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--pas-font-size-caption); transition: transform var(--pas-duration-fast) var(--pas-easing-out), background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
 .pg-presets button { padding: var(--pas-space-4) var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); }
+.pg-presets button:active { transform: scale(0.97); }
 .pg-presets button:hover { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
 .pg-presets button[aria-pressed='true'] { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
 .pg-presets button:focus-visible, .pg-scenarios button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }

@@ -3,6 +3,7 @@ import { PasAmount } from './components/amount/PasAmount.js';
 import { PasCrossing } from './components/crossing/PasCrossing.js';
 import { PasButton } from './components/button/PasButton.js';
 import { PasCheckout } from './components/checkout/PasCheckout.js';
+import { PasChoice } from './components/choice/PasChoice.js';
 import { PasField } from './components/field/PasField.js';
 import { PasIcon } from './components/icon.js';
 import { PasLogo } from './components/logo.js';
@@ -19,6 +20,7 @@ export const components = {
   'pas-crossing': PasCrossing,
   'pas-button': PasButton,
   'pas-checkout': PasCheckout,
+  'pas-choice': PasChoice,
   'pas-field': PasField,
   'pas-icon': PasIcon,
   'pas-logo': PasLogo,
@@ -45,6 +47,7 @@ declare global {
     'pas-crossing': PasCrossing;
     'pas-button': PasButton;
     'pas-checkout': PasCheckout;
+    'pas-choice': PasChoice;
     'pas-field': PasField;
     'pas-icon': PasIcon;
     'pas-logo': PasLogo;
@@ -63,6 +66,7 @@ export {
   PasCrossing,
   PasButton,
   PasCheckout,
+  PasChoice,
   PasField,
   PasIcon,
   PasLogo,
@@ -75,6 +79,7 @@ export {
   PasTransactionList,
 };
 export type { CheckoutTransaction } from './components/checkout/checkoutMapper.js';
+export type { ChoiceOption, ChoiceUiModel } from './components/choice/models/choiceUiModel.js';
 export type { ListTransaction } from './components/transactionList/transactionListMapper.js';
 export { formatAmount, currencyLabel, formatPhone } from './internal/format.js';
 export { OPERATORS, operatorInfo, type OperatorInfo } from './internal/operators.js';

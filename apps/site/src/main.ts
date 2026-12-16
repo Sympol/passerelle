@@ -1,6 +1,8 @@
 import '@nativia/passerelle-ui/define';
-import type { CheckoutTransaction, PasCheckout } from '@nativia/passerelle-ui';
+import type { CheckoutTransaction, PasCheckout, PasChoice } from '@nativia/passerelle-ui';
+import { dial } from './dial.js';
 import { night } from './night.js';
+import { sdks } from './sdks.js';
 
 // Theme: the inline head script applies a saved choice before paint; this only switches it.
 for (const b of document.querySelectorAll<HTMLElement>('[data-toggle-theme]')) {
@@ -60,27 +62,14 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-steps], [data-r
 }
 for (const el of document.querySelectorAll('.head, [data-reveal-code]')) reveal(el);
 
-// SDKs: the code changes language, and the sheet moves to the moment that code is about.
-for (const banks of document.querySelectorAll<HTMLElement>('[data-banks]')) {
-  const sync = () => {
-    const picked = banks.querySelector<HTMLInputElement>('input:checked');
-    for (const el of banks.querySelectorAll<HTMLElement>('[data-sdk]')) el.classList.toggle('on', el.dataset.sdk === picked?.value);
-    for (const el of banks.querySelectorAll<HTMLElement>('[data-sheet]')) el.classList.toggle('on', el.dataset.sheet === picked?.dataset.shows);
-  };
-  banks.addEventListener('change', sync);
-  sync(); // the browser may restore an earlier choice
-  reveal(banks, 0.2);
-  // The sheets below the ground line are out of sight, so a lazy image would only load once picked,
-  // and the sheet would rise empty. They load together when the section comes near.
-  const near = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return;
-      for (const img of banks.querySelectorAll('img')) img.loading = 'eager';
-      near.disconnect();
-    },
-    { rootMargin: '100% 0px' },
-  );
-  near.observe(banks);
+for (const el of document.querySelectorAll<HTMLElement>('[data-sdks]')) {
+  sdks(el, motion);
+  for (const part of el.querySelectorAll('.shore, .ground')) reveal(part, 0.1);
+}
+for (const el of document.querySelectorAll<HTMLElement>('[data-dial]')) dial(el, motion);
+for (const choice of document.querySelectorAll<PasChoice>('pas-choice[data-demo]')) {
+  const kind = choice.dataset.demo === 'icons' ? 'icons' : 'named';
+  choice.model = { kind, label: 'Theme', value: 'sun', corner: kind === 'icons' ? 'end' : 'start', options: [{ value: 'sun', label: 'Light' }, { value: 'moon', label: 'Dark' }] };
 }
 for (const el of document.querySelectorAll('[data-aggregator]')) reveal(el);
 for (const el of document.querySelectorAll<HTMLElement>('[data-night]')) {

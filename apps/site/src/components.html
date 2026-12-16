@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light dark" />
     <title>Passerelle · Design system</title>
     <meta name="description" content="The Passerelle design system: tokens and web components for mobile money checkouts, in light and dark." />
@@ -154,6 +155,14 @@
         <div class="col">
           <div class="row"><pas-button>Primary</pas-button><pas-button variant="secondary">Secondary</pas-button><pas-button variant="ghost">Ghost</pas-button><pas-button variant="glass">Glass</pas-button></div>
           <div class="row"><pas-button size="sm">Small</pas-button><pas-button>Medium</pas-button><pas-button size="lg">Large</pas-button><pas-button loading>Sending</pas-button><pas-button disabled>Disabled</pas-button></div>
+        </div>
+      </section>
+
+      <section class="specimen" aria-labelledby="c-choice">
+        <div class="col"><pas-text id="c-choice" variant="title" as="h2">Choice</pas-text><pas-text variant="body" tone="muted" as="p">One choice among a few, all in view. A choice is outlined, never filled: a filled shape is a button, and a button acts. With many options, the tiles keep only their icon.</pas-text></div>
+        <div class="col">
+          <div class="row"><pas-choice data-demo="named"><pas-icon slot="sun" name="sun"></pas-icon><pas-icon slot="moon" name="moon"></pas-icon></pas-choice></div>
+          <div class="row"><pas-choice data-demo="icons"><pas-icon slot="sun" name="sun"></pas-icon><pas-icon slot="moon" name="moon"></pas-icon></pas-choice></div>
         </div>
       </section>
 

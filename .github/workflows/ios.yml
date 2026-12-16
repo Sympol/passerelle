@@ -21,8 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Generated strings are up to date
-        run: node tools/codegen/generate.mjs --check
+        run: |
+          npm ci --ignore-scripts
+          node tools/codegen/generate.mjs --check
       - name: Build for macOS
         working-directory: sdk/ios
         run: swift build

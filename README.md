@@ -439,7 +439,6 @@ Contributions of every size are welcome: a connector for your country, a fix, a 
 | --- | --- |
 | [#12 Phone prefixes for Senegal](https://github.com/nativia-co/passerelle/issues/12) | One table in the core, with a source |
 | [#15 Swahili text for the payment sheet](https://github.com/nativia-co/passerelle/issues/15) | Customer copy, web and Android |
-| [#16 `passerelle scenarios --json`](https://github.com/nativia-co/passerelle/issues/16) | The command line tool |
 | [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
 | [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
 | [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |

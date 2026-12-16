@@ -290,7 +290,6 @@ Chaque contribution compte : un connecteur pour votre pays, un correctif, une tr
 | --- | --- |
 | [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du moteur, avec une source |
 | [#15 Textes en swahili pour l'interface de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes destinés aux clients, sur le web et Android |
-| [#16 `passerelle scenarios --json`](https://github.com/nativia-co/passerelle/issues/16) | L'outil en ligne de commande |
 | [#17 Partager une requête du playground avec un lien](https://github.com/nativia-co/passerelle/issues/17) | Le playground du site |
 | [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
 | [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |

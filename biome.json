@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!**/app-dist", "!**/node_modules", "!**/*.json", "!**/*.md", "!**/*.html", "!sdk/android/passerelle/brand", "!sdk/android/**/build"]
+    "includes": ["**", "!**/dist", "!**/app-dist", "!**/node_modules", "!**/vendor", "!**/*.json", "!**/*.md", "!**/*.html", "!sdk/android/passerelle/brand", "!sdk/android/**/build"]
   },
   "formatter": {
     "enabled": false

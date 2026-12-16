@@ -20,7 +20,7 @@ Sources, read in December 2026:
 | Same radius and same shadow on everything | Nothing tells you what is clickable | Shapes come from the symbol: three major corners and one minor, sized by role. Most elements have no shadow |
 | Borders around every block, boxes in boxes | Borders stop meaning "these belong together" | Group with space first. A border only for inputs and a selected item |
 | Decorative glass cards floating over color blobs | Lowers contrast, means nothing | Glass only for things that sit **over** moving content: the top bar, the payment sheet, a drawer |
-| Color blobs, glows, neon edges, background grid lines | Pointing at everything means pointing at nothing | Flat paper background. Light comes from hierarchy, not effects |
+| Color blobs, glows, neon edges, background grid lines | Pointing at everything means pointing at nothing | Flat paper background. Light comes from hierarchy, not effects. One written exception: [the night](README.md#the-night) that ends the home page |
 | Colored stripe on the side of cards | Wears out the signal you need for real alerts | Color edges only for statuses that ask for action |
 | Eyebrow labels in caps above every heading | An extra line that says nothing | No eyebrows. Real information goes in the heading |
 | Badges and dots that mean nothing ("NEW", "LIVE", "BETA") | If every feature is new, none is | A badge only when it changes what the user does. Each color has one meaning in the whole product |

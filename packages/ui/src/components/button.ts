@@ -63,28 +63,36 @@ export class PasButton extends LitElement {
         gap: var(--pas-space-4);
         height: var(--pas-size-control-md);
         padding: 0 var(--pas-space-6);
-        border-radius: var(--pas-shape-button);
+        border-radius: var(--shape);
         font: var(--pas-font-weight-semibold) var(--pas-font-size-body) / 1 var(--pas-font-family-sans);
         cursor: pointer;
         user-select: none;
         white-space: nowrap;
-        transition:
-          background-color var(--pas-duration-fast) var(--pas-easing-out),
-          transform var(--pas-duration-fast) var(--pas-easing-out),
-          box-shadow var(--pas-duration-fast) var(--pas-easing-out);
+        position: relative;
+        isolation: isolate;
+        transition: border-radius var(--pas-duration-base) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out);
+      }
+      /* Under the pointer, a quarter disc (the symbol's bank) grows from the minor corner and
+         fills the button, while that corner crosses to the opposite side. 142% reaches the far corner. */
+      .b::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--fill);
+        clip-path: circle(0 at var(--from));
+        transition: clip-path var(--pas-duration-base) var(--pas-easing-out);
       }
       .b:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
-      .b:active { transform: scale(0.98); }
       :host([size='sm']) .b { height: var(--pas-size-control-sm); padding: 0 var(--pas-space-5); font-size: var(--pas-font-size-caption); }
       :host([size='lg']) .b { height: var(--pas-size-control-lg); padding: 0 var(--pas-space-7); font-size: var(--pas-font-size-lead); }
       :host([variant='primary']) .b { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
-      :host([variant='primary']) .b:hover { background: var(--pas-color-primary-hover); }
       /* The primary's minor corner is top left; every other variant mirrors it, bottom right. */
-      :host(:not([variant='primary'])) .b { border-radius: var(--pas-shape-button-secondary); }
+      :host { --fill: var(--pas-color-primary-hover); --from: 0 0; --shape: var(--pas-shape-button); --crossed: var(--pas-shape-button-secondary); --cross: calc(var(--pas-duration-slow) * 1.618); }
+      :host(:not([variant='primary'])) { --fill: color-mix(in srgb, var(--pas-color-brand) 21%, transparent); --from: 100% 100%; --shape: var(--pas-shape-button-secondary); --crossed: var(--pas-shape-button); }
       :host([variant='secondary']) .b { background: var(--pas-color-secondary); color: var(--pas-color-on-secondary); }
-      :host([variant='secondary']) .b:hover { background: var(--pas-color-line-strong); }
       :host([variant='ghost']) .b { color: var(--pas-color-text); }
-      :host([variant='ghost']) .b:hover { background: var(--pas-color-surface-sunken); }
       :host([variant='glass']) .b {
         background: var(--pas-color-glass);
         color: var(--pas-color-text);
@@ -92,7 +100,15 @@ export class PasButton extends LitElement {
         -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);
         box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge);
       }
+      @media (hover: hover) and (pointer: fine) {
+        .b:hover { border-radius: var(--crossed); transition-duration: var(--cross), var(--pas-duration-fast); }
+        .b:hover::before { clip-path: circle(142% at var(--from)); transition-duration: var(--cross); }
+      }
+      .b:active { transform: scale(0.97); transition-duration: var(--cross), var(--pas-duration-instant); }
+      .b:active::before { clip-path: circle(142% at var(--from)); transition-duration: var(--cross); }
+      :host([disabled]), :host([loading]) { --crossed: var(--shape); }
       :host([disabled]) .b, :host([loading]) .b { cursor: default; opacity: 0.55; transform: none; }
+      :host([disabled]) .b::before, :host([loading]) .b::before { content: none; }
       .spinner { width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin var(--pas-duration-crossing) linear infinite; }
       @keyframes spin { to { transform: rotate(1turn); } }
       ::slotted(svg) { width: 1.1em; height: 1.1em; }

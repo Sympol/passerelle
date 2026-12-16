@@ -358,6 +358,22 @@ $payment = $passerelle->createPayment(
 
 Preview, PHP 8.2 and newer, Laravel 12 and 13. Read [sdk/php](sdk/php/README.md) or [sdk/laravel](sdk/laravel/README.md) to add it to your backend.
 
+## Python
+
+A typed Python client with no dependency, generated from the same contract, with webhook verification for Django, FastAPI or any other framework.
+
+```python
+payment = passerelle.create_payment(
+    amount=15000,
+    currency="XAF",
+    phone="+237670000000",
+    reference="CMD-1042",
+    idempotency_key="CMD-1042-1",
+)
+```
+
+Preview, Python 3.11 and newer. Read [sdk/python](sdk/python/README.md) to add it to your backend.
+
 ## Repository layout
 
 | Package | Role |
@@ -376,6 +392,7 @@ Preview, PHP 8.2 and newer, Laravel 12 and 13. Read [sdk/php](sdk/php/README.md)
 | [`sdk/react-native`](sdk/react-native) | React Native SDK and payment sheet |
 | [`sdk/php`](sdk/php) | PHP client, generated from the OpenAPI contract |
 | [`sdk/laravel`](sdk/laravel) | Laravel package: configured client, webhooks as events |
+| [`sdk/python`](sdk/python) | Python client, generated from the OpenAPI contract |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -401,6 +418,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Flutter SDK (preview)
 - [x] iOS and React Native SDKs (preview)
 - [x] PHP client and Laravel package (preview)
+- [x] Python client (preview)
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 

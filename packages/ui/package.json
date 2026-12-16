@@ -21,7 +21,7 @@
   ],
   "sideEffects": [
     "./dist/define.js",
-    "./dist/components/*.js"
+    "./dist/components/**/*.js"
   ],
   "dependencies": {
     "@nativia/passerelle-core": "0.4.0",

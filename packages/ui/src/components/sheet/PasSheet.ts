@@ -1,8 +1,10 @@
-import { css, html, LitElement } from 'lit';
-import { defineOnce } from '../internal/define.js';
-import { base } from '../internal/styles.js';
-import './button.js';
-import './icon.js';
+import { LitElement } from 'lit';
+import { defineOnce } from '../../internal/define.js';
+import { base } from '../../internal/styles.js';
+import type { SheetSide, SheetUiModel } from './models/sheetUiModel.js';
+import { sheetLayout } from './primitives/sheetPrimitive.js';
+import { sheetStyles } from './variants/sheet.styles.js';
+import { sheetPanel } from './variants/sheetVariants.js';
 
 /**
  * A glass panel over the page, built on the native `<dialog>`: focus trapping, Escape, the
@@ -20,8 +22,9 @@ export class PasSheet extends LitElement {
     label: {},
     closeLabel: { attribute: 'close-label' },
   };
+  static override styles = [base, sheetLayout, sheetStyles];
   declare open: boolean;
-  declare side: 'right' | 'bottom' | 'center';
+  declare side: SheetSide;
   /** Heading of the panel, also its accessible name. */
   declare label: string;
   declare closeLabel: string;
@@ -34,51 +37,9 @@ export class PasSheet extends LitElement {
     this.closeLabel = 'Close';
   }
 
-  static override styles = [
-    base,
-    css`
-      :host { display: contents; }
-      dialog {
-        position: fixed;
-        margin: 0;
-        padding: var(--pas-space-6) var(--pas-space-7) var(--pas-space-7);
-        max-width: none;
-        max-height: none;
-        border: 0;
-        color: var(--pas-color-text);
-        background: var(--pas-color-glass);
-        backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.5);
-        -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.5);
-        box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge), var(--pas-shadow-overlay);
-        overflow: auto;
-        overscroll-behavior: contain;
-        opacity: 0;
-        transition:
-          transform var(--pas-duration-slow) var(--pas-easing-out),
-          opacity var(--pas-duration-slow) var(--pas-easing-out),
-          overlay var(--pas-duration-slow) allow-discrete,
-          display var(--pas-duration-slow) allow-discrete;
-      }
-      @starting-style { dialog[open] { opacity: 0; } }
-      dialog::backdrop { background: var(--pas-color-scrim); opacity: 0; transition: opacity var(--pas-duration-slow) var(--pas-easing-out), overlay var(--pas-duration-slow) allow-discrete, display var(--pas-duration-slow) allow-discrete; }
-      dialog[open]::backdrop { opacity: 1; }
-      @starting-style { dialog[open]::backdrop { opacity: 0; } }
-
-      :host([side='right']) dialog { inset: var(--pas-space-5) var(--pas-space-5) var(--pas-space-5) auto; width: min(var(--pas-size-sheet), calc(100vw - 2 * var(--pas-space-5))); height: auto; border-radius: var(--pas-shape-sheet); transform: translateX(var(--pas-space-8)); }
-      @starting-style { :host([side='right']) dialog[open] { transform: translateX(var(--pas-space-8)); } }
-      :host([side='bottom']) dialog { inset: auto 0 0 0; width: 100%; max-height: 89vh; border-radius: var(--pas-radius-sheet) var(--pas-radius-sheet) 0 0; transform: translateY(var(--pas-space-8)); }
-      @starting-style { :host([side='bottom']) dialog[open] { transform: translateY(var(--pas-space-8)); } }
-      :host([side='center']) dialog { inset: 0; margin: auto; width: min(var(--pas-size-sheet), calc(100vw - 2 * var(--pas-space-5))); height: fit-content; max-height: calc(100dvh - 2 * var(--pas-space-5)); border-radius: var(--pas-shape-sheet); transform: scale(0.98); }
-      @starting-style { :host([side='center']) dialog[open] { transform: scale(0.98); } }
-
-      /* After the side rules, and as specific, so the open state wins. */
-      :host([side]) dialog[open] { opacity: 1; transform: none; }
-
-      header { display: flex; align-items: center; justify-content: space-between; gap: var(--pas-space-5); margin-bottom: var(--pas-space-6); }
-      h2 { margin: 0; font-size: var(--pas-font-size-title); font-weight: var(--pas-font-weight-semibold); line-height: var(--pas-font-line-height-snug); }
-      @supports not (backdrop-filter: blur(1px)) { dialog { background: var(--pas-color-surface); } }
-    `,
-  ];
+  private get model(): SheetUiModel {
+    return { kind: 'panel', heading: this.label, closeLabel: this.closeLabel };
+  }
 
   private get dialog() {
     return this.renderRoot.querySelector('dialog');
@@ -115,13 +76,12 @@ export class PasSheet extends LitElement {
   }
 
   override render() {
-    return html`<dialog part="panel" aria-labelledby="heading" @cancel=${this.onCancel} @close=${() => this.open && this.close()} @click=${this.onClick}>
-      <header>
-        <h2 id="heading"><slot name="heading">${this.label}</slot></h2>
-        <pas-button class="close" variant="ghost" size="sm" label=${this.closeLabel} @click=${() => this.close()}><pas-icon name="close"></pas-icon></pas-button>
-      </header>
-      <slot></slot>
-    </dialog>`;
+    return sheetPanel(this.model, {
+      onCancel: (e) => this.onCancel(e),
+      onClose: () => this.open && this.close(),
+      onClick: (e) => this.onClick(e),
+      onCloseClick: () => this.close(),
+    });
   }
 }
 

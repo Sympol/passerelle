@@ -1,12 +1,11 @@
-import { css, html, LitElement } from 'lit';
-import { RIVES_VIEWBOX, rivesGlyph } from '../internal/rives.js';
-import { BRAND_LOGOS } from '../internal/brand-logos.generated.js';
-import { operatorInfo } from '../internal/operators.js';
-
-/** Logos drawn with their own shape, never clipped to the tile (see the styles below). */
-const OWN_SHAPE = new Set(['orange_money', 'wave']);
-import { defineOnce } from '../internal/define.js';
-import { base, visuallyHidden } from '../internal/styles.js';
+import { LitElement } from 'lit';
+import { defineOnce } from '../../internal/define.js';
+import { operatorInfo } from '../../internal/operators.js';
+import { base, visuallyHidden } from '../../internal/styles.js';
+import type { OperatorUiModel } from './models/operatorUiModel.js';
+import { operatorLayout } from './primitives/operatorPrimitive.js';
+import { operatorStyles } from './variants/operator.styles.js';
+import { operatorLogo, operatorNeutral } from './variants/operatorVariants.js';
 
 /**
  * An operator: its own logo, so customers recognise their payment method, and its name.
@@ -20,6 +19,7 @@ export class PasOperator extends LitElement {
     compact: { type: Boolean, reflect: true },
     marks: { reflect: true },
   };
+  static override styles = [base, visuallyHidden, operatorLayout, operatorStyles];
   declare operator: string;
   declare compact: boolean;
   declare marks: 'logos' | 'neutral';
@@ -31,32 +31,14 @@ export class PasOperator extends LitElement {
     this.marks = 'logos';
   }
 
-  static override styles = [
-    base,
-    visuallyHidden,
-    css`
-      :host { display: inline-flex; align-items: center; gap: var(--pas-space-4); font-weight: var(--pas-font-weight-semibold); font-size: var(--pas-font-size-body); }
-      /* A light tile in both themes, like the operators' own tiles, so every brand colour reads on
-         it. The hairline sits over the logo, so a white logo tile keeps its edge on a white page. */
-      .mark { position: relative; width: var(--pas-size-control-sm); height: var(--pas-size-control-sm); border-radius: var(--pas-shape-badge); background: var(--pas-color-paper-50); display: grid; place-items: center; flex: none; overflow: hidden; }
-      .mark::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 24 29 / 0.08); pointer-events: none; }
-      .mark.logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      /* As in the mobile SDKs: Orange's logo is a square by its brand rules, and Wave's icon
-         carries its own rounded corners. Neither is reshaped, so no tile shows around them. */
-      .mark.logo.own { border-radius: 0; background: none; }
-      .mark.logo.own::after { display: none; }
-      /* Sized from the mark so the symbol stays centred at any size, nudged up for its low weight. */
-      svg { width: 62%; aspect-ratio: 100 / 61.8; transform: translateY(-4%); }
-    `,
-  ];
+  private get model(): OperatorUiModel {
+    const { name, color } = operatorInfo(this.operator);
+    return { kind: this.marks === 'neutral' ? 'neutral' : 'logo', brand: this.operator, name, color, compact: this.compact };
+  }
 
   override render() {
-    const info = operatorInfo(this.operator);
-    const logo = this.marks === 'neutral' ? undefined : BRAND_LOGOS[this.operator];
-    const mark = logo
-      ? html`<span class=${OWN_SHAPE.has(this.operator) ? 'mark logo own' : 'mark logo'} part="mark" aria-hidden="true"><img src=${logo} alt="" draggable="false" /></span>`
-      : html`<span class="mark" part="mark" aria-hidden="true"><svg viewBox=${RIVES_VIEWBOX}>${rivesGlyph(info.color)}</svg></span>`;
-    return html`${mark}<span class=${this.compact ? 'vh' : ''}>${info.name}</span>`;
+    const { model } = this;
+    return model.kind === 'neutral' ? operatorNeutral(model) : operatorLogo(model);
   }
 }
 

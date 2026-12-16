@@ -27,5 +27,27 @@
   "javascript": {
     "parser": { "unsafeParameterDecoratorsEnabled": false }
   },
-  "assist": { "enabled": false }
+  "assist": { "enabled": false },
+  "overrides": [
+    {
+      "includes": ["packages/ui/src/components/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../*/primitives/**", "../*/variants/**", "../../*/primitives/**", "../../*/variants/**"],
+                    "message": "A component uses another one through its entry (Pas*.ts) and its models only. See docs/adr/0009-three-layer-ui.md."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

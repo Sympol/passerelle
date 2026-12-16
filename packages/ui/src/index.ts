@@ -1,18 +1,18 @@
 import { defineOnce } from './internal/define.js';
-import { PasAmount } from './components/amount.js';
-import { PasCrossing } from './components/crossing.js';
-import { PasButton } from './components/button.js';
-import { PasCheckout } from './components/checkout.js';
-import { PasField } from './components/field.js';
+import { PasAmount } from './components/amount/PasAmount.js';
+import { PasCrossing } from './components/crossing/PasCrossing.js';
+import { PasButton } from './components/button/PasButton.js';
+import { PasCheckout } from './components/checkout/PasCheckout.js';
+import { PasField } from './components/field/PasField.js';
 import { PasIcon } from './components/icon.js';
 import { PasLogo } from './components/logo.js';
-import { PasOperator } from './components/operator.js';
-import { PasSheet } from './components/sheet.js';
-import { PasStat } from './components/stat.js';
-import { PasStatus } from './components/status.js';
-import { PasSurface } from './components/surface.js';
-import { PasText } from './components/text.js';
-import { PasTransactionList } from './components/transaction-list.js';
+import { PasOperator } from './components/operator/PasOperator.js';
+import { PasSheet } from './components/sheet/PasSheet.js';
+import { PasStat } from './components/stat/PasStat.js';
+import { PasStatus } from './components/status/PasStatus.js';
+import { PasSurface } from './components/surface/PasSurface.js';
+import { PasText } from './components/text/PasText.js';
+import { PasTransactionList } from './components/transactionList/PasTransactionList.js';
 
 export const components = {
   'pas-amount': PasAmount,
@@ -74,8 +74,8 @@ export {
   PasText,
   PasTransactionList,
 };
-export type { CheckoutTransaction } from './components/checkout.js';
-export type { ListTransaction } from './components/transaction-list.js';
+export type { CheckoutTransaction } from './components/checkout/checkoutMapper.js';
+export type { ListTransaction } from './components/transactionList/transactionListMapper.js';
 export { formatAmount, currencyLabel, formatPhone } from './internal/format.js';
 export { OPERATORS, operatorInfo, type OperatorInfo } from './internal/operators.js';
 export { COPY, lang, type Lang } from './internal/i18n.js';

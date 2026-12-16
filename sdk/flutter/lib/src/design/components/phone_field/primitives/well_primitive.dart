@@ -69,8 +69,9 @@ class _WellPrimitiveState extends State<WellPrimitive> with SingleTickerProvider
       curve: widget.curve,
       constraints: BoxConstraints(minHeight: widget.minHeight),
       padding: widget.padding,
-      decoration: BoxDecoration(
-        color: widget.background,
+      decoration: BoxDecoration(color: widget.background, borderRadius: widget.radius),
+      // Drawn over the well: a border in `decoration` would add its width to the padding.
+      foregroundDecoration: BoxDecoration(
         borderRadius: widget.radius,
         border: Border.all(color: widget.ring, width: widget.ringWidth, strokeAlign: BorderSide.strokeAlignInside),
       ),

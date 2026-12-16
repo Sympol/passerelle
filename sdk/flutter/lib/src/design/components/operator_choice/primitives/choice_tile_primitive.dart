@@ -46,8 +46,9 @@ class ChoiceTilePrimitive extends StatelessWidget {
         curve: curve,
         constraints: BoxConstraints(minHeight: minHeight),
         padding: padding,
-        decoration: BoxDecoration(
-          color: background,
+        decoration: BoxDecoration(color: background, borderRadius: radius),
+        // Drawn over the tile: a border in `decoration` would add its width to the padding.
+        foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(color: ring, width: ringWidth, strokeAlign: BorderSide.strokeAlignInside),
         ),

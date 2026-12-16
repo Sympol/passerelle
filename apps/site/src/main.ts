@@ -59,6 +59,19 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-steps], [data-r
 }
 for (const el of document.querySelectorAll('.head, [data-reveal-code], [data-closing]')) reveal(el);
 
+// SDKs: the code changes language, and the sheet moves to the moment that code is about.
+for (const banks of document.querySelectorAll<HTMLElement>('[data-banks]')) {
+  const sync = () => {
+    const picked = banks.querySelector<HTMLInputElement>('input:checked');
+    for (const el of banks.querySelectorAll<HTMLElement>('[data-sdk]')) el.classList.toggle('on', el.dataset.sdk === picked?.value);
+    for (const el of banks.querySelectorAll<HTMLElement>('[data-sheet]')) el.classList.toggle('on', el.dataset.sheet === picked?.dataset.shows);
+  };
+  banks.addEventListener('change', sync);
+  sync(); // the browser may restore an earlier choice
+  reveal(banks, 0.2);
+}
+for (const el of document.querySelectorAll('[data-aggregator]')) reveal(el);
+
 // The photo settles into place as it scrolls up; its chips drift at their own pace.
 for (const photo of document.querySelectorAll<HTMLElement>('[data-photo]')) {
   const chips = [...photo.querySelectorAll<HTMLElement>('.chip')];

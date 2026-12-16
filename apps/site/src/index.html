@@ -33,6 +33,7 @@
         <a href="./" aria-label="Passerelle home"><pas-logo></pas-logo></a>
         <nav aria-label="Main">
           <a href="#how">How it works</a>
+          <a href="#sdks">SDKs</a>
           <a href="#operators">Operators</a>
           <a href="playground.html">Playground</a>
           <a href="components.html">Design system</a>
@@ -131,6 +132,118 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
         </div>
       </section>
 
+      <section class="band banks" id="sdks" data-banks aria-labelledby="sdks-title">
+        <div class="wrap">
+          <div class="stage">
+            <header>
+              <h2 id="sdks-title">An SDK for each side.</h2>
+              <p>The same payment sheet in your app, a client on your server. All 7 are in preview: they can change before 1.0.</p>
+            </header>
+            <div class="scene">
+              <svg class="rives" viewBox="0 0 100 61.8" aria-hidden="true"><path class="major" d="M0 61.8V0A61.8 61.8 0 0 1 61.8 61.8Z"/><path class="minor" d="M100 61.8V23.6A38.2 38.2 0 0 0 61.8 61.8Z"/></svg>
+              <div class="sheets">
+                <img class="on" data-sheet="filled" src="images/sheet-filled.png" width="780" height="1193" loading="lazy" alt="The payment sheet: 15 000 FCFA to Boutique Akwa, MTN MoMo selected, the customer's number and a button to pay." />
+                <img data-sheet="waiting" src="images/sheet-waiting.png" width="780" height="1132" loading="lazy" alt="The payment sheet while it waits: the customer is asked to confirm on their phone." />
+                <img data-sheet="paid" src="images/sheet-paid.png" width="780" height="1061" loading="lazy" alt="The payment sheet once the payment is received, with its reference." />
+              </div>
+              <div class="sdk-code">
+                <div class="panel on" data-sdk="android"><div class="bar-line"><span>Kotlin, Jetpack Compose</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/android">Install for Android</a></div><pre>PaymentSheetDialog(
+    checkout = Checkout(
+        amount = 15000,
+        currency = <span class="s">"XAF"</span>,
+        merchant = <span class="s">"Boutique Akwa"</span>,
+        reference = <span class="s">"CMD-1042"</span>,
+    ),
+    backend = backend,
+    onResult = { result -&gt;
+        show(result)
+    },
+)</pre></div>
+                <div class="panel" data-sdk="ios"><div class="bar-line"><span>Swift, SwiftUI</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/ios">Install for iOS</a></div><pre>Button(<span class="s">"Payer"</span>) {
+    checkout = Checkout(
+        amount: 15000,
+        currency: <span class="s">"XAF"</span>,
+        merchant: <span class="s">"Boutique Akwa"</span>,
+        reference: <span class="s">"CMD-1042"</span>
+    )
+}
+.passerellePaymentSheet(
+    checkout: $checkout, backend: backend
+) { result in show(result) }</pre></div>
+                <div class="panel" data-sdk="flutter"><div class="bar-line"><span>Dart</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/flutter">Install for Flutter</a></div><pre>final result = await showPaymentSheet(
+  context,
+  checkout: const Checkout(
+    amount: 15000,
+    currency: <span class="s">'XAF'</span>,
+    merchant: <span class="s">'Boutique Akwa'</span>,
+    reference: <span class="s">'CMD-1042'</span>,
+  ),
+  backend: backend,
+  onOpenUrl: (url) =&gt; launchUrl(url),
+);</pre></div>
+                <div class="panel" data-sdk="react-native"><div class="bar-line"><span>TypeScript</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/react-native">Install for React Native</a></div><pre>&lt;Button title=<span class="s">"Payer"</span> onPress={() =&gt; setCheckout({
+  amount: 15000,
+  currency: <span class="s">'XAF'</span>,
+  merchant: <span class="s">'Boutique Akwa'</span>,
+  reference: <span class="s">'CMD-1042'</span>,
+})} /&gt;
+&lt;PaymentSheetModal
+  checkout={checkout}
+  backend={backend}
+  onResult={(result) =&gt; show(result)}
+/&gt;</pre></div>
+                <div class="panel" data-sdk="php"><div class="bar-line"><span>PHP 8.2 and newer</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/php">Install for PHP</a></div><pre>$payment = $passerelle-&gt;createPayment(
+    amount: 15000,
+    currency: <span class="s">'XAF'</span>,
+    phone: <span class="s">'+237670000000'</span>,
+    reference: <span class="s">'CMD-1042'</span>,
+    idempotencyKey: <span class="s">'CMD-1042-1'</span>,
+);
+
+<span class="c">// Status::Pending: the customer confirms on their phone</span>
+$payment-&gt;status;</pre></div>
+                <div class="panel" data-sdk="laravel"><div class="bar-line"><span>Laravel 12 and 13</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/laravel">Install for Laravel</a></div><pre>public function handle(Event $event): void
+{
+    $order = Order::firstWhere(
+        <span class="s">'reference'</span>, $event-&gt;data-&gt;reference
+    );
+
+    match ($event-&gt;type) {
+        EventType::PaymentSucceeded =&gt; $order?-&gt;markAsPaid(),
+        default =&gt; null,
+    };
+}</pre></div>
+                <div class="panel" data-sdk="python"><div class="bar-line"><span>Python 3.11 and newer</span><a href="https://github.com/nativia-co/passerelle/tree/main/sdk/python">Install for Python</a></div><pre>payment = passerelle.create_payment(
+    amount=15000,
+    currency=<span class="s">"XAF"</span>,
+    phone=<span class="s">"+237670000000"</span>,
+    reference=<span class="s">"CMD-1042"</span>,
+    idempotency_key=<span class="s">"CMD-1042-1"</span>,
+)
+
+<span class="c"># Status.PENDING: the customer confirms on their phone</span>
+payment.status</pre></div>
+              </div>
+            </div>
+          </div>
+          <div class="pick">
+            <fieldset>
+              <legend>In your app</legend>
+              <label><input type="radio" name="sdk" value="android" data-shows="filled" checked /><span>Android</span></label>
+              <label><input type="radio" name="sdk" value="ios" data-shows="filled" /><span>iOS</span></label>
+              <label><input type="radio" name="sdk" value="flutter" data-shows="filled" /><span>Flutter</span></label>
+              <label><input type="radio" name="sdk" value="react-native" data-shows="filled" /><span>React Native</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>On your server</legend>
+              <label><input type="radio" name="sdk" value="php" data-shows="waiting" /><span>PHP</span></label>
+              <label><input type="radio" name="sdk" value="laravel" data-shows="paid" /><span>Laravel</span></label>
+              <label><input type="radio" name="sdk" value="python" data-shows="waiting" /><span>Python</span></label>
+            </fieldset>
+          </div>
+        </div>
+      </section>
+
       <section class="band" aria-labelledby="sim-title">
         <div class="wrap">
           <header class="head">
@@ -138,7 +251,7 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
             <p>The simulator answers like a real operator. The last 4 digits of the number choose what happens.</p>
           </header>
           <ol class="steps" data-steps>
-            <li><h3>Run the simulator</h3><p><code>npm run dev</code> starts the API and a dashboard. No operator account.</p></li>
+            <li><h3>Run the simulator</h3><p><code>npx @nativia/passerelle dev</code> starts the API and a dashboard. No operator account.</p></li>
             <li><h3>Ask for a payment</h3><p>One <code>POST /v1/payments</code> with an amount and a phone number.</p></li>
             <li><h3>Receive one webhook</h3><p>Signed with HMAC-SHA256, retried until your server says 200.</p></li>
             <li><h3>Go live</h3><p>Add your operator credentials. Your code does not change.</p></li>
@@ -150,7 +263,7 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
         <div class="wrap">
           <header class="head">
             <h2 id="ops-title">Six operators, one shape.</h2>
-            <p>Four connectors are experimental and tested against recorded responses. Two wait for contributors.</p>
+            <p>All connectors are experimental. MTN MoMo and M-Pesa ran on the operators' own sandboxes, the others on mocked responses.</p>
           </header>
           <ul class="operators" data-reveal-rows>
             <li><pas-operator operator="mtn_momo"></pas-operator><span>Cameroon, every MTN market</span></li>
@@ -160,6 +273,11 @@ Passerelle-Signature: t=1765791240,v1=5f1c…
             <li class="open"><pas-operator operator="airtel_money"></pas-operator><span>Open for contributors</span></li>
             <li class="open"><pas-operator operator="moov_money"></pas-operator><span>Open for contributors</span></li>
           </ul>
+          <div class="aggregator" data-aggregator>
+            <svg viewBox="0 0 1138 144" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M569 144V106A34 34 0 0 0 535 72H120.1A34 34 0 0 1 86.1 38V5"/><path pathLength="1" d="M569 144V106A34 34 0 0 0 535 72H313.2A34 34 0 0 1 279.2 38V5"/><path pathLength="1" d="M569 144V106A34 34 0 0 1 603 72H631.6A34 34 0 0 0 665.6 38V5"/><path pathLength="1" d="M569 144V106A34 34 0 0 1 603 72H824.8A34 34 0 0 0 858.8 38V5"/><path pathLength="1" d="M569 144V106A34 34 0 0 1 603 72H1017.9A34 34 0 0 0 1051.9 38V5"/><path class="stop" d="M86.1 5h0"/><path class="stop" d="M279.2 5h0"/><path class="stop" d="M665.6 5h0"/><path class="stop" d="M858.8 5h0"/><path class="stop" d="M1051.9 5h0"/><path class="stop hub" d="M569 144h0"/></svg>
+            <h3>One Flutterwave account reaches 5 of them.</h3>
+            <p>In 10 countries: MTN MoMo, Orange Money, M-Pesa, Airtel Money and Moov&nbsp;Money. Sign with an operator later: your code does not change. <a href="https://github.com/nativia-co/passerelle/blob/main/docs/connectors/flutterwave.md">Set it up</a></p>
+          </div>
         </div>
       </section>
 

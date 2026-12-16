@@ -119,9 +119,9 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .zz-steps > li.on .route li.hit pas-status { opacity: 1; }
 .zz-steps > li.on .route li.hit .api { opacity: 1; padding-top: var(--pas-space-3); padding-left: calc(var(--pas-size-control-sm) + var(--pas-space-4)); }
 .term { width: 320px; border-radius: var(--pas-shape-card); background: var(--pas-color-code-bg); box-shadow: var(--pas-shadow-raised); overflow: hidden; }
-[data-theme='dark'] .term, [data-theme='dark'] pre.code { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+[data-theme='dark'] :is(.term, .sdk-code, pre.code) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .term, :root:not([data-theme='light']) pre.code { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+  :root:not([data-theme='light']) :is(.term, .sdk-code, pre.code) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 }
 .term-bar { padding: var(--pas-space-4) var(--pas-space-5); border-bottom: 1px solid rgb(255 255 255 / 0.08); font: 11px var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-code-muted); text-align: center; }
 
@@ -159,6 +159,42 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .log .sub { grid-column: 2; color: var(--pas-color-code-muted); }
 @keyframes line { from { opacity: 0; transform: translateY(var(--pas-space-4)); } }
 
+/* SDKs: the symbol at full size is the stage. The wide bank is the app, where the payment sheet
+   stands; the narrow one is the server. The code crosses between them, and each SDK is named
+   under its own bank, so the list splits at the golden point too. Everything scales with the
+   stage: an inset is 55 of its 1138, the sheet 344. The scene cuts everything at the ground
+   line, 1px short of where it ends, so nothing stands half a pixel off. */
+.stage { --inset: 4.833%; --sheet: 30.228%; position: relative; aspect-ratio: 1138 / 703; }
+.scene { position: absolute; inset: 0; overflow: clip; }
+.scene > .rives { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 1px); }
+.stage header { position: absolute; left: 61.8%; right: 0; top: 0; display: grid; gap: var(--pas-space-6); }
+.stage h2 { margin: 0; font-size: var(--pas-font-size-display-m); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: var(--pas-font-tracking-tight); text-wrap: balance; text-box: trim-both cap alphabetic; }
+.stage header p { margin: 0; font-size: var(--pas-font-size-lead); line-height: 1.5; color: var(--pas-color-text-muted); text-wrap: pretty; }
+/* Clipped at the ground line: a sheet leaves and arrives from below, as it does on a phone.
+   Its radii repeat the ones in the screenshot, and the code mirrors them: they face each other. */
+.sheets { position: absolute; left: var(--inset); bottom: -1px; width: var(--sheet); display: grid; align-items: end; overflow: hidden; }
+/* The screenshots are whole screens, 780 by 1688: only the sheet shows, so many pixels from the bottom. */
+[data-sheet='filled'] { aspect-ratio: 780 / 1193; } [data-sheet='waiting'] { aspect-ratio: 780 / 1132; } [data-sheet='paid'] { aspect-ratio: 780 / 1061; }
+.sheets img { grid-area: 1 / 1; display: block; width: 100%; height: auto; object-fit: cover; object-position: bottom; border-radius: 13px 34px 0 0; visibility: hidden; }
+.sheets img.on { visibility: visible; }
+.sdk-code { position: absolute; left: calc(var(--sheet) + 2 * var(--inset)); right: var(--inset); bottom: -1px; display: grid; border-radius: 34px 13px 0 0; background: var(--pas-color-code-bg); color: var(--pas-color-code-text); overflow: hidden; }
+.panel { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
+.panel.on { visibility: visible; opacity: 1; }
+.panel .bar-line { display: flex; justify-content: space-between; gap: var(--pas-space-5); padding: var(--pas-space-5) var(--pas-space-6); border-bottom: 1px solid rgb(255 255 255 / 0.08); font-size: var(--pas-font-size-caption); color: var(--pas-color-code-muted); }
+.panel .bar-line a { color: var(--pas-color-code-text); font-weight: var(--pas-font-weight-medium); text-underline-offset: 3px; }
+.panel pre { margin: 0; padding: var(--pas-space-6); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); font-stretch: 87.5%; overflow-x: auto; }
+.panel .c { color: var(--pas-color-code-muted); }
+.panel .s { color: var(--pas-color-code-accent); }
+.pick { display: grid; grid-template-columns: 61.8fr 38.2fr; margin-top: var(--pas-space-6); }
+.pick fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pas-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick legend { float: left; margin-right: var(--pas-space-5); padding: 0; font-weight: var(--pas-font-weight-semibold); }
+.pick label { position: relative; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: var(--pas-size-control-md); padding: 0 var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); transition: background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
+.pick label:hover span { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
+.pick input:checked + span { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
+.pick input:focus-visible + span { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
+
 /* Code: request and webhook side by side, same height. */
 .code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-6); align-items: stretch; }
 .code-pair > * { min-width: 0; }
@@ -178,9 +214,21 @@ pre.code .s { color: var(--pas-color-code-accent); }
 
 /* Operators: six equal columns. */
 .operators { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--pas-space-6); }
-.operators li { display: grid; justify-items: center; gap: var(--pas-space-4); text-align: center; font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
+.operators li { display: grid; align-content: start; justify-items: center; gap: var(--pas-space-4); text-align: center; font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .operators pas-operator { flex-direction: column; gap: var(--pas-space-4); color: var(--pas-color-text); }
 .operators li.open pas-operator { opacity: 0.55; }
+
+/* The aggregator: the payment path again, from one account up to each operator it reaches.
+   Drawn on the list's own columns; Wave has no line because Flutterwave does not carry it. */
+.aggregator { display: grid; justify-items: center; gap: var(--pas-space-4); text-align: center; }
+.aggregator svg { display: block; width: 100%; height: 144px; margin-top: var(--pas-space-5); overflow: visible; }
+.aggregator path { fill: none; stroke: var(--pas-color-brand); stroke-width: 3; stroke-linecap: round; }
+/* A dot is a line of no length: its round cap stays round when the drawing stretches. */
+.aggregator .stop { stroke-width: 13; vector-effect: non-scaling-stroke; }
+.aggregator .hub { stroke-width: 21; }
+.aggregator h3 { margin: var(--pas-space-5) 0 0; font-size: var(--pas-font-size-title); line-height: var(--pas-font-line-height-tight); font-weight: var(--pas-font-weight-semibold); letter-spacing: -0.02em; text-wrap: balance; }
+.aggregator p { margin: 0; max-width: 610px; line-height: 1.55; color: var(--pas-color-text-muted); text-wrap: balance; }
+.aggregator a { color: var(--pas-color-text); font-weight: var(--pas-font-weight-medium); text-underline-offset: 3px; }
 
 .closing { display: grid; justify-items: center; gap: var(--pas-space-6); text-align: center; }
 .closing .rives { width: 144px; margin-bottom: var(--pas-space-5); }
@@ -206,6 +254,17 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
 .motion .head.in, .motion [data-steps].in li, .motion [data-reveal-rows].in li { opacity: 1; transform: none; }
 .motion [data-reveal-code] .later { opacity: 0; transform: translateX(var(--pas-space-6)); transition: opacity 610ms var(--pas-easing-out) 340ms, transform 610ms var(--pas-easing-out) 340ms; }
 .motion [data-reveal-code].in .later { opacity: 1; transform: none; }
+/* The banks rise from the golden point, then the sheet and the code stand up on them. */
+.motion .sheets img { transform: translateY(100%); transition: transform 610ms var(--pas-easing-out), visibility 610ms; }
+.motion .in .sheets img.on { transform: none; }
+.motion .sdk-code { transform: translateY(100%); transition: transform 890ms var(--pas-easing-out) 610ms; }
+.motion .in .sdk-code { transform: none; }
+.motion .panel { transition: opacity var(--pas-duration-slow) var(--pas-easing-out), visibility var(--pas-duration-slow); }
+.motion .aggregator path:not(.stop) { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.44s var(--pas-easing-out); }
+.motion .aggregator.in path:not(.stop) { stroke-dashoffset: 0; }
+.motion .aggregator .stop { opacity: 0; transition: opacity var(--pas-duration-slow) var(--pas-easing-out) 890ms; }
+.motion .aggregator .hub { transition-delay: 0ms; }
+.motion .aggregator.in .stop { opacity: 1; }
 html:not(.motion) .log li { animation: none; }
 
 /* Components gallery */
@@ -260,6 +319,19 @@ html:not(.motion) .log li { animation: none; }
   .browser, .route, .term { width: min(377px, 100%); }
   .code-pair, .steps { grid-template-columns: 1fr; }
   .operators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* On a phone only the wide bank fits: the sheet stands on it, and the code is its ground. */
+  .stage { aspect-ratio: auto; max-width: 610px; margin: 0 auto; }
+  .scene { position: relative; display: grid; }
+  .scene > .rives { grid-area: 1 / 1; position: static; width: 161.8%; height: auto; margin-bottom: -1px; }
+  .stage header { position: static; margin-bottom: var(--pas-space-7); }
+  .stage h2 { font-size: var(--pas-font-size-display-s); }
+  .sheets { grid-area: 1 / 1; position: relative; left: auto; bottom: 0; align-self: end; width: 61.8%; margin-left: 9.8%; filter: drop-shadow(0 8px 21px rgb(20 24 29 / 0.12)); }
+  .sdk-code { position: relative; inset: auto; border-radius: 0 0 21px 8px; }
+  .pick { grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-6); max-width: 610px; margin-inline: auto; }
+  .pick span { padding-inline: var(--pas-space-4); }
+  .pick legend { float: none; margin-bottom: var(--pas-space-4); }
+  .aggregator svg { display: none; }
+  .aggregator { margin-top: var(--pas-space-8); }
 }
 
 /* Playground: the real engine in the page. Request on the wide column, answer on the narrow one. */

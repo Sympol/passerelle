@@ -40,6 +40,18 @@
       "$value": "{color.paper.50}",
       "$type": "color"
     },
+    "text-inverse-muted": {
+      "$value": "rgba(255, 255, 255, 0.82)",
+      "$type": "color"
+    },
+    "on-surface": {
+      "$value": "{color.ink.900}",
+      "$type": "color"
+    },
+    "on-surface-muted": {
+      "$value": "{color.ink.600}",
+      "$type": "color"
+    },
     "line": {
       "$value": "{color.ink.100}",
       "$type": "color"

@@ -23,16 +23,17 @@ export const fieldStyles = css`
   }
   ::slotted(textarea) { height: auto; min-height: calc(var(--pas-size-control-lg) * 1.618); padding-block: var(--pas-space-5); }
   ::slotted(:hover) { box-shadow: inset 0 0 0 1px var(--pas-color-line-strong); }
-  ::slotted(:focus-visible) { outline: none; background: var(--pas-color-surface); box-shadow: inset 0 0 0 2px var(--pas-color-focus), 0 0 0 4px var(--pas-color-info-surface); }
+  ::slotted(:focus-visible) { outline: none; background: var(--pas-color-surface); color: var(--ground-text); box-shadow: inset 0 0 0 2px var(--pas-color-focus), 0 0 0 4px var(--pas-color-info-surface); }
   ::slotted(:disabled) { opacity: 0.55; cursor: not-allowed; }
-  :host([error]) ::slotted(input), :host([error]) ::slotted(select), :host([error]) ::slotted(textarea) { background: var(--pas-color-danger-surface); box-shadow: inset 0 0 0 1.5px var(--pas-color-danger); }
+  :host([error]) ::slotted(input), :host([error]) ::slotted(select), :host([error]) ::slotted(textarea) { background: var(--pas-color-danger-surface); color: var(--ground-text); box-shadow: inset 0 0 0 1.5px var(--pas-color-danger); }
   .chevron { color: var(--pas-color-text-muted); }
   .affix { font: var(--pas-font-weight-medium) max(16px, var(--pas-font-size-body)) / 1.2 var(--pas-font-family-sans); color: var(--pas-color-text-muted); }
+  :host([error]) .chevron, :host([error]) .affix { color: var(--ground-muted); }
   /* Micro-motion: the label and the chevron answer the focus, an error nudges the field once. */
   ::slotted(label), .chevron, .affix { transition: color var(--pas-duration-fast) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out); }
   :host(:focus-within) ::slotted(label) { color: var(--pas-color-focus); }
   :host(:focus-within) .chevron { color: var(--pas-color-focus); transform: translateY(2px); }
-  :host(:focus-within) .affix { color: var(--pas-color-text); }
+  :host(:focus-within) .affix { color: var(--ground-text); }
   :host([error]) ::slotted(label) { color: var(--pas-color-danger); }
   @media (prefers-reduced-motion: no-preference) {
     :host([error]) .control { animation: pas-nudge 377ms var(--pas-easing-out); }

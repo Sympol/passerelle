@@ -35,6 +35,8 @@ Lexend sets every word. It was designed from reading research to be easy to read
 
 In the dark theme `brand` is a lighter blue (`cobalt-300`) so that lines, the logo and small shapes stay readable. The symbol at full size keeps `cobalt-500` in both themes.
 
+On an inverse surface, text takes `text-inverse` and secondary text `text-inverse-muted`. What sits on it with a background of its own (a surface, the checkout, a sheet, a selected row) takes back `on-surface` and `on-surface-muted`. A new component that paints its own background does the same with `ownGround` from `packages/ui/src/internal/styles.ts`.
+
 Status never relies on colour alone: `pas-status` always shows an icon and a word. Every text and control pair is tested against WCAG AA in both themes (`packages/tokens/test/contrast.test.mjs`).
 
 ## Glass

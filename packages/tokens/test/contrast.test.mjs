@@ -19,6 +19,15 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/** What the eye sees of "rgba(255, 255, 255, 0.82)" on a background: a plain hex colour. */
+const flatten = (fg, bg) => {
+  if (fg.startsWith('#')) return fg;
+  const [r, g, b, a] = fg.match(/[\d.]+/g).map(Number);
+  const under = Number.parseInt(bg.slice(1), 16);
+  const mixed = [r, g, b].map((c, i) => Math.round(c * a + ((under >> (16 - 8 * i)) & 255) * (1 - a)));
+  return `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+};
+
 // [foreground, background, minimum]. 4.5 for text, 3 for borders of controls and focus rings.
 const PAIRS = [
   ['colorText', 'colorBg', 4.5],
@@ -26,6 +35,12 @@ const PAIRS = [
   ['colorTextMuted', 'colorBg', 4.5],
   ['colorTextMuted', 'colorSurface', 4.5],
   ['colorTextMuted', 'colorSurfaceSunken', 4.5],
+  ['colorTextInverse', 'colorSurfaceInverse', 4.5],
+  ['colorTextInverseMuted', 'colorSurfaceInverse', 4.5],
+  ['colorTextInverseMuted', 'colorPrimary', 4.5],
+  // A surface inside an inverse one goes back to these.
+  ...['', 'Sunken'].flatMap((s) => [['colorOnSurface', `colorSurface${s}`, 4.5], ['colorOnSurfaceMuted', `colorSurface${s}`, 4.5]]),
+  ...['Success', 'Pending', 'Danger', 'Info'].flatMap((s) => [['colorOnSurface', `color${s}Surface`, 4.5], ['colorOnSurfaceMuted', `color${s}Surface`, 4.5]]),
   ['colorOnPrimary', 'colorPrimary', 4.5],
   ['colorOnSecondary', 'colorSecondary', 4.5],
   ['colorSuccess', 'colorSuccessSurface', 4.5],
@@ -48,7 +63,7 @@ describe('contrast (WCAG AA)', () => {
   for (const theme of ['light', 'dark']) {
     for (const [fg, bg, min] of PAIRS) {
       it(`${theme}: ${fg} on ${bg} >= ${min}`, () => {
-        const r = ratio(out[theme][fg], out[theme][bg]);
+        const r = ratio(flatten(out[theme][fg], out[theme][bg]), out[theme][bg]);
         assert.ok(r >= min, `${r.toFixed(2)} < ${min} (${out[theme][fg]} on ${out[theme][bg]})`);
       });
     }

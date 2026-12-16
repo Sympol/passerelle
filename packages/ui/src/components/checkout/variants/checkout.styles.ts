@@ -1,8 +1,10 @@
 import { css } from 'lit';
+import { ownGround } from '../../../internal/styles.js';
 
 export const checkoutStyles = css`
   :host { max-width: var(--pas-size-sheet); }
   .sheet { gap: var(--pas-space-6); padding: var(--pas-space-7) var(--pas-space-6) var(--pas-space-6); border-radius: var(--pas-shape-sheet); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-overlay); }
+  :host(:not([flat])) .sheet { ${ownGround} color: var(--pas-color-text); }
   :host([flat]) .sheet { padding: 0; background: none; box-shadow: none; border-radius: 0; }
   .head { gap: var(--pas-space-5); }
   .to { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }

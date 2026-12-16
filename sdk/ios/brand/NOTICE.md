@@ -11,6 +11,7 @@ payment method they choose (nominative use).
 | `logo_mpesa.png` | Safaricom PLC / Vodacom Group | Wikimedia Commons, `File:M-PESA LOGO-01.svg` |
 | `logo_wave.png` | Wave Mobile Money | wave.com (site icon) |
 | `logo_airtel_money.png` | Bharti Airtel | Simple Icons (`airtel`) |
+| `logo_moov_money.png` | Moov Africa (Maroc Telecom group) | moov-africa.ci (site icon) |
 
 They are the same tiles as the Android SDK's (the original files are in
 `sdk/android/passerelle/brand/`): each logo placed on its brand's own colour, unmodified.

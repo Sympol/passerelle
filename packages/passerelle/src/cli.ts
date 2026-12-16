@@ -15,7 +15,10 @@ const HELP = `Passerelle ${VERSION} · one open source API for mobile money
 Usage:
   passerelle dev [options]     Local simulator of every operator, with a dashboard
   passerelle start             Server configured by environment variables (see .env.example)
-  passerelle scenarios         List the simulator's test phone numbers
+  passerelle scenarios [--json]  List the simulator's test phone numbers
+
+Options for scenarios:
+      --json                   Print the scenarios as a JSON array
 
 Options for dev:
   -p, --port <port>            Port (default 8787, or $PORT)
@@ -36,6 +39,7 @@ async function main() {
       'webhook-secret': { type: 'string' },
       delay: { type: 'string' },
       db: { type: 'string' },
+      json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -45,6 +49,10 @@ async function main() {
   if (values.help || !command) return console.log(HELP);
 
   if (command === 'scenarios') {
+    if (values.json) {
+      console.log(JSON.stringify(SCENARIOS.map(({ suffix, name, description }) => ({ suffix, name, description })), null, 2));
+      return;
+    }
     console.log('Simulator: the last four digits of the phone number choose the outcome.\n');
     for (const s of SCENARIOS) console.log(`  …${s.suffix}  ${s.name.padEnd(20)} ${s.description}`);
     console.log('\nExample: +237670000001 (MTN Cameroon) always fails with insufficient_funds.');

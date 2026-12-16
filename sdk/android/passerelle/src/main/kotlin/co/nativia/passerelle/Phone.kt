@@ -25,6 +25,20 @@ public data class Country(
     }
 }
 
+/** Puts a space between groups: "670" in [1, 2, 2] is "6 70". Digits past the last group stay together. */
+internal fun groupDigits(digits: String, groups: List<Int>): String {
+    val out = StringBuilder()
+    var i = 0
+    for (g in groups) {
+        if (i >= digits.length) break
+        if (out.isNotEmpty()) out.append(' ')
+        out.append(digits, i, minOf(i + g, digits.length))
+        i += g
+    }
+    if (i < digits.length) out.append(digits, i, digits.length)
+    return out.toString()
+}
+
 public object Phone {
     /** Keeps the digits a customer typed, dropping a leading 0 trunk prefix the operator does not want. */
     public fun digits(input: String, country: Country): String {
@@ -40,18 +54,7 @@ public object Phone {
     public fun e164(digits: String, country: Country): String = "+${country.callingCode}$digits"
 
     /** "6 70 00 00 00": the national number grouped the way people read it aloud. */
-    public fun format(digits: String, country: Country): String {
-        val out = StringBuilder()
-        var i = 0
-        for (g in country.groups) {
-            if (i >= digits.length) break
-            if (out.isNotEmpty()) out.append(' ')
-            out.append(digits, i, minOf(i + g, digits.length))
-            i += g
-        }
-        if (i < digits.length) out.append(digits, i, digits.length)
-        return out.toString()
-    }
+    public fun format(digits: String, country: Country): String = groupDigits(digits, country.groups)
 
     /** Guesses the operator where prefixes are fixed (Cameroon, Côte d'Ivoire), as the server does. */
     public fun detectOperator(digits: String, country: Country): Operator? {

@@ -8,5 +8,5 @@ export const statusStyles = css`
   :host([status='unconfirmed']) .s { background: var(--pas-color-pending-surface); color: var(--pas-color-pending); }
   :host([status='succeeded']) .s { background: var(--pas-color-success-surface); color: var(--pas-color-success); }
   :host([status='failed']) .s { background: var(--pas-color-danger-surface); color: var(--pas-color-danger); }
-  :host([status='expired']) .s { background: var(--pas-color-surface-sunken); color: var(--pas-color-text-muted); }
+  :host([status='expired']) .s { background: var(--pas-color-surface-sunken); color: var(--ground-muted); }
 `;

@@ -1,8 +1,9 @@
 import { css } from 'lit';
+import { ownGround } from '../../../internal/styles.js';
 
 /** Each variant, padding and radius to its tokens. */
 export const surfaceStyles = css`
-  .s { border-radius: var(--pas-shape-card); background: var(--pas-color-surface); color: var(--pas-color-text); }
+  .s { ${ownGround} border-radius: var(--pas-shape-card); background: var(--pas-color-surface); color: var(--pas-color-text); }
   :host([padding='0']) .s { padding: 0; }
   :host([padding='4']) .s { padding: var(--pas-space-4); }
   :host([padding='5']) .s { padding: var(--pas-space-5); }
@@ -15,7 +16,13 @@ export const surfaceStyles = css`
   :host([radius='sheet']) .s { border-radius: var(--pas-shape-sheet); }
   :host([variant='raised']) .s { box-shadow: var(--pas-shadow-raised); }
   :host([variant='sunken']) .s { background: var(--pas-color-surface-sunken); }
-  :host([variant='inverse']) .s { background: var(--pas-color-surface-inverse); color: var(--pas-color-text-inverse); --pas-color-text: var(--pas-color-text-inverse); }
+  :host([variant='inverse']) .s {
+    /* Empty, not missing: see the base styles. */
+    --pas-in-inverse: ;
+    --pas-color-text: var(--pas-color-text-inverse);
+    --pas-color-text-muted: var(--pas-color-text-inverse-muted);
+    background: var(--pas-color-surface-inverse);
+  }
   :host([variant='glass']) .s {
     background: var(--pas-color-glass);
     backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);

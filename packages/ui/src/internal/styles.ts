@@ -7,6 +7,16 @@ export const base = css`
     font-family: var(--pas-font-family-sans);
     color: var(--pas-color-text);
     -webkit-font-smoothing: antialiased;
+    /*
+     * The text colours for a part that paints its own background. An inverse surface changes the
+     * text colours of everything in it; --pas-in-inverse is set, and empty, only there. It makes
+     * --on-* valid, and the part takes the colours that go with its ground. Elsewhere --on-* is
+     * invalid and the colours of the parent stay.
+     */
+    --on-text: var(--pas-in-inverse) var(--pas-color-on-surface);
+    --on-muted: var(--pas-in-inverse) var(--pas-color-on-surface-muted);
+    --ground-text: var(--on-text, var(--pas-color-text));
+    --ground-muted: var(--on-muted, var(--pas-color-text-muted));
   }
   :host([hidden]) {
     display: none !important;
@@ -29,6 +39,13 @@ export const base = css`
       transition-duration: 1ms !important;
     }
   }
+`;
+
+/** For the rule of a part that paints its own background and holds other components. */
+export const ownGround = css`
+  --pas-in-inverse: initial;
+  --pas-color-text: var(--ground-text);
+  --pas-color-text-muted: var(--ground-muted);
 `;
 
 /** Tabular figures for anything that is compared in columns. */

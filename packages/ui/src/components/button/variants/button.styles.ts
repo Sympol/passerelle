@@ -21,7 +21,7 @@ export const buttonStyles = css`
   :host([variant='ghost']) .b { color: var(--pas-color-text); }
   :host([variant='glass']) .b {
     background: var(--pas-color-glass);
-    color: var(--pas-color-text);
+    color: var(--ground-text);
     backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);
     -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);
     box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge);

@@ -1,8 +1,10 @@
 import { css } from 'lit';
+import { ownGround } from '../../../internal/styles.js';
 
 /** Each side to its tokens and its motion. */
 export const sheetStyles = css`
   dialog {
+    ${ownGround}
     padding: var(--pas-space-6) var(--pas-space-7) var(--pas-space-7);
     color: var(--pas-color-text);
     background: var(--pas-color-glass);

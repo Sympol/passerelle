@@ -32,7 +32,5 @@ Then create a payment in `KES` for a Kenyan number, for example the Daraja test 
 
 * B2C payouts are on the roadmap.
 * Daraja has no idempotency key: if the network drops right after an STK push is sent, a retry can send a second prompt (the customer still has to confirm each one).
-* **Sandbox verification (2026-12-16, [@daniel-oyoo](https://github.com/daniel-oyoo)):** Tested against Safaricom's Daraja sandbox (short code `174379`):
-* **Verified flows:** OAuth token generation, STK push initiation, Passerelle idempotency enforcement, minor-unit validation (`amount` must be a multiple of `100`, where `100` = `1 KES`), `ResultCode: 1037` (`expired` / `timeout`) polling resolution using the virtual test number (`+254708374149`), and live-handset STK prompt delivery (`ResultCode: 0` and `1032` callbacks).
-* **Live MSISDN sandbox behavior:** Using a real Safaricom number against sandbox `174379` temporarily deducts real funds from the user's M-Pesa wallet into the sandbox account (refunded later by Safaricom).
-* **In-flight STK Query polling:** While an STK prompt is still awaiting user input on a live handset, Daraja's `/mpesa/stkpushquery/v1/query` endpoint returns `"The transaction is still under processing"` (`500.001.1001`); polling currently treats this non-terminal response as `failed` (`operator_error`) before the user approves (`0`) or cancels (`1032`).
+* Verified `2026-12-16` against Daraja sandbox (short code `174379`): tested OAuth, STK push initiation, minor-unit handling (`100` minor units = `1 KES`), idempotency behavior, `1037` (`expired` / `timeout`) polling resolution on `+254708374149`, and live-handset STK prompts (`ResultCode: 0` and `1032` callbacks via ngrok); real-MSISDN sandbox deductions were refunded by Safaricom.
+

@@ -189,7 +189,8 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .pick legend { float: left; margin-right: var(--pas-space-5); padding: 0; font-weight: var(--pas-font-weight-semibold); }
 .pick label { position: relative; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pick span { display: grid; place-items: center; min-height: var(--pas-size-control-md); padding: 0 var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); transition: background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
+.pick span { display: grid; place-items: center; min-height: var(--pas-size-control-md); padding: 0 var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); transition: background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out); }
+.pick label:active span, .pg-presets button:active { transform: scale(0.97); }
 .pick label:hover span { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
 .pick input:checked + span { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
 .pick input:focus-visible + span { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
@@ -241,7 +242,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: var(--pas-spa
    --night-0 to --night-5 are the only colours of the light: one hue, from night to glare. */
 .night { --night-0: #060919; --night-1: var(--pas-color-cobalt-900); --night-2: var(--pas-color-cobalt-700); --night-3: var(--pas-color-cobalt-500); --night-4: var(--pas-color-cobalt-300); --night-5: var(--pas-color-cobalt-100);
   --pas-color-text: var(--pas-color-white); --pas-color-text-muted: var(--pas-color-cobalt-200); --pas-color-brand: var(--pas-color-white); --pas-color-focus: var(--pas-color-white);
-  --pas-color-primary: var(--pas-color-white); --pas-color-on-primary: var(--pas-color-cobalt-900); --pas-color-primary-hover: var(--pas-color-cobalt-100);
+  --pas-color-primary: var(--pas-color-white); --pas-color-on-primary: var(--pas-color-cobalt-900); --pas-color-primary-hover: var(--pas-color-cobalt-300);
   --pas-color-secondary: color-mix(in srgb, var(--pas-color-white) 13%, transparent); --pas-color-on-secondary: var(--pas-color-white);
   position: relative; isolation: isolate; overflow: clip; padding: 0; border: 0; border-radius: 89px 34px 0 0; color: var(--pas-color-text-muted); font-size: var(--pas-font-size-body);
   background: linear-gradient(var(--night-0), var(--night-1) 50%, var(--night-2) 72%, var(--night-0)); }
@@ -436,7 +437,7 @@ html:not(.motion) .log li { animation: none; }
 .pg-block { display: grid; gap: var(--pas-space-4); }
 
 .pg-presets { display: flex; flex-wrap: wrap; gap: var(--pas-space-3); }
-.pg-presets button, .pg-scenarios button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--pas-font-size-caption); transition: background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
+.pg-presets button, .pg-scenarios button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--pas-font-size-caption); transition: transform var(--pas-duration-fast) var(--pas-easing-out), background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
 .pg-presets button { padding: var(--pas-space-4) var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); }
 .pg-presets button:hover { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
 .pg-presets button[aria-pressed='true'] { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }

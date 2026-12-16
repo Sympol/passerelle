@@ -53,6 +53,8 @@ Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that si
 
 Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final, and the light of [the night](#the-night), which stops when it leaves the screen. With `prefers-reduced-motion`, states change without moving.
 
+Under the pointer, a button crosses. A quarter disc, the symbol's bank, grows from its minor corner and fills it, while that corner moves to the opposite side (340ms × 1.618, back in 210ms). A pair of buttons mirrors each other, so each one takes the shape of the other. The fill is `primary-hover` on the primary and a 21% tint of `brand` on the rest. A press shrinks the button to 97% in 80ms, and fills it too, so a finger gets the same answer as a pointer.
+
 ## The night
 
 The home page is paper from top to bottom, then ends at night. It is the only place with a glow, film grain and a slow continuous movement, and it stays the only one: used twice, it becomes a background. The one other light on the page is the screen of the phone in step 3, because it is a phone.

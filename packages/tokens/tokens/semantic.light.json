@@ -65,7 +65,7 @@
       "$type": "color"
     },
     "primary-hover": {
-      "$value": "{color.cobalt.600}",
+      "$value": "{color.cobalt.800}",
       "$type": "color"
     },
     "secondary": {

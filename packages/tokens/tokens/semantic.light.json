@@ -131,6 +131,18 @@
     "brand": {
       "$value": "{color.cobalt.500}",
       "$type": "color"
+    },
+    "operator-tile": {
+      "$value": "{color.paper.50}",
+      "$type": "color"
+    },
+    "operator-tile-edge": {
+      "$value": "rgba(20, 24, 29, 0.08)",
+      "$type": "color"
+    },
+    "operator-unknown": {
+      "$value": "{color.ink.400}",
+      "$type": "color"
     }
   },
   "shadow": {

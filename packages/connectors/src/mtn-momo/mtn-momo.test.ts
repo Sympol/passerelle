@@ -42,6 +42,23 @@ describe('MTN MoMo connector', () => {
     assert.deepEqual(c.currencies, ['EUR']);
   });
 
+  it('removes from the message the characters MTN refuses', async () => {
+    const { fn, calls } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 202 }),
+    });
+    const c = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    const sent = async (description: string | null) => {
+      await c.initiate({ ...request, description });
+      return JSON.parse(String(calls.at(-1)!.init.body)).payerMessage;
+    };
+    assert.equal(await sent("L'été : 2 cafe\u0301s (n° 12) & thé, 5 €\n🎉"), 'L été : 2 cafés n 12 thé, 5');
+    assert.equal(await sent('Order 42/A_b-c, ɛwe 10:30 a@b.cm'), 'Order 42/A_b-c, ɛwe 10:30 a@b.cm');
+    assert.equal(await sent('🎉'), 'Payment');
+    assert.equal(await sent(null), 'Payment');
+    assert.equal((await sent('a'.repeat(200))).length, 160);
+  });
+
   it('marks a timeout as maybe received and finds the payment by our id', async () => {
     let found = false;
     const { fn } = mockFetch({

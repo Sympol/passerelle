@@ -70,7 +70,7 @@ export class MtnMomoConnector implements Connector {
         currency: request.currency,
         externalId: request.id,
         payer: { partyIdType: 'MSISDN', partyId: request.phone.replace(/^\+/, '') },
-        payerMessage: (request.description ?? 'Payment').slice(0, 160),
+        payerMessage: messageFrom(request.description),
         payeeNote: request.id,
       },
     });
@@ -149,6 +149,15 @@ export class MtnMomoConnector implements Connector {
     const retryable = res.status >= 500 || res.status === 429;
     return new ConnectorError(`MTN ${step} failed with HTTP ${res.status} ${text.slice(0, 200)}`.trim(), retryable);
   }
+}
+
+/**
+ * The text the customer sees. MTN refuses the whole request when it holds anything but letters,
+ * digits and / + , . : = @ _ - (seen in the sandbox): an apostrophe must not block a payment.
+ */
+function messageFrom(description: string | null | undefined): string {
+  const text = (description ?? '').normalize('NFC').slice(0, 160);
+  return text.replace(/[^\p{L}\p{Nd}/+,.:=@_-]+/gu, ' ').trim() || 'Payment';
 }
 
 /** Formats the first 128 bits of sha256(input) as a version 4 UUID, as MTN requires. */

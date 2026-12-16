@@ -1,6 +1,6 @@
 // Generates the server clients from spec/openapi.yaml (ADR 0011): objects, enums and one method per
 // operation. What is not in the spec (sending requests, errors, webhook signatures) is hand written
-// next to them. The first half is the same for every language; `php()` writes PHP.
+// next to them. The first half is the same for every language; `php()` writes PHP, `python()` Python.
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
@@ -238,6 +238,163 @@ trait Operations
 {
 ${operations(spec).map(phpMethod).join('\n')}}
 `),
+    ],
+  ];
+}
+
+// ---------------------------------------------------------------- Python
+
+const snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+/** A field or argument name: the API's own, except `from`, which Python keeps for itself. */
+const pyName = (key) => (key === 'from' ? 'from_' : key);
+const pyText = (s) => JSON.stringify(s);
+
+const PY_TYPES = { int: 'int', string: 'str', bool: 'bool', date: 'datetime', map: 'dict[str, str]' };
+
+function pyType(t) {
+  // An enum, or the text itself when the server knows a value this version of the client does not.
+  const type = { enum: `${t.name} | str`, model: t.name, list: t.items && `list[${pyType(t.items)}]` }[t.kind] ?? PY_TYPES[t.kind];
+  return t.nullable ? `${type} | None` : type;
+}
+
+function pyRead(t, value, orNone = value) {
+  const read = {
+    date: `datetime.fromisoformat(${value})`,
+    enum: `_enum(${t.name}, ${value})`,
+    model: `${t.name}.from_dict(${value})`,
+    list: t.items?.kind === 'model' ? `[${t.items.name}.from_dict(item) for item in ${value}]` : undefined,
+  }[t.kind];
+  if (!read) return orNone;
+  return t.nullable ? `None if ${orNone} is None else ${read}` : read;
+}
+
+/** A docstring, indented. Text only: the spec has no backslash and no triple quote. */
+function pyDoc(lines, indent) {
+  const text = lines.filter((l) => l !== undefined).flatMap((l) => l.trimEnd().split('\n'));
+  while (text.at(-1) === '') text.pop();
+  if (!text.length) return '';
+  return `${text.map((l, i) => (i ? `${indent}${l}` : `${indent}"""${l}`).trimEnd()).join('\n')}${text.length > 1 ? `\n${indent}` : ''}"""\n`;
+}
+
+const pyEnum = ({ name, description, values }) => `class ${name}(StrEnum):
+${description ? `${pyDoc([description], '    ')}\n` : ''}${values.map((v) => `    ${v.replace(/\W/g, '_').toUpperCase()} = ${pyText(v)}`).join('\n')}
+`;
+
+const pyModel = ({ name, description, fields }) => `@dataclass(frozen=True, slots=True, kw_only=True)
+class ${name}:
+${description ? `${pyDoc([description], '    ')}\n` : ''}${fields.map((f) => `    ${pyName(f.key)}: ${pyType(f.type)}\n${f.description ? pyDoc([f.description], '    ') : ''}`).join('')}    raw: dict[str, Any] = field(repr=False)
+    """The JSON Passerelle sent, to pass on to your app. Holds any field newer than this version of the client"""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        return cls(
+${fields.map((f) => `            ${pyName(f.key)}=${pyRead(f.type, `data[${pyText(f.key)}]`, f.type.nullable ? `data.get(${pyText(f.key)})` : undefined)},`).join('\n')}
+            raw=data,
+        )
+`;
+
+function pyMethod(op) {
+  const map = (f) => f.type.kind === 'map';
+  const args = [
+    ...(op.body ?? []).map((f) => ({
+      name: pyName(f.key),
+      type: map(f) ? `Mapping[str, str]${f.type.nullable ? ' | None' : ''}` : pyType(f.type),
+      text: f.description,
+      default: f.required ? undefined : 'None',
+    })),
+    ...op.query.map((q) => ({ name: pyName(q.key), type: pyType(q.type), default: String(q.default) })),
+    ...(op.idempotencyKey ? [{ name: 'idempotency_key', type: 'str | None', text: `${op.idempotencyKey.description} A random one when you give none.`, default: 'None' }] : []),
+  ];
+  const documented = args.filter((a) => a.text);
+  const doc = [
+    `${op.summary}.`,
+    ...(op.description ? ['', op.description] : []),
+    ...(documented.length ? ['', 'Args:', ...documented.map((a) => `    ${a.name}: ${a.text.trim().replace(/\n/g, ' ')}`)] : []),
+  ];
+  const path = op.path.replace(/\{(\w+)\}/g, (_, p) => `{quote(${p}, safe='')}`);
+  const value = (f) => (map(f) ? `None if ${pyName(f.key)} is None else dict(${pyName(f.key)})` : pyName(f.key));
+  const call = [
+    pyText(op.method),
+    `${path === op.path ? '' : 'f'}${pyText(path)}`,
+    ...(op.query.length ? [`query={${op.query.map((q) => `${pyText(q.key)}: ${pyName(q.key)}`).join(', ')}}`] : []),
+    ...(op.body ? [`body={\n${op.body.map((f) => `                ${pyText(f.key)}: ${value(f)},`).join('\n')}\n            }`] : []),
+    ...(op.idempotencyKey ? ['idempotency_key=token_hex(16) if idempotency_key is None else idempotency_key'] : []),
+  ];
+  const request = op.body ? `self._request(\n            ${call.join(',\n            ')},\n        )` : `self._request(${call.join(', ')})`;
+  const self = ['self', ...op.pathParams.map((p) => `${p}: str`)];
+  const signature = [...self, ...(args.length ? ['*'] : []), ...args.map((a) => `${a.name}: ${a.type}${a.default === undefined ? '' : ` = ${a.default}`}`)];
+  const open = args.length > 1 ? `(\n        ${signature.join(',\n        ')},\n    )` : `(${signature.join(', ')})`;
+  const result = op.returns?.kind === 'list' ? pyRead(op.returns, `${request}["data"]`) : op.returns ? pyRead(op.returns, request) : request;
+  return `    def ${snake(op.id)}${open} -> ${op.returns ? pyType(op.returns) : 'None'}:
+${pyDoc(doc, '        ')}        ${op.returns ? 'return ' : ''}${result}
+`;
+}
+
+/** Every generated file of the Python client: path from the repository root, and content. */
+export function python(spec = readSpec()) {
+  const { enums, models } = schemas(spec);
+  const src = 'sdk/python/src/nativia_passerelle';
+  const calls = operations(spec);
+  const returned = new Set(calls.map((op) => op.returns?.items?.name ?? op.returns?.name).filter(Boolean));
+  const given = new Set(calls.flatMap((op) => (op.body ?? []).map((f) => f.type.name).filter(Boolean)));
+  return [
+    [
+      `${src}/models.py`,
+      `# ${BANNER}
+"""What the API answers with."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Self, TypeVar
+
+__all__ = [
+${[...enums, ...models].map((x) => `    ${pyText(x.name)},`).sort().join('\n')}
+]
+
+_E = TypeVar("_E", bound=StrEnum)
+
+
+def _enum(kind: type[_E], value: str) -> _E | str:
+    """The enum, or the text itself when the server knows a value this version of the client does not."""
+    try:
+        return kind(value)
+    except ValueError:
+        return value
+
+
+${[...enums.map(pyEnum), ...models.map(pyModel)].join('\n\n')}`,
+    ],
+    [
+      `${src}/_operations.py`,
+      `# ${BANNER}
+from __future__ import annotations
+
+from collections.abc import Mapping
+from secrets import token_hex
+from typing import Any
+from urllib.parse import quote
+
+from .models import ${[...returned, ...given].sort().join(', ')}
+
+
+class Operations:
+    """One method per call of the API."""
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: Mapping[str, int] | None = None,
+        body: Mapping[str, Any] | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        raise NotImplementedError
+
+${calls.map(pyMethod).join('\n')}`,
     ],
   ];
 }

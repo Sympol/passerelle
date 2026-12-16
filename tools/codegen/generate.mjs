@@ -5,7 +5,7 @@
 //   design/content/web-checkout.{fr,en}.arb   ->  packages/ui copy (TypeScript)
 //   design/operators/operators.json           ->  TypeScript, Kotlin, Dart and Swift operator lists
 //   design/connectors/connectors.json         ->  packages/connectors registry (TypeScript)
-//   spec/openapi.yaml                         ->  PHP client (openapi.mjs)
+//   spec/openapi.yaml                         ->  PHP and Python clients (openapi.mjs)
 //
 // Generated files are committed. `node tools/codegen/generate.mjs` writes them (after `npm install`);
 // `--check` fails when one is out of date (CI runs it).
@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flatten, resolve } from '../../packages/tokens/scripts/build.mjs';
-import { php } from './openapi.mjs';
+import { php, python } from './openapi.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (path) => JSON.parse(readFileSync(join(repo, path), 'utf8'));
@@ -367,6 +367,7 @@ export function outputs() {
     [`${reactNative}/strings.generated.ts`, typescriptCopy(forPlatform(sheet, 'react-native'), 'STRINGS', 'PasserelleStrings')],
     [`${reactNative}/operator.generated.ts`, reactNativeOperators(ops)],
     ...php(),
+    ...python(),
   ];
 }
 

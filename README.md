@@ -62,7 +62,7 @@ That said, Passerelle is open source (Apache 2.0): you are free to build your ow
 - **Signed webhooks** (HMAC-SHA256, replay protection) delivered at least once with automatic retries.
 - **Idempotency keys** on every write. The key is reserved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one.
 - **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and emits exactly one final event.
-- **Operator detection** from the phone number (Cameroon today, more countries welcome).
+- **Operator detection** from the phone number (Cameroon, Côte d'Ivoire and Kenya today, more countries welcome).
 - **A design system** of Web Components (`<pas-checkout>`, `<pas-amount>`...) that work in plain HTML, React, Vue, Angular and Svelte.
 - **No runtime dependency** on the server side, Node.js 22+, a single Docker image.
 

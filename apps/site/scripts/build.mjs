@@ -26,4 +26,6 @@ renameSync(join(out, 'assets/site-styles.css'), join(out, 'assets/site.css'));
 for (const f of readdirSync(join(root, 'src'))) if (f.endsWith('.html') || f.endsWith('.svg') || f.endsWith('.png')) copyFileSync(join(root, 'src', f), join(out, f));
 // Photos (see src/images/CREDITS.md for their licence and authors).
 cpSync(join(root, 'src/images'), join(out, 'images'), { recursive: true });
+// The payment sheet in the SDK section: the iOS SDK's own screenshots, so the site never shows an old one.
+for (const n of ['filled', 'waiting', 'paid']) copyFileSync(join(root, '../../sdk/ios/screenshots', `${n}.png`), join(out, 'images', `sheet-${n}.png`));
 console.log('site: built dist/');

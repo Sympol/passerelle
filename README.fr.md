@@ -294,7 +294,7 @@ Toutes les contributions comptent : un connecteur pour votre pays, un correctif,
 | [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
 | [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
 | [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5), [#6](https://github.com/nativia-co/passerelle/issues/6) Tester un connecteur sur un vrai bac à sable | Votre compte sandbox et un compte rendu, rien de plus |
+| [#4](https://github.com/nativia-co/passerelle/issues/4), [#5](https://github.com/nativia-co/passerelle/issues/5) Tester un connecteur sur un vrai bac à sable | Votre compte sandbox et un compte rendu, rien de plus |
 
 Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le même travail. Lisez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation tient en un `npm install`.
 
@@ -302,7 +302,7 @@ Commentez l'issue pour la prendre, afin que deux personnes ne fassent pas le mê
 
 Merci à toutes les personnes qui testent, relisent ou écrivent du code pour Passerelle. Votre avatar apparaît ici dès que votre contribution est fusionnée.
 
-<a href="https://github.com/nativia-co/passerelle/graphs/contributors"><img src="https://contrib.rocks/image?repo=nativia-co/passerelle" alt="Contributeurs de Passerelle"></a>
+<a href="https://github.com/nativia-co/passerelle/graphs/contributors"><img src="https://nativia-co.github.io/passerelle/contributors.svg" alt="Contributeurs de Passerelle"></a>
 
 ## Licence
 

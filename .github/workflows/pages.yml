@@ -4,12 +4,12 @@ name: Website
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
 on:
   push:
-    branches: [main]
-    paths: ['apps/site/**', 'packages/ui/**', 'packages/tokens/**', '.github/workflows/pages.yml']
+    branches: [main] # every push: a merged pull request can bring a new contributor
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -28,6 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: node tools/contributors.mjs apps/site/dist/contributors.svg
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/site/dist

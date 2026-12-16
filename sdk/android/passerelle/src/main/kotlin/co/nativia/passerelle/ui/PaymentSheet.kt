@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,14 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import co.nativia.passerelle.Checkout
@@ -49,6 +40,34 @@ import co.nativia.passerelle.PaymentSheetController
 import co.nativia.passerelle.PaymentStatus
 import co.nativia.passerelle.R
 import co.nativia.passerelle.SheetState
+import co.nativia.passerelle.ui.components.amount.PasAmount
+import co.nativia.passerelle.ui.components.amount.models.AmountUiModel
+import co.nativia.passerelle.ui.components.badge.PasBadge
+import co.nativia.passerelle.ui.components.badge.models.BadgeUiModel
+import co.nativia.passerelle.ui.components.button.PasButton
+import co.nativia.passerelle.ui.components.button.models.ButtonUiModel
+import co.nativia.passerelle.ui.components.crossing.PasCrossing
+import co.nativia.passerelle.ui.components.crossing.models.CrossingUiModel
+import co.nativia.passerelle.ui.components.crossing.models.PasCrossingState
+import co.nativia.passerelle.ui.components.label.PasLabel
+import co.nativia.passerelle.ui.components.label.models.LabelUiModel
+import co.nativia.passerelle.ui.components.operatorchoice.PasOperatorChoice
+import co.nativia.passerelle.ui.components.operatorchoice.models.OperatorChoiceUiModel
+import co.nativia.passerelle.ui.components.operatorchoice.models.OperatorOptionUiModel
+import co.nativia.passerelle.ui.components.phonefield.PasPhoneField
+import co.nativia.passerelle.ui.components.phonefield.models.PhoneFieldUiModel
+import co.nativia.passerelle.ui.components.summary.PasSummary
+import co.nativia.passerelle.ui.components.summary.models.PasSummaryValue
+import co.nativia.passerelle.ui.components.summary.models.SummaryRowUiModel
+import co.nativia.passerelle.ui.components.summary.models.SummaryUiModel
+import co.nativia.passerelle.ui.components.text.PasText
+import co.nativia.passerelle.ui.components.text.models.PasTextAlign
+import co.nativia.passerelle.ui.components.text.models.PasTextAnnounce
+import co.nativia.passerelle.ui.components.text.models.PasTextStyle
+import co.nativia.passerelle.ui.components.text.models.PasTextTone
+import co.nativia.passerelle.ui.components.text.models.TextUiModel
+import co.nativia.passerelle.ui.tokens.PasDuration
+import co.nativia.passerelle.ui.tokens.PasSize
 
 /**
  * The payment sheet as a bottom sheet over your screen.
@@ -71,7 +90,7 @@ public fun PaymentSheetDialog(checkout: Checkout, backend: PaymentBackend, onRes
     ) {
         PasserelleTheme {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                PaymentSheet(controller, onResult, Modifier.widthIn(max = 480.dp))
+                PaymentSheet(controller, onResult, Modifier.widthIn(max = PasSize.sheetMaxWidth))
             }
         }
     }
@@ -95,11 +114,11 @@ public fun PaymentSheet(controller: PaymentSheetController, onResult: (PaymentRe
             .padding(start = Space.s6, end = Space.s6, top = Space.s5, bottom = Space.s6),
     ) {
         // Grabber: a short line on the golden ratio of the minor corner.
-        Box(Modifier.align(Alignment.CenterHorizontally).width(34.dp).height(5.dp).clip(Shapes.badge).background(c.lineStrong))
+        Box(Modifier.align(Alignment.CenterHorizontally).width(PasSize.grabberWidth).height(PasSize.grabberHeight).clip(Shapes.badge).background(c.lineStrong))
         Spacer(Modifier.height(Space.s6))
         Header(checkout, french)
         Spacer(Modifier.height(Space.s6))
-        AnimatedContent(controller.state::class, transitionSpec = { fadeIn(tween(377)) togetherWith fadeOut(tween(233)) }, label = "step") {
+        AnimatedContent(controller.state::class, transitionSpec = { fadeIn(tween(PasDuration.stepIn)) togetherWith fadeOut(tween(PasDuration.stepOut)) }, label = "step") {
             when (val s = controller.state) {
                 is SheetState.Entering -> EnterStep(controller, s, french, onCancel = { onResult(PaymentResult.Cancelled(null)) })
                 is SheetState.Sending -> EnterStep(controller, SheetState.Entering(s.operator, s.digits), french, sending = true, onCancel = {})
@@ -112,52 +131,68 @@ public fun PaymentSheet(controller: PaymentSheetController, onResult: (PaymentRe
 
 @Composable
 private fun Header(checkout: Checkout, french: Boolean) {
-    val c = PasserelleTheme.colors
+    val figures = Money.formatAmount(checkout.amount, checkout.currency, french)
+    val unit = Money.currencyLabel(checkout.currency)
     Column {
-        Text(stringResource(R.string.pas_paying), PasserelleTheme.type.caption, c.textMuted)
-        Text(checkout.merchant, PasserelleTheme.type.lead.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
+        PasText(TextUiModel.Plain(stringResource(R.string.pas_paying), PasTextStyle.Caption, PasTextTone.Muted))
+        PasText(TextUiModel.Plain(checkout.merchant, PasTextStyle.LeadStrong, heading = true))
         Spacer(Modifier.height(Space.s5))
-        AmountText(checkout.amount, checkout.currency, french)
+        PasAmount(AmountUiModel.Display(figures, unit, contentDescription = "$figures $unit"))
     }
 }
 
 @Composable
 private fun EnterStep(controller: PaymentSheetController, s: SheetState.Entering, french: Boolean, onCancel: () -> Unit, sending: Boolean = false) {
-    val c = PasserelleTheme.colors
     val checkout = controller.checkout
     val total = "${Money.formatAmount(checkout.amount, checkout.currency, french)} ${Money.currencyLabel(checkout.currency)}"
     Column {
         if (checkout.operators.size > 1) {
-            FieldLabel(stringResource(R.string.pas_operator))
-            OperatorChoice(checkout.operators, s.operator, controller::selectOperator)
+            val operators = checkout.operators
+            val logo = LocalOperatorLogo.current
+            PasLabel(LabelUiModel.Field(stringResource(R.string.pas_operator)))
+            PasOperatorChoice(
+                OperatorChoiceUiModel.Grid(
+                    options = operators.map { OperatorOptionUiModel(it.displayName, it.brand) },
+                    selectedIndex = operators.indexOf(s.operator).takeIf { it >= 0 },
+                ),
+                onOptionSelected = { controller.selectOperator(operators[it]) },
+                mark = logo?.let { draw -> { index -> draw(operators[index], PasSize.logo) } },
+            )
             Spacer(Modifier.height(Space.s6))
         }
-        PhoneField(
-            label = stringResource(R.string.pas_phone),
-            country = checkout.country,
-            digits = s.digits,
-            onChange = controller::typeNumber,
+        val label = stringResource(R.string.pas_phone)
+        val prefix = "+${checkout.country.callingCode}"
+        PasPhoneField(
+            PhoneFieldUiModel.National(
+                label = label,
+                prefix = prefix,
+                digits = s.digits,
+                groups = checkout.country.groups,
+                contentDescription = "$label, $prefix",
+                hint = stringResource(R.string.pas_phone_hint),
+                error = s.error?.let { if (it == "generic") stringResource(R.string.pas_error_generic) else it },
+            ),
+            onValueChange = controller::typeNumber,
             onDone = controller::pay,
-            hint = stringResource(R.string.pas_phone_hint),
-            error = s.error?.let { if (it == "generic") stringResource(R.string.pas_error_generic) else it },
         )
         Spacer(Modifier.height(Space.s7))
         PasButton(
-            if (sending) stringResource(R.string.pas_sending) else stringResource(R.string.pas_pay, total),
+            ButtonUiModel.Primary(
+                label = if (sending) stringResource(R.string.pas_sending) else stringResource(R.string.pas_pay, total),
+                enabled = controller.canPay && !sending,
+            ),
             onClick = controller::pay,
-            enabled = controller.canPay && !sending,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(Space.s4))
-        PasButton(stringResource(R.string.pas_cancel), onCancel, Modifier.fillMaxWidth(), primary = false, enabled = !sending)
+        PasButton(ButtonUiModel.Secondary(stringResource(R.string.pas_cancel), enabled = !sending), onCancel, Modifier.fillMaxWidth())
         Spacer(Modifier.height(Space.s6))
-        Text(stringResource(R.string.pas_never_pin), PasserelleTheme.type.caption, c.textMuted, Modifier.fillMaxWidth(), TextAlign.Center)
+        PasText(TextUiModel.Plain(stringResource(R.string.pas_never_pin), PasTextStyle.Caption, PasTextTone.Muted, PasTextAlign.Center), Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, onCancel: () -> Unit) {
-    val c = PasserelleTheme.colors
     val p = s.payment
     val uri = LocalUriHandler.current
     // Non-breaking spaces keep the masked number on one line.
@@ -166,55 +201,43 @@ private fun WaitStep(controller: PaymentSheetController, s: SheetState.Waiting, 
     val unconfirmed = p.status == PaymentStatus.Unconfirmed
     val title = stringResource(if (unconfirmed) R.string.pas_status_unconfirmed else R.string.pas_status_pending)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Crossing(PaymentStatus.Pending, title, Modifier.width(89.dp))
+        PasCrossing(CrossingUiModel.Status(PasCrossingState.Waiting, title))
         Spacer(Modifier.height(Space.s6))
-        Text(
-            title,
-            PasserelleTheme.type.title,
-            align = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        PasText(TextUiModel.Plain(title, PasTextStyle.Title, align = PasTextAlign.Center, announce = PasTextAnnounce.Polite))
         Spacer(Modifier.height(Space.s4))
-        Text(
-            if (unconfirmed) stringResource(R.string.pas_detail_unconfirmed) else instructions(p.operator, phone),
-            PasserelleTheme.type.body,
-            c.textMuted,
-            align = TextAlign.Center,
+        PasText(
+            TextUiModel.Plain(
+                if (unconfirmed) stringResource(R.string.pas_detail_unconfirmed) else instructions(p.operator, phone),
+                tone = PasTextTone.Muted,
+                align = PasTextAlign.Center,
+            ),
         )
         if (s.secondsLeft != null && !unconfirmed) {
             Spacer(Modifier.height(Space.s5))
             val m = s.secondsLeft / 60
             val sec = (s.secondsLeft % 60).toString().padStart(2, '0')
-            Box(Modifier.clip(Shapes.badge).background(c.pendingSurface).padding(horizontal = Space.s5, vertical = Space.s3)) {
-                Text(stringResource(R.string.pas_expires_in, "$m:$sec"), PasserelleTheme.type.mono, c.pending)
-            }
+            PasBadge(BadgeUiModel.Countdown(stringResource(R.string.pas_expires_in, "$m:$sec")))
         }
         if (s.offline) {
             Spacer(Modifier.height(Space.s4))
-            Text(stringResource(R.string.pas_offline), PasserelleTheme.type.caption, c.textMuted, align = TextAlign.Center)
+            PasText(TextUiModel.Plain(stringResource(R.string.pas_offline), PasTextStyle.Caption, PasTextTone.Muted, PasTextAlign.Center))
         }
         Spacer(Modifier.height(Space.s7))
         val redirect = p.redirectUrl
         if (redirect != null && p.operator != null && !unconfirmed) {
-            PasButton(stringResource(R.string.pas_open_operator, p.operator.displayName), { uri.openUri(redirect) }, Modifier.fillMaxWidth())
+            PasButton(ButtonUiModel.Primary(stringResource(R.string.pas_open_operator, p.operator.displayName)), { uri.openUri(redirect) }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(Space.s4))
-            PasButton(stringResource(R.string.pas_check_again), controller::refreshNow, Modifier.fillMaxWidth(), primary = false)
+            PasButton(ButtonUiModel.Secondary(stringResource(R.string.pas_check_again)), controller::refreshNow, Modifier.fillMaxWidth())
         } else {
-            PasButton(stringResource(R.string.pas_check_again), controller::refreshNow, Modifier.fillMaxWidth(), primary = false)
+            PasButton(ButtonUiModel.Secondary(stringResource(R.string.pas_check_again)), controller::refreshNow, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(Space.s4))
-        Text(
-            stringResource(if (unconfirmed) R.string.pas_close else R.string.pas_cancel),
-            PasserelleTheme.type.button,
-            c.textMuted,
-            Modifier.clip(Shapes.buttonSecondary).clickable(role = Role.Button, onClick = onCancel).padding(Space.s4),
-        )
+        PasButton(ButtonUiModel.Quiet(stringResource(if (unconfirmed) R.string.pas_close else R.string.pas_cancel)), onCancel)
     }
 }
 
 @Composable
 private fun DoneStep(controller: PaymentSheetController, p: Payment, onResult: (PaymentResult) -> Unit) {
-    val c = PasserelleTheme.colors
     val ok = p.status == PaymentStatus.Succeeded
     val title = when (p.status) {
         PaymentStatus.Succeeded -> R.string.pas_status_succeeded
@@ -226,32 +249,39 @@ private fun DoneStep(controller: PaymentSheetController, p: Payment, onResult: (
         p.status == PaymentStatus.Expired -> stringResource(R.string.pas_detail_expired)
         else -> listOfNotNull(failureReason(p.failureCode), stringResource(R.string.pas_detail_failed)).joinToString(" ")
     }
+    val crossing = when (p.status) {
+        PaymentStatus.Succeeded -> PasCrossingState.Joined
+        PaymentStatus.Expired -> PasCrossingState.Faded
+        else -> PasCrossingState.Parted
+    }
     val result = when (p.status) {
         PaymentStatus.Succeeded -> PaymentResult.Succeeded(p)
         PaymentStatus.Expired -> PaymentResult.Expired(p)
         else -> PaymentResult.Failed(p)
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Crossing(p.status, stringResource(title), Modifier.width(89.dp))
+        PasCrossing(CrossingUiModel.Status(crossing, stringResource(title)))
         Spacer(Modifier.height(Space.s6))
-        Text(stringResource(title), PasserelleTheme.type.title, align = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+        PasText(TextUiModel.Plain(stringResource(title), PasTextStyle.Title, align = PasTextAlign.Center, announce = PasTextAnnounce.Assertive))
         Spacer(Modifier.height(Space.s4))
-        Text(detail, PasserelleTheme.type.body, c.textMuted, align = TextAlign.Center)
+        PasText(TextUiModel.Plain(detail, tone = PasTextTone.Muted, align = PasTextAlign.Center))
         Spacer(Modifier.height(Space.s6))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-        Spacer(Modifier.height(Space.s4))
-        p.reference?.let { SummaryRow(stringResource(R.string.pas_reference), it, mono = true) }
-        p.operator?.let { SummaryRow(stringResource(R.string.pas_summary_operator), it.displayName) }
-        if (p.phone.isNotBlank()) SummaryRow(stringResource(R.string.pas_summary_number), p.phone, mono = true)
-        Spacer(Modifier.height(Space.s4))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        PasSummary(
+            SummaryUiModel.Receipt(
+                listOfNotNull(
+                    p.reference?.let { SummaryRowUiModel(stringResource(R.string.pas_reference), it, PasSummaryValue.Number) },
+                    p.operator?.let { SummaryRowUiModel(stringResource(R.string.pas_summary_operator), it.displayName) },
+                    p.phone.takeIf { it.isNotBlank() }?.let { SummaryRowUiModel(stringResource(R.string.pas_summary_number), it, PasSummaryValue.Number) },
+                ),
+            ),
+        )
         Spacer(Modifier.height(Space.s7))
         if (ok) {
-            PasButton(stringResource(R.string.pas_close), { onResult(result) }, Modifier.fillMaxWidth())
+            PasButton(ButtonUiModel.Primary(stringResource(R.string.pas_close)), { onResult(result) }, Modifier.fillMaxWidth())
         } else {
-            PasButton(stringResource(R.string.pas_retry), controller::retry, Modifier.fillMaxWidth())
+            PasButton(ButtonUiModel.Primary(stringResource(R.string.pas_retry)), controller::retry, Modifier.fillMaxWidth())
             Spacer(Modifier.height(Space.s4))
-            PasButton(stringResource(R.string.pas_close), { onResult(result) }, Modifier.fillMaxWidth(), primary = false)
+            PasButton(ButtonUiModel.Secondary(stringResource(R.string.pas_close)), { onResult(result) }, Modifier.fillMaxWidth())
         }
     }
 }

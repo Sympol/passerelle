@@ -201,8 +201,8 @@ export function kotlinOperators(list) {
 package co.nativia.passerelle
 
 /** The mobile money operators Passerelle knows. \`id\` is the value used by the API. */
-public enum class Operator(public val id: String, public val displayName: String, internal val color: Long) {
-${list.map((o) => `    ${o.kotlin}("${o.id}", "${o.name}", 0xFF${o.hex.slice(1)}),`).join('\n')}
+public enum class Operator(public val id: String, public val displayName: String) {
+${list.map((o) => `    ${o.kotlin}("${o.id}", "${o.name}"),`).join('\n')}
     ;
 
     public companion object {

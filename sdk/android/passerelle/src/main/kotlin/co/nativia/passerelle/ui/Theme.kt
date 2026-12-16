@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import co.nativia.passerelle.R
+import co.nativia.passerelle.ui.tokens.PasAlpha
 
 /** Colours of the Passerelle design system (packages/tokens). One colour, one meaning. */
 @Immutable
@@ -41,7 +42,7 @@ public data class PasserelleColors(
     val scrim: Color,
 ) {
     /** The field well: a tint of the text colour, so it reads on any surface. */
-    val well: Color get() = text.copy(alpha = 0.06f)
+    val well: Color get() = text.copy(alpha = PasAlpha.well)
 
     public companion object {
         public val Light: PasserelleColors = PasserelleColors(

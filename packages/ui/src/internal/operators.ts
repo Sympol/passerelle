@@ -11,4 +11,4 @@ export const OPERATORS: Record<string, OperatorInfo> = Object.fromEntries(
   OPERATOR_REGISTRY.map((o) => [o.id, { name: o.name, color: o.color }]),
 );
 
-export const operatorInfo = (id: string): OperatorInfo => OPERATORS[id] ?? { name: id, color: 'var(--pas-color-ink-400)' };
+export const operatorInfo = (id: string): OperatorInfo => OPERATORS[id] ?? { name: id, color: 'var(--pas-color-operator-unknown)' };

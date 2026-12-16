@@ -1,5 +1,5 @@
 // Generates the tokens of the native SDKs from the same JSON files as the web:
-// Dart for sdk/flutter, Swift for sdk/ios, TypeScript for sdk/react-native. Run with `node scripts/build-native.mjs`.
+// Dart for sdk/flutter, Swift for sdk/ios, Kotlin for sdk/android, TypeScript for sdk/react-native. Run with `node scripts/build-native.mjs`.
 // The generated files are committed; a test fails when they are out of date.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -218,6 +218,46 @@ extension Color {
 `;
 }
 
+/**
+ * What the Compose components need beyond the public theme (PasserelleColors, Space, Shapes and
+ * PasserelleType in Theme.kt, which apps can replace).
+ */
+export function kotlin(t) {
+  const float = (n) => `${n}f`;
+  return `// ${HEADER}
+package co.nativia.passerelle.ui.tokens
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Operator brand colours, for the neutral marks. */
+internal object PasOperatorColors {
+${t.operators.map(([k, v]) => `    val ${k}: Color = Color(${v})`).join('\n')}
+}
+
+internal object PasSize {
+${t.size.map(([k, v]) => `    val ${k}: Dp = ${v}.dp`).join('\n')}
+}
+
+/** Milliseconds. */
+internal object PasDuration {
+${t.duration.map(([k, v]) => `    const val ${k}: Int = ${v}`).join('\n')}
+}
+
+internal object PasAlpha {
+${t.alpha.map(([k, v]) => `    const val ${k}: Float = ${float(v)}`).join('\n')}
+}
+
+/** The one easing of the system: fast start, long soft landing. */
+internal object PasEasing {
+    val out: Easing = CubicBezierEasing(${t.easeOut.map(float).join(', ')})
+}
+`;
+}
+
 export function reactNative(t) {
   // React Native reads #RRGGBBAA; the shared value is 0xAARRGGBB.
   const hex = (v) => `'#${v.slice(4)}${v.slice(2, 4) === 'FF' ? '' : v.slice(2, 4)}'`;
@@ -285,11 +325,12 @@ export const PasEaseOut = [${t.easeOut.join(', ')}] as const;
 `;
 }
 
-const RENDER = { dart, swift, reactNative };
+const RENDER = { dart, swift, kotlin, reactNative };
 
 export const OUTPUTS = {
   dart: join(repo, 'sdk/flutter/lib/src/design/tokens/pas_tokens.g.dart'),
   swift: join(repo, 'sdk/ios/Sources/Passerelle/DesignSystem/Tokens/PasTokens.generated.swift'),
+  kotlin: join(repo, 'sdk/android/passerelle/src/main/kotlin/co/nativia/passerelle/ui/tokens/PasTokens.generated.kt'),
   reactNative: join(repo, 'sdk/react-native/src/design/tokens/tokens.generated.ts'),
 };
 

@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import co.nativia.passerelle.ui.LocalOperatorLogo
 import co.nativia.passerelle.ui.PasserelleColors
 import co.nativia.passerelle.ui.PasserelleTheme
 import co.nativia.passerelle.ui.PaymentSheet
@@ -39,10 +43,22 @@ class SheetScreenshots {
         status = PaymentStatus.Pending, reference = "CMD-1042", expiresAt = null,
     )
 
-    private fun shoot(name: String, dark: Boolean = false, checkout: Checkout = this.checkout, state: (PaymentSheetController) -> Unit) {
+    private fun shoot(
+        name: String,
+        dark: Boolean = false,
+        checkout: Checkout = this.checkout,
+        neutralMarks: Boolean = false,
+        focusNumber: Boolean = false,
+        state: (PaymentSheetController) -> Unit,
+    ) {
         compose.setContent {
-            Screen(dark, checkout) { c -> state(c) }
+            if (neutralMarks) {
+                CompositionLocalProvider(LocalOperatorLogo provides null) { Screen(dark, checkout) { c -> state(c) } }
+            } else {
+                Screen(dark, checkout) { c -> state(c) }
+            }
         }
+        if (focusNumber) compose.onNode(hasSetTextAction()).requestFocus()
         compose.mainClock.advanceTimeBy(2_000)
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
@@ -100,4 +116,35 @@ class SheetScreenshots {
         dark = true,
         checkout = checkout.copy(operators = listOf(Operator.MtnMomo, Operator.OrangeMoney, Operator.Wave, Operator.Mpesa)),
     ) { it.selectOperator(Operator.Mpesa) }
+
+    private val sixOperators = checkout.copy(operators = Operator.entries)
+
+    @Test fun neutralMarks() = shoot("12-marques-neutres", checkout = sixOperators, neutralMarks = true) { it.selectOperator(Operator.Wave) }
+
+    @Test fun neutralMarksDark() = shoot("13-marques-neutres-sombre", dark = true, checkout = sixOperators, neutralMarks = true) { it.selectOperator(Operator.Wave) }
+
+    /** Moov Money has no logo: the sheet falls back to its neutral mark among the logos. */
+    @Test fun sixOperators() = shoot("14-six-operateurs", checkout = sixOperators) { it.selectOperator(Operator.MoovMoney) }
+
+    @Test fun numberFocused() = shoot("15-numero-actif", focusNumber = true) { it.typeNumber("6700") }
+
+    @Test fun numberFocusedDark() = shoot("16-numero-actif-sombre", dark = true, focusNumber = true) { it.typeNumber("6700") }
+
+    @Test fun expired() = shoot("17-expire") { it.state = SheetState.Done(pending.copy(status = PaymentStatus.Expired)) }
+
+    @Test fun errorDark() = shoot("18-erreur-sombre", dark = true) {
+        it.typeNumber("670000000")
+        it.state = SheetState.Entering(Operator.MtnMomo, "670000000", error = "generic")
+    }
+
+    @Test fun failedDark() = shoot("19-echec-sombre", dark = true) {
+        it.state = SheetState.Done(pending.copy(status = PaymentStatus.Failed, failureCode = "insufficient_funds"))
+    }
+
+    @Test fun succeededDark() = shoot("20-paye-sombre", dark = true) { it.state = SheetState.Done(pending.copy(status = PaymentStatus.Succeeded)) }
+
+    @Test fun offline() = shoot("21-hors-ligne") { it.state = SheetState.Waiting(pending, secondsLeft = 65, offline = true) }
+
+    @Config(qualifiers = "fr-w390dp-h844dp-xxhdpi", fontScale = 1.5f)
+    @Test fun largeText() = shoot("22-texte-agrandi") { it.typeNumber("670000000") }
 }

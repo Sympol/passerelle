@@ -26,4 +26,4 @@ The web has no `internal` keyword, so visibility is enforced by: the `exports` m
 
 **Consequences.** New components follow the layout immediately; the 14 existing ones migrate one by one, behind screenshot tests, so nothing changes visually. `pas-status` loses its built-in labels, which move to the feature layer ([0010](0010-ui-and-elements.md)). Mobile SDKs apply the same rules with their platform idioms; the shared parts (tokens, copy, operators, checkout states) come from [0011](0011-shared-contracts.md).
 
-**Status.** Accepted.
+**Status.** Accepted. Every platform follows it since December 2026. On the web, `pas-icon` and `pas-logo` stay one file each: they have one look, so nothing to resolve. The elements keep their attributes and build the model inside; the public `model` property is not there yet.

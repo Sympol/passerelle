@@ -62,6 +62,16 @@ Confirm the order on your server from the signed webhook, not from `onResult`: t
 - `PaymentSheet(controller, onResult)` is the bare content, to place in your own screen or sheet.
 - Implement `PaymentBackend` to use your own API client instead of `HttpPaymentBackend`.
 
+## Architecture
+
+The SDK follows the [three-layer UI architecture](https://github.com/gabriel-TheCode/ElectronDS/blob/main/docs/ARCHITECTURE.md), like the Flutter, iOS and React Native SDKs:
+
+- **Components** (`ui/components/<name>`): `PasText`, `PasAmount`, `PasButton`, `PasLabel`, `PasPhoneField`, `PasOperatorChoice`, `PasOperatorMark`, `PasCrossing`, `PasBadge` and `PasSummary`. Each is an entry driven by a sealed UI model (`models/`), one variant per kind of model that resolves the theme and the tokens (`variants/`), and primitives that only draw the values they receive (`primitives/`). They are internal to the SDK.
+- **Theme and tokens**: `PasserelleTheme` is public, so an app can bring its own colours. Sizes, motion and operator colours are generated from `packages/tokens` into `ui/tokens`.
+- **Payment sheet** (`ui/PaymentSheet.kt`): turns the state of `PaymentSheetController` into UI models. The components know nothing about payments.
+
+`LayersTest` checks these rules on the sources.
+
 ## Operator logos
 
 The sheet shows each operator's own logo so customers recognise their payment method. These logos are trademarks of their owners and are **not** covered by the Apache licence: they live apart in `passerelle/src/brand/` with [a notice](passerelle/brand/NOTICE.md). To use Passerelle's neutral marks instead:
@@ -85,6 +95,8 @@ The sample app pays against the simulator at `10.0.2.2:8787` (the emulator's vie
 ./gradlew :passerelle:testDebugUnitTest                                # logic and screenshot tests
 ./gradlew :passerelle:testDebugUnitTest -Proborazzi.test.record=true   # rewrite the screenshots
 ```
+
+Tokens are generated: change `packages/tokens/tokens/*.json`, then run `node packages/tokens/scripts/build-native.mjs`.
 
 Screenshots are rendered with Robolectric and Roborazzi into `passerelle/screenshots/`. CI uploads them on every change.
 

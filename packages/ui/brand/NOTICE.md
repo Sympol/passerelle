@@ -12,8 +12,7 @@ licence, and are shipped only so that customers can recognise the payment method
 | M-Pesa | Safaricom PLC / Vodacom Group | Wikimedia Commons, `File:M-PESA LOGO-01.svg` |
 | Wave | Wave Mobile Money | wave.com (site icon) |
 | Airtel Money | Bharti Airtel | Simple Icons (`airtel`) |
-
-Moov Money has no logo here: it shows Passerelle's neutral mark in its colour.
+| Moov Money | Moov Africa (Maroc Telecom group) | moov-africa.ci (site icon) |
 
 Use them only to show the payment method, follow each owner's brand guidelines, and do not suggest
 that the owner endorses your product. To hide them, set `marks="neutral"` on `pas-operator` (or on

@@ -20,15 +20,15 @@ extension PasOperatorBrand {
         case .wave: "logo_wave"
         case .mpesa: "logo_mpesa"
         case .airtelMoney: "logo_airtel_money"
-        case .moovMoney: nil
+        case .moovMoney: "logo_moov_money"
         }
     }
 
     /// Orange's logo is a square by rule and Wave's icon carries its own corners.
     var logoCorners: PasCorners? { self == .orangeMoney || self == .wave ? nil : PasShapes.badge }
 
-    /// M-Pesa's tile is white: it needs a hairline to read on a white surface.
-    var logoNeedsBorder: Bool { self == .mpesa }
+    /// M-Pesa's and Moov's tiles are white: they need a hairline to read on a white surface.
+    var logoNeedsBorder: Bool { self == .mpesa || self == .moovMoney }
 }
 
 struct OperatorMarkNeutral: View {

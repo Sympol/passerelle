@@ -18,6 +18,13 @@ final class LogicTests: XCTestCase {
         XCTAssertNil(Phone.detectOperator("712", country: .kenya))
     }
 
+    /// A missing file would silently fall back to the neutral mark.
+    func testEveryOperatorShipsItsLogo() {
+        for brand in PasOperatorBrand.allCases {
+            XCTAssertNotNil(brand.logoResource.flatMap(PasImages.image), "\(brand)")
+        }
+    }
+
     func testReadsTheJSONPasserelleReturns() throws {
         let json = """
         {"id":"pay_1","amount":15000,"currency":"XAF","operator":"wave","phone":"+221 7•• •• •• 00",

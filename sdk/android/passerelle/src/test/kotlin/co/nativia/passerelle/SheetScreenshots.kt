@@ -123,7 +123,7 @@ class SheetScreenshots {
 
     @Test fun neutralMarksDark() = shoot("13-marques-neutres-sombre", dark = true, checkout = sixOperators, neutralMarks = true) { it.selectOperator(Operator.Wave) }
 
-    /** Moov Money has no logo: the sheet falls back to its neutral mark among the logos. */
+    /** Every operator shows its own logo. */
     @Test fun sixOperators() = shoot("14-six-operateurs", checkout = sixOperators) { it.selectOperator(Operator.MoovMoney) }
 
     @Test fun numberFocused() = shoot("15-numero-actif", focusNumber = true) { it.typeNumber("6700") }

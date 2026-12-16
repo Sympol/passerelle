@@ -21,7 +21,7 @@ Future<void> loadFonts() async {
 
 /// Decodes the operator logos ahead of the frame, so goldens never catch them half loaded.
 Future<void> precacheLogos(WidgetTester tester) => tester.runAsync(() async {
-  for (final name in ['mtn_momo', 'orange_money', 'wave', 'mpesa', 'airtel_money']) {
+  for (final name in ['mtn_momo', 'orange_money', 'wave', 'mpesa', 'airtel_money', 'moov_money']) {
     final bytes = await File('assets/brand/$name.png').readAsBytes();
     await precacheImage(MemoryImage(bytes), tester.binding.rootElement!);
     await precacheImage(AssetImage('assets/brand/$name.png', package: 'passerelle'), tester.binding.rootElement!);

@@ -11,6 +11,7 @@ customers can recognise the payment method they choose (nominative use).
 | `mpesa.svg` | Safaricom PLC / Vodacom Group | Wikimedia Commons, `File:M-PESA LOGO-01.svg` |
 | `wave.png` | Wave Mobile Money | wave.com (site icon) |
 | `airtel.svg` | Bharti Airtel | Simple Icons (`airtel`) |
+| `moov.png` | Moov Africa (Maroc Telecom group) | moov-africa.ci (site icon) |
 
 The tiles in `src/brand/res/drawable-nodpi/` are these logos placed on each brand's own
 colour, unmodified. Use them only to show the payment method, follow each owner's brand

@@ -1,0 +1,44 @@
+name: Python client
+
+on:
+  push:
+    branches: [main]
+    paths: ['spec/openapi.yaml', 'sdk/python/**', 'packages/core/**', 'packages/server/**', 'packages/simulator/**', '.github/workflows/python.yml']
+  pull_request:
+    paths: ['spec/openapi.yaml', 'sdk/python/**', 'packages/core/**', 'packages/server/**', 'packages/simulator/**', '.github/workflows/python.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    name: Python ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start the simulator
+        run: |
+          npm ci
+          npm run build
+          node packages/passerelle/dist/cli.js dev --delay 200 > "$RUNNER_TEMP/simulator.log" 2>&1 &
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused http://localhost:8787/health
+      - name: Types, then every call against the simulator
+        working-directory: sdk/python
+        env:
+          PASSERELLE_URL: http://localhost:8787
+        run: |
+          pip install . mypy
+          mypy --strict src
+          python -W error -m unittest discover -s tests

@@ -229,6 +229,22 @@ $payment = $passerelle->createPayment(
 
 Aperçu, PHP 8.2 et plus, Laravel 12 et 13. Mode d'emploi dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
 
+## Python
+
+Un client Python typé et sans dépendance, généré depuis le même contrat, avec la vérification des webhooks pour Django, FastAPI ou tout autre framework.
+
+```python
+payment = passerelle.create_payment(
+    amount=15000,
+    currency="XAF",
+    phone="+237670000000",
+    reference="CMD-1042",
+    idempotency_key="CMD-1042-1",
+)
+```
+
+Aperçu, Python 3.11 et plus. Mode d'emploi dans [sdk/python](sdk/python/README.md).
+
 ## API, webhooks et mise en production
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
@@ -259,6 +275,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] SDK Flutter (aperçu)
 - [x] SDK iOS et React Native (aperçu)
 - [x] Client PHP et paquet Laravel (aperçu)
+- [x] Client Python (aperçu)
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
 

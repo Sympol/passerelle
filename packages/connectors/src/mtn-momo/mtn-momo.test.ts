@@ -77,8 +77,8 @@ describe('MTN MoMo connector', () => {
     assert.equal(c.livemode, true);
     answer = { status: 'SUCCESSFUL' };
     assert.equal((await c.getStatus(request, 'ref')).status, 'succeeded');
-    answer = { status: 'PENDING' };
-    assert.equal((await c.getStatus(request, 'ref')).status, 'pending');
+    for (answer of [{ status: 'PENDING' }, { status: 'SOMETHING_NEW' }, {}])
+      assert.equal((await c.getStatus(request, 'ref')).status, 'pending');
     answer = { status: 'FAILED', reason: 'NOT_ENOUGH_FUNDS' };
     assert.equal((await c.getStatus(request, 'ref')).failureCode, 'insufficient_funds');
     answer = { status: 'FAILED', reason: { code: 'APPROVAL_REJECTED', message: 'no' } };

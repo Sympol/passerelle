@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nativia-passerelle"
+dynamic = ["version"]
+description = "Python client for Passerelle, the open source API for mobile money in Africa: MTN MoMo, Orange Money, Wave, M-Pesa and more."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["mobile money", "momo", "orange money", "wave", "mpesa", "payments", "africa"]
+classifiers = ["Development Status :: 4 - Beta", "Typing :: Typed"]
+
+[project.urls]
+Homepage = "https://github.com/nativia-co/passerelle"
+Documentation = "https://github.com/nativia-co/passerelle/tree/main/sdk/python"
+
+[tool.hatch.version]
+path = "src/nativia_passerelle/client.py"
+pattern = "VERSION = \"(?P<version>.+)\""

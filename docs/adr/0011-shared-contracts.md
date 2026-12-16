@@ -6,7 +6,7 @@
 
 | Contract | Source | Generated into |
 | --- | --- | --- |
-| HTTP API, objects, errors, webhook events | `spec/openapi.yaml` | TypeScript types for the server; DTOs for Kotlin, Swift and Dart; objects and calls of the server clients (PHP). The server is tested against the spec |
+| HTTP API, objects, errors, webhook events | `spec/openapi.yaml` | TypeScript types for the server; DTOs for Kotlin, Swift and Dart; objects and calls of the server clients (PHP, Python). The server is tested against the spec |
 | Design tokens | `packages/tokens` (W3C format, [0004](0004-design-tokens.md)) | CSS, TypeScript, Compose, SwiftUI, Dart |
 | Customer copy, French first, with plurals and parameters | `design/content/` (ICU MessageFormat) | `strings.xml`, iOS String Catalog, Flutter ARB, web JSON |
 | Operator registry: name, country, prefixes, colour, logo, instructions, capabilities | `design/operators/` | Server, connectors, every SDK |
@@ -16,4 +16,4 @@ Only DTOs are generated for SDKs; their public, idiomatic API stays hand written
 
 **Consequences.** One generator to maintain under `tools/codegen`. The token script either gains outputs or moves to Style Dictionary, as [0004](0004-design-tokens.md) planned once outputs multiply. Files move gradually; no big bang. CI jobs run per path, so an Android contributor does not run Flutter.
 
-**Status.** Accepted. Implemented for copy, operators and checkout states ([design/](../../design/README.md), `tools/codegen`); tokens already had their generator. The PHP client is generated from `spec/openapi.yaml` (`tools/codegen/openapi.mjs`).
+**Status.** Accepted. Implemented for copy, operators and checkout states ([design/](../../design/README.md), `tools/codegen`); tokens already had their generator. The PHP and Python clients are generated from `spec/openapi.yaml` (`tools/codegen/openapi.mjs`).

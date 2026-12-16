@@ -25,14 +25,22 @@ export interface MpesaConfig {
   fetch?: typeof fetch;
 }
 
+/** The results that mean no money moved. Any other code is unknown, not failed (ADR 0014). */
 const RESULT_CODES: Record<string, { status: 'failed' | 'expired'; code: FailureCode }> = {
   '1': { status: 'failed', code: 'insufficient_funds' },
+  '2': { status: 'failed', code: 'limit_exceeded' },
+  '3': { status: 'failed', code: 'limit_exceeded' },
+  '4': { status: 'failed', code: 'limit_exceeded' },
+  '8': { status: 'failed', code: 'limit_exceeded' },
+  '17': { status: 'failed', code: 'limit_exceeded' },
   '1032': { status: 'failed', code: 'rejected_by_user' },
   '2001': { status: 'failed', code: 'rejected_by_user' },
   '1037': { status: 'expired', code: 'timeout' },
   '1019': { status: 'expired', code: 'timeout' },
   '1001': { status: 'failed', code: 'operator_unavailable' },
   '1025': { status: 'failed', code: 'operator_error' },
+  '2028': { status: 'failed', code: 'operator_error' },
+  '8006': { status: 'failed', code: 'invalid_account' },
   '9999': { status: 'failed', code: 'operator_error' },
 };
 
@@ -98,8 +106,13 @@ export class MpesaConnector implements Connector {
     if (body.ResultCode === undefined) throw new ConnectorError(`M-Pesa query failed: ${body.errorMessage ?? res.status}`, true);
     const code = String(body.ResultCode);
     if (code === '0') return { operatorReference, status: 'succeeded' };
-    const mapped = RESULT_CODES[code] ?? { status: 'failed' as const, code: 'operator_error' as FailureCode };
-    return { operatorReference, status: mapped.status, failureCode: mapped.code, failureMessage: body.ResultDesc ?? `ResultCode ${code}` };
+    const description = body.ResultDesc ?? 'no description';
+    const mapped = RESULT_CODES[code];
+    if (mapped) return { operatorReference, status: mapped.status, failureCode: mapped.code, failureMessage: description };
+    // The sandbox also says "still under processing" with a ResultCode, while the prompt is open (issue #6).
+    if (/under processing/i.test(description)) return { operatorReference, status: 'pending' };
+    // The customer may still pay. The engine logs this and asks again.
+    throw new ConnectorError(`M-Pesa answered with an unknown ResultCode ${code}: ${description}`, true);
   }
 
   /** Password = base64(shortCode + passkey + timestamp), timestamp in Kenyan time (UTC+3). */

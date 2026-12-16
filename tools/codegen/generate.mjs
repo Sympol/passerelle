@@ -1,6 +1,7 @@
 // Generates every platform's copy of the shared contracts (ADR 0011) from one source:
 //
-//   design/content/payment-sheet.{fr,en}.arb  ->  Flutter ARB, Android strings.xml, iOS Localizable.strings + accessors
+//   design/content/payment-sheet.{fr,en}.arb  ->  Flutter ARB, Android strings.xml, iOS Localizable.strings + accessors,
+//                                                 React Native copy (TypeScript)
 //   design/content/web-checkout.{fr,en}.arb   ->  packages/ui copy (TypeScript)
 //   design/operators/operators.json           ->  TypeScript, Kotlin, Dart and Swift operator lists
 //   design/connectors/connectors.json         ->  packages/connectors registry (TypeScript)
@@ -144,6 +145,9 @@ ${LOCALES.map((l) => `  ${l}: {\n${list.map((m) => entry(l, m)).join('\n')}\n  }
 `;
 }
 
+/** The messages one platform shows: those without `x-platforms`, or that name it. */
+const forPlatform = (m, platform) => ({ ...m, list: m.list.filter((x) => !x.platforms || x.platforms.includes(platform)) });
+
 // ---------------------------------------------------------------- operators
 
 export function operators() {
@@ -175,6 +179,18 @@ export function coreOperators(list) {
 export const OPERATOR_IDS = [${list.map((o) => ts(o.id)).join(', ')}] as const;
 
 export type OperatorId = (typeof OPERATOR_IDS)[number];
+`;
+}
+
+export function reactNativeOperators(list) {
+  return `// ${BANNER}
+
+/** The mobile money operators Passerelle knows, by API id, with the name customers read. */
+export const OPERATOR_NAMES = {
+${list.map((o) => `  ${o.id}: ${ts(o.name)},`).join('\n')}
+} as const;
+
+export type Operator = keyof typeof OPERATOR_NAMES;
 `;
 }
 
@@ -332,6 +348,7 @@ export function outputs() {
   const ops = operators();
   const android = 'sdk/android/passerelle/src/main';
   const ios = 'sdk/ios/Sources/Passerelle';
+  const reactNative = 'sdk/react-native/src';
   return [
     ...LOCALES.map((l) => [`sdk/flutter/lib/src/l10n/arb/passerelle_${l}.arb`, flutterArb(sheet.arbs[l])]),
     [`${android}/res/values/strings.xml`, androidStrings(sheet, 'en')],
@@ -345,6 +362,8 @@ export function outputs() {
     ...LOCALES.map((l) => [`${ios}/Resources/${l}.lproj/Localizable.strings`, iosStrings(sheet, l)]),
     [`${ios}/Feature/PaymentSheet/Presentation/PasserelleStrings.generated.swift`, swiftAccessors(sheet)],
     [`${ios}/Data/Operator.generated.swift`, swiftOperators(ops)],
+    [`${reactNative}/strings.generated.ts`, typescriptCopy(forPlatform(sheet, 'react-native'), 'STRINGS', 'PasserelleStrings')],
+    [`${reactNative}/operator.generated.ts`, reactNativeOperators(ops)],
   ];
 }
 

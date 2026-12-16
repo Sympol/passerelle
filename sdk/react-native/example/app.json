@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Passerelle",
+    "slug": "passerelle-example",
+    "scheme": "passerelle-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "co.nativia.passerelle.example", "supportsTablet": true },
+    "android": { "package": "co.nativia.passerelle.example" },
+    "plugins": ["expo-font"]
+  }
+}

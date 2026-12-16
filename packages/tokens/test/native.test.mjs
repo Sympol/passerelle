@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { argb, dart, OUTPUTS, swift, tokens } from '../scripts/build-native.mjs';
+import { argb, dart, OUTPUTS, reactNative, swift, tokens } from '../scripts/build-native.mjs';
 
 describe('native tokens', () => {
   const t = tokens();
@@ -18,6 +18,7 @@ describe('native tokens', () => {
   for (const [lang, render] of [
     ['dart', dart],
     ['swift', swift],
+    ['reactNative', reactNative],
   ]) {
     it(`the committed ${lang} file is up to date (run node scripts/build-native.mjs)`, (ctx) => {
       if (!existsSync(OUTPUTS[lang])) return ctx.skip('SDK not present');

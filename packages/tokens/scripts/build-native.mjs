@@ -1,5 +1,5 @@
 // Generates the tokens of the native SDKs from the same JSON files as the web:
-// Dart for sdk/flutter, Swift for sdk/ios. Run with `node scripts/build-native.mjs`.
+// Dart for sdk/flutter, Swift for sdk/ios, TypeScript for sdk/react-native. Run with `node scripts/build-native.mjs`.
 // The generated files are committed; a test fails when they are out of date.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -218,9 +218,79 @@ extension Color {
 `;
 }
 
+export function reactNative(t) {
+  // React Native reads #RRGGBBAA; the shared value is 0xAARRGGBB.
+  const hex = (v) => `'#${v.slice(4)}${v.slice(2, 4) === 'FF' ? '' : v.slice(2, 4)}'`;
+  const snake = (k) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+  const palette = (theme) => t.colors[theme].map(([k, v]) => `  ${k}: ${hex(v)},`).join('\n');
+  const numbers = (list) => list.map(([k, v]) => `  ${k}: ${v},`).join('\n');
+  return `// ${HEADER}
+
+/** Colours of the Passerelle design system. One colour, one meaning. */
+export interface PasserelleColors {
+${t.colors.light.map(([k]) => `  readonly ${k}: string;`).join('\n')}
+}
+
+export const lightColors: PasserelleColors = {
+${palette('light')}
+};
+
+export const darkColors: PasserelleColors = {
+${palette('dark')}
+};
+
+/** Operator brand colours by API id, for the neutral marks. */
+export const PasOperatorColors = {
+${t.operators.map(([k, v]) => `  ${snake(k)}: ${hex(v)},`).join('\n')}
+} as const;
+
+/** Fibonacci spacing. */
+export const PasSpace = {
+${numbers(t.space)}
+} as const;
+
+/** A type style before it becomes a TextStyle: family, size, line height, weight, tracking (em). */
+export interface PasTypeToken {
+  readonly mono: boolean;
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly weight: number;
+  readonly tracking: number;
+}
+
+export const PasTypeTokens = {
+${t.type.map(([k, v]) => `  ${k}: { mono: ${v.fontFamily === 'mono'}, size: ${v.fontSize}, lineHeight: ${v.lineHeight}, weight: ${v.fontWeight}, tracking: ${v.letterSpacing} },`).join('\n')}
+} as const satisfies Record<string, PasTypeToken>;
+
+/** Les deux rives: three major corners and one minor corner. Never four equal corners. */
+export const PasShapes = {
+${t.shape.map(([k, [a, b, c, d]]) => `  ${k}: { borderTopLeftRadius: ${a}, borderTopRightRadius: ${b}, borderBottomRightRadius: ${c}, borderBottomLeftRadius: ${d} },`).join('\n')}
+} as const;
+
+export const PasSize = {
+${numbers(t.size)}
+} as const;
+
+/** Milliseconds. */
+export const PasDuration = {
+${numbers(t.duration)}
+} as const;
+
+export const PasAlpha = {
+${numbers(t.alpha)}
+} as const;
+
+/** The one easing of the system, as cubic-bezier points: fast start, long soft landing. */
+export const PasEaseOut = [${t.easeOut.join(', ')}] as const;
+`;
+}
+
+const RENDER = { dart, swift, reactNative };
+
 export const OUTPUTS = {
   dart: join(repo, 'sdk/flutter/lib/src/design/tokens/pas_tokens.g.dart'),
   swift: join(repo, 'sdk/ios/Sources/Passerelle/DesignSystem/Tokens/PasTokens.generated.swift'),
+  reactNative: join(repo, 'sdk/react-native/src/design/tokens/tokens.generated.ts'),
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -230,7 +300,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(`skip ${lang}: ${dirname(path)} does not exist`);
       continue;
     }
-    writeFileSync(path, lang === 'dart' ? dart(t) : swift(t));
+    writeFileSync(path, RENDER[lang](t));
     console.log(`wrote ${path}`);
   }
 }

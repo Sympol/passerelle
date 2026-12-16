@@ -37,7 +37,7 @@ Dans une grande partie de l'Afrique, on paie avec un téléphone, pas avec une c
 1. **Tester ce que les bacs à sable ne permettent pas.** Délai dépassé, réponse perdue, webhook en double, client qui valide en retard : le simulateur les rejoue à la demande. Ce sont ces cas qui font perdre de l'argent en production.
 2. **Ne pas réécrire la partie difficile.** Idempotence, état « non confirmé », webhooks signés et historique de chaque statut sont prêts et testés.
 3. **Pas de prison.** Commencez avec un agrégateur, signez en direct avec un opérateur plus tard, ouvrez un nouveau pays : vous changez un connecteur.
-4. **Des feuilles de paiement prêtes à l'emploi** pour Android, iOS, Flutter et le web, accessibles, en français et en anglais.
+4. **Des feuilles de paiement prêtes à l'emploi** pour Android, iOS, Flutter, React Native et le web, accessibles, en français et en anglais.
 5. **Une seule façon de faire** pour toute l'équipe, quel que soit l'opérateur.
 
 Pour un seul petit projet avec un seul fournisseur, le SDK de ce fournisseur peut suffire. Passerelle prend tout son sens dès qu'on veut un paiement fiable, plusieurs pays, ou garder sa liberté.
@@ -205,6 +205,14 @@ La même feuille de paiement pour Flutter, au pixel près : Android, iOS, web et
 
 Aperçu. Mode d'emploi dans [sdk/flutter](sdk/flutter/README.md).
 
+## SDK React Native
+
+La même feuille de paiement pour React Native, avec ou sans Expo, en TypeScript et sans code natif propre. La même architecture en trois couches et les mêmes dix composants `Pas…`.
+
+![La feuille de paiement React Native](.github/assets/react-native-sheet.png)
+
+Aperçu. Mode d'emploi dans [sdk/react-native](sdk/react-native/README.md).
+
 ## API, webhooks et mise en production
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
@@ -233,7 +241,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] SDK Android (Kotlin) avec feuille de paiement prête à l'emploi (aperçu)
 - [x] SDK Android sur Maven Central (`co.nativia:passerelle-android`)
 - [x] SDK Flutter (aperçu)
-- [ ] SDK iOS, puis React Native
+- [x] SDK iOS et React Native (aperçu)
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
 

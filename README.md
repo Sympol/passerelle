@@ -278,6 +278,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Simulator | built in | all | yes | yes | stable |
 | MTN MoMo | Collection (request to pay) | Cameroon, then all MTN markets | yes | planned | experimental · [guide](docs/connectors/mtn-momo.md) |
 | Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | yes | planned | experimental · [guide](docs/connectors/orange-money.md) |
+| Orange Money Senegal | QR Code (Max it app), free sandbox | Senegal | yes | planned | experimental · [guide](docs/connectors/orange-money-senegal.md) |
 | Wave | Checkout | Senegal, Côte d'Ivoire | yes | planned | experimental · [guide](docs/connectors/wave.md) |
 | M-Pesa | Daraja M-Pesa Express (STK push) | Kenya | yes | planned | experimental · [guide](docs/connectors/mpesa.md) |
 | Airtel Money | | East and Central Africa | planned | planned | [help wanted](https://github.com/nativia-co/passerelle/issues/1) |

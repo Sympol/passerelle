@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { type Connector, consoleLogger, Engine, type Operator, OPERATORS, type Store } from '@nativia/passerelle-core';
-import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, WaveConnector, flutterwaveConnectors } from '@nativia/passerelle-connectors';
+import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, OrangeMoneySenegalConnector, WaveConnector, flutterwaveConnectors } from '@nativia/passerelle-connectors';
 import { dashboardAssets } from '@nativia/passerelle-dashboard';
 import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
 import { ScenarioWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
@@ -127,6 +127,23 @@ async function main() {
           cancelUrl: process.env.PASSERELLE_CANCEL_URL ?? required('PASSERELLE_RETURN_URL'),
           notifUrl: process.env.ORANGE_MONEY_NOTIF_URL ?? required('PASSERELLE_RETURN_URL'),
           ...(process.env.ORANGE_MONEY_MERCHANT_NAME ? { merchantName: process.env.ORANGE_MONEY_MERCHANT_NAME } : {}),
+        }),
+      );
+    }
+    if (process.env.ORANGE_MONEY_SN_CLIENT_ID) {
+      if (process.env.ORANGE_MONEY_MERCHANT_KEY) {
+        console.error('Set ORANGE_MONEY_MERCHANT_KEY or ORANGE_MONEY_SN_CLIENT_ID, not both: a server has one connector for each operator.');
+        process.exit(1);
+      }
+      connectors.push(
+        new OrangeMoneySenegalConnector({
+          clientId: required('ORANGE_MONEY_SN_CLIENT_ID'),
+          clientSecret: required('ORANGE_MONEY_SN_CLIENT_SECRET'),
+          merchantCode: required('ORANGE_MONEY_SN_MERCHANT_CODE'),
+          merchantName: required('ORANGE_MONEY_SN_MERCHANT_NAME'),
+          environment: process.env.ORANGE_MONEY_SN_ENVIRONMENT === 'production' ? 'production' : 'sandbox',
+          ...(process.env.PASSERELLE_RETURN_URL ? { successUrl: process.env.PASSERELLE_RETURN_URL } : {}),
+          ...(process.env.PASSERELLE_CANCEL_URL ? { cancelUrl: process.env.PASSERELLE_CANCEL_URL } : {}),
         }),
       );
     }

@@ -299,7 +299,7 @@ export function typescriptConnectors(list) {
 import type { Currency, Operator } from '@nativia/passerelle-core';
 
 export interface ConnectorRoute {
-  /** ISO 3166 alpha-2. Absent for direct connectors: the operator contract decides. */
+  /** ISO 3166 alpha-2. Absent when your contract with the operator decides. */
   readonly country?: string;
   readonly currency?: Currency;
   readonly operators: readonly Operator[];

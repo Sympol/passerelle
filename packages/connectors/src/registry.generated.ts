@@ -2,7 +2,7 @@
 import type { Currency, Operator } from '@nativia/passerelle-core';
 
 export interface ConnectorRoute {
-  /** ISO 3166 alpha-2. Absent for direct connectors: the operator contract decides. */
+  /** ISO 3166 alpha-2. Absent when your contract with the operator decides. */
   readonly country?: string;
   readonly currency?: Currency;
   readonly operators: readonly Operator[];
@@ -39,6 +39,16 @@ export const CONNECTOR_REGISTRY: readonly ConnectorManifest[] = [
     docs: 'docs/connectors/orange-money.md',
     routes: [
       { operators: ['orange_money'] },
+    ],
+  },
+  {
+    id: 'orange_money_sn',
+    name: 'Orange Money Senegal',
+    kind: 'operator',
+    status: 'experimental',
+    docs: 'docs/connectors/orange-money-senegal.md',
+    routes: [
+      { country: 'SN', currency: 'XOF', operators: ['orange_money'] },
     ],
   },
   {

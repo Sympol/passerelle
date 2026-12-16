@@ -15,7 +15,7 @@ What a customer sees must be the same on the web checkout and in the Android, iO
 ## Changing a text, an operator, a state
 
 1. Edit the source file here. Copy is [ARB](https://github.com/google/app-resource-bundle) with ICU placeholders (`{phone}`); add the key to every language.
-2. Run `npm run codegen` (or `node tools/codegen/generate.mjs`). It rewrites the generated files; never edit those by hand.
+2. Run `npm install` once, then `npm run codegen` (or `node tools/codegen/generate.mjs`). It rewrites the generated files; never edit those by hand.
 3. Commit the source and the generated files together. CI runs `node tools/codegen/generate.mjs --check` and fails if they differ.
 
 Extensions in the template ARB (`@key`): `x-android` keeps an existing Android resource name, `x-platforms` limits a message to some SDKs. Flutter never sees them.

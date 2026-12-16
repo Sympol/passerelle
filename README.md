@@ -342,6 +342,22 @@ The same payment sheet for React Native, with or without Expo, in TypeScript wit
 
 Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
 
+## PHP and Laravel
+
+A PHP client with no dependency, generated from [spec/openapi.yaml](spec/openapi.yaml), and a small Laravel package: the client is configured from your `.env`, and each webhook arrives as a Laravel event once its signature is checked.
+
+```php
+$payment = $passerelle->createPayment(
+    amount: 15000,
+    currency: 'XAF',
+    phone: '+237670000000',
+    reference: 'CMD-1042',
+    idempotencyKey: 'CMD-1042-1',
+);
+```
+
+Preview, PHP 8.2 and newer, Laravel 12 and 13. Read [sdk/php](sdk/php/README.md) or [sdk/laravel](sdk/laravel/README.md) to add it to your backend.
+
 ## Repository layout
 
 | Package | Role |
@@ -358,6 +374,8 @@ Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your a
 | [`sdk/android`](sdk/android) | Kotlin SDK and Compose payment sheet |
 | [`sdk/flutter`](sdk/flutter) | Flutter SDK and payment sheet |
 | [`sdk/react-native`](sdk/react-native) | React Native SDK and payment sheet |
+| [`sdk/php`](sdk/php) | PHP client, generated from the OpenAPI contract |
+| [`sdk/laravel`](sdk/laravel) | Laravel package: configured client, webhooks as events |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -382,6 +400,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Android SDK on Maven Central (`co.nativia:passerelle-android`)
 - [x] Flutter SDK (preview)
 - [x] iOS and React Native SDKs (preview)
+- [x] PHP client and Laravel package (preview)
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 

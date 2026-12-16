@@ -213,6 +213,22 @@ La même feuille de paiement pour React Native, avec ou sans Expo, en TypeScript
 
 Aperçu. Mode d'emploi dans [sdk/react-native](sdk/react-native/README.md).
 
+## PHP et Laravel
+
+Un client PHP sans dépendance, généré depuis [spec/openapi.yaml](spec/openapi.yaml), et un petit paquet Laravel : le client se configure dans votre `.env`, et chaque webhook arrive comme un événement Laravel une fois sa signature vérifiée.
+
+```php
+$payment = $passerelle->createPayment(
+    amount: 15000,
+    currency: 'XAF',
+    phone: '+237670000000',
+    reference: 'CMD-1042',
+    idempotencyKey: 'CMD-1042-1',
+);
+```
+
+Aperçu, PHP 8.2 et plus, Laravel 12 et 13. Mode d'emploi dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
+
 ## API, webhooks et mise en production
 
 La référence complète (en anglais) est dans le [README anglais](README.md#api), avec les schémas de fonctionnement, et dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur a son guide de configuration dans [docs/connectors](docs/connectors).
@@ -242,6 +258,7 @@ La référence complète (en anglais) est dans le [README anglais](README.md#api
 - [x] SDK Android sur Maven Central (`co.nativia:passerelle-android`)
 - [x] SDK Flutter (aperçu)
 - [x] SDK iOS et React Native (aperçu)
+- [x] Client PHP et paquet Laravel (aperçu)
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel de premier paiement
 

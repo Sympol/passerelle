@@ -57,10 +57,11 @@ Tests live next to the code they test (`*.test.ts`) and run with `node:test`.
 
 1. Open an issue first for large changes, so we agree on the approach.
 2. Keep pull requests focused: one connector or one fix at a time.
-3. Add tests. Connectors are tested with a mocked `fetch`, never with real credentials.
-4. Run `npm test` and `npm run lint` before pushing. CI runs both on Node 22.
-5. Never commit API keys, tokens or real customer phone numbers. Use the simulator numbers.
-6. Explain in the description what you tested and against which sandbox.
+3. Start the title with the kind of change and the part it touches ([Conventional Commits](https://www.conventionalcommits.org)): `feat(core): add Kenya phone prefixes`, `fix(connectors): ...`, `docs(mpesa): ...`. Also `test`, `ci`, `refactor` and `chore`.
+4. Add tests. Connectors are tested with a mocked `fetch`, never with real credentials.
+5. Run `npm test` and `npm run lint` before pushing. CI runs both on Node 22.
+6. Never commit API keys, tokens or real customer phone numbers. Use the simulator numbers.
+7. Explain in the description what you tested and against which sandbox.
 
 ## Rules for payment code
 

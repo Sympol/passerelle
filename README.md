@@ -40,7 +40,7 @@ In much of Africa people pay with a phone, not a card. Integrating mobile money 
 1. **Test what sandboxes cannot.** Timeouts, lost answers, duplicate webhooks, a customer who confirms late: the simulator plays them on demand. These are the cases that lose money in production.
 2. **Do not rewrite the hard part.** Idempotency, the "unconfirmed" state, signed webhooks and the history of every status come ready and tested.
 3. **No lock-in.** Start with an aggregator, sign directly with an operator later, open a new country: you swap a connector.
-4. **Ready made payment sheets** for Android, iOS, Flutter and the web, accessible, in French and English.
+4. **Ready made payment sheets** for Android, iOS, Flutter, React Native and the web, accessible, in French and English.
 5. **One way of doing it** for the whole team, whatever the operator.
 
 For a single small project with a single provider, that provider's own SDK may be enough. Passerelle pays off when payments must be reliable, when you work in several countries, or when you want to stay free to change.
@@ -334,6 +334,14 @@ The same payment sheet for Flutter, pixel for pixel: Android, iOS, web and deskt
 
 Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 
+## React Native SDK
+
+The same payment sheet for React Native, with or without Expo, in TypeScript with no native code of its own. The same three-layer architecture and the same ten `Pas…` components.
+
+![The React Native payment sheet](.github/assets/react-native-sheet.png)
+
+Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
+
 ## Repository layout
 
 | Package | Role |
@@ -349,6 +357,7 @@ Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 | [`apps/site`](apps/site) | The website, deployed to GitHub Pages |
 | [`sdk/android`](sdk/android) | Kotlin SDK and Compose payment sheet |
 | [`sdk/flutter`](sdk/flutter) | Flutter SDK and payment sheet |
+| [`sdk/react-native`](sdk/react-native) | React Native SDK and payment sheet |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -372,7 +381,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)
 - [x] Android SDK on Maven Central (`co.nativia:passerelle-android`)
 - [x] Flutter SDK (preview)
-- [ ] iOS SDK, then React Native
+- [x] iOS and React Native SDKs (preview)
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 
@@ -409,4 +418,4 @@ Thank you to everyone who tests, reviews or writes code for Passerelle. Your ava
 
 ## License
 
-[Apache 2.0](LICENSE), except the operator logos shipped with the SDKs and the web components, which are trademarks of their owners ([Android](sdk/android/passerelle/brand/NOTICE.md), [Flutter](sdk/flutter/brand/NOTICE.md), [iOS](sdk/ios/brand/NOTICE.md), [web](packages/ui/brand/NOTICE.md)). Built in Cameroon by [Nativia](https://nativia.co) and contributors.
+[Apache 2.0](LICENSE), except the operator logos shipped with the SDKs and the web components, which are trademarks of their owners ([Android](sdk/android/passerelle/brand/NOTICE.md), [Flutter](sdk/flutter/brand/NOTICE.md), [iOS](sdk/ios/brand/NOTICE.md), [React Native](sdk/react-native/brand/NOTICE.md), [web](packages/ui/brand/NOTICE.md)). Built in Cameroon by [Nativia](https://nativia.co) and contributors.

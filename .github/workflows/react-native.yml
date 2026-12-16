@@ -1,0 +1,35 @@
+name: React Native SDK
+
+on:
+  push:
+    branches: [main]
+    paths: ['sdk/react-native/**', '.github/workflows/react-native.yml']
+  pull_request:
+    paths: ['sdk/react-native/**', '.github/workflows/react-native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/react-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sdk/react-native/**/package-lock.json
+      - run: npm ci
+      - name: Types, logic tests and render tests
+        run: npm test
+      - name: Example app, bundled for iOS and Android
+        working-directory: sdk/react-native/example
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx expo export --platform ios --platform android --output-dir "$RUNNER_TEMP/example"

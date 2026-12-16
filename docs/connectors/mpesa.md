@@ -25,7 +25,11 @@ Then create a payment in `KES` for a Kenyan number, for example the Daraja test 
 | `1` | `failed` / `insufficient_funds` |
 | `1032`, `2001` | `failed` / `rejected_by_user` (cancelled, wrong PIN) |
 | `1037`, `1019` | `expired` / `timeout` |
-| others | `failed` / `operator_error` |
+| `2`, `3`, `4`, `8`, `17` | `failed` / `limit_exceeded` |
+| `8006` | `failed` / `invalid_account` (M-Pesa account locked) |
+| `1001` | `failed` / `operator_unavailable` |
+| `1025`, `2028`, `9999` | `failed` / `operator_error` |
+| others | stays `pending`, then `unconfirmed`. The code is in the server's log |
 
 ## Known limits
 

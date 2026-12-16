@@ -13,6 +13,7 @@ Status: **experimental**. Payments through Safaricom **Daraja M-Pesa Express** (
 MPESA_CONSUMER_KEY=... MPESA_CONSUMER_SECRET=... MPESA_SHORTCODE=174379 MPESA_PASSKEY=... \
 MPESA_CALLBACK_URL=https://your-shop.example/mpesa PASSERELLE_API_KEY=$(openssl rand -hex 24) \
 node packages/passerelle/dist/cli.js start
+
 ```
 
 Then create a payment in `KES` for a Kenyan number, for example the Daraja test number `+254708374149`.
@@ -33,6 +34,7 @@ Then create a payment in `KES` for a Kenyan number, for example the Daraja test 
 
 ## Known limits
 
-- B2C payouts are on the roadmap.
-- Daraja has no idempotency key: if the network drops right after an STK push is sent, a retry can send a second prompt (the customer still has to confirm each one).
-- Tested with mocked responses based on Safaricom's documentation.
+* B2C payouts are on the roadmap.
+* Daraja has no idempotency key: if the network drops right after an STK push is sent, a retry can send a second prompt (the customer still has to confirm each one).
+* Verified `2026-12-16` against Daraja sandbox (short code `174379`): tested OAuth, STK push initiation, minor-unit handling (`100` minor units = `1 KES`), idempotency behavior, `1037` (`expired` / `timeout`) polling resolution on `+254708374149`, and live-handset STK prompts (`ResultCode: 0` and `1032` callbacks via ngrok); real-MSISDN sandbox deductions were refunded by Safaricom.
+

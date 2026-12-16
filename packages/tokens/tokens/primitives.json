@@ -484,6 +484,11 @@
       "$type": "dimension",
       "$description": "Fields: the minor corner bottom left, 13 to 5, close to phi squared, so it reads as intended at 55px high."
     },
+    "input-mirrored": {
+      "$value": "13px 13px 5px 13px",
+      "$type": "dimension",
+      "$description": "The same, minor corner bottom right, for a group that faces another one."
+    },
     "badge": {
       "$value": "13px 13px 13px 3px",
       "$type": "dimension"

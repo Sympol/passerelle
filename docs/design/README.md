@@ -98,6 +98,26 @@ To use another component, go through its element (`<pas-amount>`) and its models
 
 The SDKs have the same four folders: `sdk/android` (`ui/components`), `sdk/ios` (`DesignSystem/Components`), `sdk/flutter` and `sdk/react-native` (`design/components`).
 
+### A button acts, a choice waits, a badge tells
+
+Three shapes that must never be mistaken for each other:
+
+| Shape | Looks like | Says |
+| --- | --- | --- |
+| Button, `pas-button` | a filled shape, 21/8 corners | something happens when you press it |
+| Choice, `pas-choice` | a 55px tile with an icon, 13/5 corners. Chosen: no fill, a 2px `brand` ring | the page shows something else |
+| Badge, `pas-status` | small, an icon and a word, no pointer | nothing to press |
+
+- **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner.
+- **The layout never moves.** The chosen name gets a line of its own, so a long name pushes nothing.
+- **It grows without a redesign.** When the names stop fitting on one line, the tiles keep only their logo and the sentence above says the name. In the SDK section this happens by itself past 5 app SDKs and 3 server SDKs.
+
+## The simulator
+
+The home page shows the last 4 digits of a phone number at full size, on the 3px line every payment takes. Each stop is an ending of the simulator, and the line draws it: a detour for a retry, a dead end for a refusal, two arrivals for a webhook sent twice, dots for what nobody can see. The build fails if the simulator gets a scenario the page does not show.
+
+On a phone held upright, everything sits on one centred axis: the stops slide under the thumb, the one in the middle is chosen, and the line runs down from it to what your server receives. A pale line behind it shows the path a payment should take. The drawings are the same, turned to run downwards; a few have a second version (`tall` in `endings.ts`) that sits on both sides of the axis.
+
 ## Words
 
 - Customer-facing copy is French first (`lang="en"` switches `pas-checkout`). Developer surfaces are in English, like the API.

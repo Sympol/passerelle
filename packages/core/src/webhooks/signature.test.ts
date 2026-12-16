@@ -27,7 +27,7 @@ describe('phone numbers', () => {
     assert.equal(normalizePhone('00237670000000'), '+237670000000');
     assert.equal(normalizePhone('670000000'), null);
   });
-  it('guesses Cameroonian operators', () => {
+  it('guesses Cameroonian, Ivorian, and Kenyan operators', () => {
     assert.equal(detectOperator('+237670000000'), 'mtn_momo');
     assert.equal(detectOperator('+237651000000'), 'mtn_momo');
     assert.equal(detectOperator('+237699000000'), 'orange_money');
@@ -38,5 +38,22 @@ describe('phone numbers', () => {
     assert.equal(detectOperator('+2250100000000'), 'moov_money');
     assert.equal(detectOperator('+2250200000000'), null);
     assert.equal(detectOperator('+221770000000'), null);
+
+    // Safaricom (mpesa)
+    assert.equal(detectOperator('+254708374149'), 'mpesa');
+    assert.equal(detectOperator('+254722123456'), 'mpesa');
+    assert.equal(detectOperator('+254799123456'), 'mpesa');
+    assert.equal(detectOperator('+254110123456'), 'mpesa');
+
+    // Airtel Kenya (airtel_money)
+    assert.equal(detectOperator('+254733654321'), 'airtel_money');
+    assert.equal(detectOperator('+254750123456'), 'airtel_money');
+    assert.equal(detectOperator('+254780123456'), 'airtel_money');
+    assert.equal(detectOperator('+254100123456'), 'airtel_money');
+
+    // Unmapped / unassigned Kenyan prefixes -> null
+    assert.equal(detectOperator('+254770123456'), null);
+    assert.equal(detectOperator('+254747123456'), null);
+    assert.equal(detectOperator('+254760123456'), null);
   });
 });

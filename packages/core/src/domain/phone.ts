@@ -11,7 +11,7 @@ export function normalizePhone(input: string): string | null {
 
 /**
  * Guesses the operator from the number when the country uses fixed prefixes.
- * Currently covers Cameroon (+237) and Côte d'Ivoire (+225); contributions for other countries are welcome.
+ * Currently covers Cameroon (+237), Côte d'Ivoire (+225), and Kenya (+254); contributions for other countries are welcome.
  */
 export function detectOperator(phone: string): Operator | null {
   if (phone.startsWith('+237') && phone.length === 13) {
@@ -27,6 +27,35 @@ export function detectOperator(phone: string): Operator | null {
     if (p2 === '01') return 'moov_money';
     if (p2 === '05') return 'mtn_momo';
     if (p2 === '07') return 'orange_money';
+  }
+  // Kenya (+254 + 9 digits) — source: Communications Authority of Kenya (CA) numbering plan (https://www.ca.go.ke/).
+  // Note: Prefix reflects original allocation; number portability means a subscriber may have ported.
+  if (phone.startsWith('+254') && phone.length === 13) {
+    const national = phone.slice(4);
+    const p3 = Number(national.slice(0, 3));
+
+    const isSafaricom =
+      (p3 >= 700 && p3 <= 729) ||
+      (p3 >= 740 && p3 <= 743) ||
+      (p3 >= 745 && p3 <= 746) ||
+      p3 === 748 ||
+      (p3 >= 757 && p3 <= 759) ||
+      (p3 >= 768 && p3 <= 769) ||
+      (p3 >= 790 && p3 <= 799) ||
+      (p3 >= 110 && p3 <= 115);
+
+    if (isSafaricom) return 'mpesa';
+
+    const isAirtel =
+      (p3 >= 730 && p3 <= 739) ||
+      (p3 >= 750 && p3 <= 756) ||
+      p3 === 762 ||
+      (p3 >= 780 && p3 <= 789) ||
+      (p3 >= 100 && p3 <= 108);
+
+    if (isAirtel) return 'airtel_money';
+
+    return null;
   }
   return null;
 }

@@ -69,6 +69,17 @@ for (const banks of document.querySelectorAll<HTMLElement>('[data-banks]')) {
   banks.addEventListener('change', sync);
   sync(); // the browser may restore an earlier choice
   reveal(banks, 0.2);
+  // The sheets below the ground line are out of sight, so a lazy image would only load once picked,
+  // and the sheet would rise empty. They load together when the section comes near.
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      for (const img of banks.querySelectorAll('img')) img.loading = 'eager';
+      near.disconnect();
+    },
+    { rootMargin: '100% 0px' },
+  );
+  near.observe(banks);
 }
 for (const el of document.querySelectorAll('[data-aggregator]')) reveal(el);
 

@@ -49,7 +49,7 @@ describe('the sheet renders', () => {
   test('operator marks: the logos, or none of them', () => {
     const state = { step: 'entering', operator: null, digits: '', error: null };
     const checkout = { ...akwa, operators: Object.keys(sdk.OPERATOR_NAMES) };
-    assert.equal(count(draw(state, { checkout }), '<img'), 5, 'Moov Money has no logo yet: it gets the neutral mark');
+    assert.equal(count(draw(state, { checkout }), '<img'), checkout.operators.length, 'every operator shows its own logo');
     assert.equal(count(draw(state, { checkout, marks: 'neutral' }), '<img'), 0);
   });
 

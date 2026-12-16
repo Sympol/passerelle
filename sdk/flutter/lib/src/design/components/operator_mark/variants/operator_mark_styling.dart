@@ -20,13 +20,13 @@ extension OperatorBrandStyling on PasOperatorBrand {
     PasOperatorBrand.wave => 'assets/brand/wave.png',
     PasOperatorBrand.mpesa => 'assets/brand/mpesa.png',
     PasOperatorBrand.airtelMoney => 'assets/brand/airtel_money.png',
-    PasOperatorBrand.moovMoney => null,
+    PasOperatorBrand.moovMoney => 'assets/brand/moov_money.png',
   };
 
   /// Orange's logo is a square by rule and Wave's icon carries its own corners.
   BorderRadius get logoRadius =>
       this == PasOperatorBrand.orangeMoney || this == PasOperatorBrand.wave ? BorderRadius.zero : PasShapes.badge;
 
-  /// M-Pesa's tile is white: it needs a hairline to read on a white surface.
-  bool get logoNeedsBorder => this == PasOperatorBrand.mpesa;
+  /// M-Pesa's and Moov's tiles are white: they need a hairline to read on a white surface.
+  bool get logoNeedsBorder => this == PasOperatorBrand.mpesa || this == PasOperatorBrand.moovMoney;
 }

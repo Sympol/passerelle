@@ -1,0 +1,22 @@
+name: Assign
+
+# Assigns each pull request to its author, so that it stays easy to see who worked on what.
+# pull_request_target, because a fork's pull request cannot be changed otherwise. It runs this
+# file from main and never checks out or runs the fork's code.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  author:
+    if: github.event.pull_request.user.type == 'User'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" --jq '[.assignees[].login] | join(", ")'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}

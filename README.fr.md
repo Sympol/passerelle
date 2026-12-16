@@ -192,7 +192,7 @@ Un SDK Kotlin avec une feuille de paiement Jetpack Compose prête à l'emploi : 
 ![La feuille de paiement Android](.github/assets/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.3.0")
+implementation("co.nativia:passerelle-android:0.3.1")
 ```
 
 Aperçu, Android 7.0 et plus, sur Maven Central. Mode d'emploi dans [sdk/android](sdk/android/README.md).

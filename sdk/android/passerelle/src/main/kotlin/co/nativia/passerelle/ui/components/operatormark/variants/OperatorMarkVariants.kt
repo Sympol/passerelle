@@ -23,11 +23,7 @@ internal fun OperatorMarkLogo(model: OperatorMarkUiModel.Logo, size: Dp, modifie
         PasOperatorBrand.Wave -> R.drawable.pas_logo_wave
         PasOperatorBrand.Mpesa -> R.drawable.pas_logo_mpesa
         PasOperatorBrand.AirtelMoney -> R.drawable.pas_logo_airtel_money
-        PasOperatorBrand.MoovMoney -> null
-    }
-    if (logo == null) {
-        OperatorMarkNeutral(OperatorMarkUiModel.Neutral(model.brand), size, modifier)
-        return
+        PasOperatorBrand.MoovMoney -> R.drawable.pas_logo_moov_money
     }
     LogoPrimitive(
         logo = logo,
@@ -35,8 +31,8 @@ internal fun OperatorMarkLogo(model: OperatorMarkUiModel.Logo, size: Dp, modifie
         // Orange's logo is a square by rule and Wave's icon carries its own corners:
         // only the others take our badge shape.
         shape = if (model.brand == PasOperatorBrand.OrangeMoney || model.brand == PasOperatorBrand.Wave) RectangleShape else Shapes.badge,
-        // M-Pesa's tile is white: a hairline draws its edge.
-        edge = if (model.brand == PasOperatorBrand.Mpesa) PasserelleTheme.colors.line else null,
+        // M-Pesa's and Moov's tiles are white: a hairline draws their edge.
+        edge = if (model.brand == PasOperatorBrand.Mpesa || model.brand == PasOperatorBrand.MoovMoney) PasserelleTheme.colors.line else null,
         edgeWidth = PasSize.divider,
         modifier = modifier,
     )

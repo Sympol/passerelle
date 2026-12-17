@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flatten, resolve } from '../../packages/tokens/scripts/build.mjs';
-import { php, python } from './openapi.mjs';
+import { javascript, php, python } from './openapi.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (path) => JSON.parse(readFileSync(join(repo, path), 'utf8'));
@@ -368,6 +368,7 @@ export function outputs() {
     [`${reactNative}/operator.generated.ts`, reactNativeOperators(ops)],
     ...php(),
     ...python(),
+    ...javascript(),
   ];
 }
 

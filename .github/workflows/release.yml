@@ -45,7 +45,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          for d in tokens core connectors simulator server ui dashboard passerelle; do
+          for d in tokens core connectors simulator server client ui dashboard passerelle; do
             name=$(node -p "require('./packages/$d/package.json').name")
             version=$(node -p "require('./packages/$d/package.json').version")
             if npm view "$name@$version" version >/dev/null 2>&1; then

@@ -214,9 +214,25 @@ La même interface de paiement pour React Native, avec ou sans Expo, en TypeScri
 
 Version préliminaire. Instructions d'intégration dans [sdk/react-native](sdk/react-native/README.md).
 
+## JavaScript et TypeScript
+
+Un client typé pour tout backend Node.js qui appelle un serveur Passerelle, généré à partir de [spec/openapi.yaml](spec/openapi.yaml), avec la vérification des webhooks pour Express, Next.js ou tout autre framework.
+
+```ts
+const payment = await passerelle.createPayment({
+  amount: 15000,
+  currency: 'XAF',
+  phone: '+237670000000',
+  reference: 'CMD-1042',
+  idempotencyKey: 'CMD-1042-1',
+});
+```
+
+Version préliminaire, compatible avec Node.js 22 et versions ultérieures, disponible sur npm à partir de la version 0.5.0. Instructions d'intégration dans [packages/client](packages/client/README.md).
+
 ## PHP et Laravel
 
-Un client PHP sans dépendance, généré à partir de [spec/openapi.yaml](spec/openapi.yaml), ainsi qu'un petit paquet Laravel. Le client se configure dans votre fichier `.env` et chaque webhook est transmis sous forme d'événement Laravel après vérification de sa signature.
+Un client PHP sans dépendance, généré à partir du même contrat, ainsi qu'un petit paquet Laravel. Le client se configure dans votre fichier `.env` et chaque webhook est transmis sous forme d'événement Laravel après vérification de sa signature.
 
 ```php
 $payment = $passerelle->createPayment(
@@ -277,6 +293,9 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [x] SDK iOS et React Native (version préliminaire)
 - [x] Client PHP et paquet Laravel (version préliminaire)
 - [x] Client Python (version préliminaire)
+- [x] Client JavaScript et TypeScript (version préliminaire)
+- [ ] Client .NET
+- [ ] Client Java
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel pour effectuer un premier paiement
 

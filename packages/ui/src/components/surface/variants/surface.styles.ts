@@ -24,7 +24,7 @@ export const surfaceStyles = css`
     background: var(--pas-color-surface-inverse);
   }
   :host([variant='glass']) .s {
-    background: var(--pas-color-glass);
+    background: var(--glass);
     backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);
     -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.4);
     box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge), var(--pas-shadow-overlay);

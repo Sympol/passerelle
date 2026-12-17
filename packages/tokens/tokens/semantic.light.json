@@ -44,6 +44,34 @@
       "$value": "rgba(255, 255, 255, 0.82)",
       "$type": "color"
     },
+    "glass-inverse": {
+      "$value": "rgba(255, 255, 255, 0.86)",
+      "$type": "color"
+    },
+    "focus-inverse": {
+      "$value": "{color.cobalt.300}",
+      "$type": "color"
+    },
+    "success-inverse": {
+      "$value": "{color.green.300}",
+      "$type": "color"
+    },
+    "pending-inverse": {
+      "$value": "{color.slate.300}",
+      "$type": "color"
+    },
+    "danger-inverse": {
+      "$value": "{color.red.300}",
+      "$type": "color"
+    },
+    "info-inverse": {
+      "$value": "{color.cobalt.300}",
+      "$type": "color"
+    },
+    "brand-inverse": {
+      "$value": "{color.cobalt.300}",
+      "$type": "color"
+    },
     "on-surface": {
       "$value": "{color.ink.900}",
       "$type": "color"

@@ -19,8 +19,8 @@ export const choiceStyles = css`
   .icons { gap: var(--pas-space-4); }
   .icons .tile { width: var(--pas-size-control-lg); padding: 0; }
   .tile:active { transform: scale(0.97); }
-  .tile:has(:checked) { background: transparent; box-shadow: inset 0 0 0 2px var(--pas-color-brand); }
-  .tile:has(:focus-visible) { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+  .tile:has(:checked) { background: transparent; box-shadow: inset 0 0 0 2px var(--tone-brand); }
+  .tile:has(:focus-visible) { outline: 2px solid var(--tone-focus); outline-offset: 3px; }
   @media (hover: hover) and (pointer: fine) {
     .tile:not(:has(:checked)):hover { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
     .tile:not(:has(:checked)):hover .icon { transform: translateY(-3px); }

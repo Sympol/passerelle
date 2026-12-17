@@ -7,7 +7,7 @@ export const sheetStyles = css`
     ${ownGround}
     padding: var(--pas-space-6) var(--pas-space-7) var(--pas-space-7);
     color: var(--pas-color-text);
-    background: var(--pas-color-glass);
+    background: var(--glass);
     backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.5);
     -webkit-backdrop-filter: blur(var(--pas-blur-glass)) saturate(1.5);
     box-shadow: inset 0 0 0 1px var(--pas-color-glass-edge), var(--pas-shadow-overlay);

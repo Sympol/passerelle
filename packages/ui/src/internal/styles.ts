@@ -17,6 +17,24 @@ export const base = css`
     --on-muted: var(--pas-in-inverse) var(--pas-color-on-surface-muted);
     --ground-text: var(--on-text, var(--pas-color-text));
     --ground-muted: var(--on-muted, var(--pas-color-text-muted));
+    /*
+     * The reverse, for a colour drawn straight on the ground of the parent: --tone-* is the
+     * inverse shade on an inverse surface, and the usual one elsewhere.
+     */
+    --inv-success: var(--pas-in-inverse) var(--pas-color-success-inverse);
+    --inv-pending: var(--pas-in-inverse) var(--pas-color-pending-inverse);
+    --inv-danger: var(--pas-in-inverse) var(--pas-color-danger-inverse);
+    --inv-info: var(--pas-in-inverse) var(--pas-color-info-inverse);
+    --inv-focus: var(--pas-in-inverse) var(--pas-color-focus-inverse);
+    --inv-brand: var(--pas-in-inverse) var(--pas-color-brand-inverse);
+    --inv-glass: var(--pas-in-inverse) var(--pas-color-glass-inverse);
+    --tone-success: var(--inv-success, var(--pas-color-success));
+    --tone-pending: var(--inv-pending, var(--pas-color-pending));
+    --tone-danger: var(--inv-danger, var(--pas-color-danger));
+    --tone-info: var(--inv-info, var(--pas-color-info));
+    --tone-focus: var(--inv-focus, var(--pas-color-focus));
+    --tone-brand: var(--inv-brand, var(--pas-color-brand));
+    --glass: var(--inv-glass, var(--pas-color-glass));
   }
   :host([hidden]) {
     display: none !important;
@@ -27,7 +45,7 @@ export const base = css`
     box-sizing: inherit;
   }
   :focus-visible {
-    outline: 2px solid var(--pas-color-focus);
+    outline: 2px solid var(--tone-focus);
     outline-offset: 3px;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -22,10 +22,10 @@ export const textStyles = css`
   .code { font-family: var(--pas-font-family-mono); font-size: 0.92em; }
   :host([tone='muted']) .t { color: var(--pas-color-text-muted); }
   :host([tone='inverse']) .t { color: var(--pas-color-text-inverse); }
-  :host([tone='success']) .t { color: var(--pas-color-success); }
-  :host([tone='pending']) .t { color: var(--pas-color-pending); }
-  :host([tone='danger']) .t { color: var(--pas-color-danger); }
-  :host([tone='info']) .t { color: var(--pas-color-info); }
+  :host([tone='success']) .t { color: var(--tone-success); }
+  :host([tone='pending']) .t { color: var(--tone-pending); }
+  :host([tone='danger']) .t { color: var(--tone-danger); }
+  :host([tone='info']) .t { color: var(--tone-info); }
   :host([weight='regular']) .t { font-weight: var(--pas-font-weight-regular); }
   :host([weight='medium']) .t { font-weight: var(--pas-font-weight-medium); }
   :host([weight='semibold']) .t { font-weight: var(--pas-font-weight-semibold); }

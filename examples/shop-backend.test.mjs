@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { test } from 'node:test';
+import { createShopServer } from './shop-backend.mjs';
+
+const WEBHOOK_SECRET = 'whsec_test_passerelle';
+
+async function withServer(fetchImpl, run) {
+  const server = createShopServer({
+    passerelleUrl: 'http://passerelle.test',
+    secretKey: 'sk_test_passerelle',
+    webhookSecret: WEBHOOK_SECRET,
+    fetchImpl,
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    await run(`http://127.0.0.1:${server.address().port}`);
+  } finally {
+    server.close();
+  }
+}
+
+function signedWebhook(body) {
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', WEBHOOK_SECRET).update(`${t}.${body}`).digest('hex');
+  return `t=${t},v1=${v1}`;
+}
+
+test('refuses an amount that does not match the order, without calling Passerelle', async () => {
+  let calls = 0;
+  await withServer(
+    async () => {
+      calls += 1;
+      throw new Error('must not be called');
+    },
+    async (base) => {
+      const res = await fetch(`${base}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_id: 'order-42',
+          amount: 1,
+          currency: 'XAF',
+          phone: '+237670000000',
+        }),
+      });
+      assert.equal(res.status, 400);
+      assert.equal(calls, 0);
+    },
+  );
+});
+
+test('creates the payment with the secret key and an idempotency key, returns it unchanged', async () => {
+  const payment = { id: 'pay_123', object: 'payment', status: 'pending', reference: 'order-42' };
+  let seen;
+  await withServer(
+    async (url, init) => {
+      seen = { url, init };
+      return { status: 201, json: async () => payment };
+    },
+    async (base) => {
+      const res = await fetch(`${base}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_id: 'order-42',
+          amount: 500,
+          currency: 'XAF',
+          phone: '+237670000000',
+        }),
+      });
+      assert.equal(res.status, 201);
+      assert.deepEqual(await res.json(), payment);
+      assert.equal(seen.url, 'http://passerelle.test/v1/payments');
+      assert.equal(seen.init.headers.Authorization, 'Bearer sk_test_passerelle');
+      assert.equal(seen.init.headers['Idempotency-Key'], 'order-42');
+      assert.deepEqual(JSON.parse(seen.init.body), {
+        amount: 500,
+        currency: 'XAF',
+        phone: '+237670000000',
+        reference: 'order-42',
+      });
+      // Creating a payment does not pay the order.
+      const order = await (await fetch(`${base}/orders/order-42`)).json();
+      assert.equal(order.paid, false);
+    },
+  );
+});
+
+test('marks the order paid only from a signed payment.succeeded webhook', async () => {
+  await withServer(
+    async () => ({ status: 201, json: async () => ({ id: 'pay_123', status: 'pending' }) }),
+    async (base) => {
+      const body = JSON.stringify({
+        id: 'evt_1',
+        type: 'payment.succeeded',
+        data: { amount: 500, currency: 'XAF', reference: 'order-42' },
+      });
+      const forged = await fetch(`${base}/webhooks`, {
+        method: 'POST',
+        headers: { 'passerelle-signature': 't=1,v1=00' },
+        body,
+      });
+      assert.equal(forged.status, 400);
+      assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, false);
+
+      const res = await fetch(`${base}/webhooks`, {
+        method: 'POST',
+        headers: { 'passerelle-signature': signedWebhook(body) },
+        body,
+      });
+      assert.equal(res.status, 200);
+      assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, true);
+    },
+  );
+});

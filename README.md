@@ -113,6 +113,8 @@ To receive webhooks on your app:
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
+For a complete small backend that creates a payment for an order and marks it paid only from the signed webhook, see [`examples/shop-backend.mjs`](examples/shop-backend.mjs) (webhook verification alone is in [`examples/webhook-receiver.mjs`](examples/webhook-receiver.mjs)).
+
 With Docker, from GitHub Container Registry (`:latest` is the last release, `:edge` follows `main`):
 
 ```bash

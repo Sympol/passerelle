@@ -1,0 +1,147 @@
+// Minimal shop backend that creates payments, no dependency.
+// 1. npx @nativia/passerelle dev --forward-to http://localhost:3000/webhooks
+// 2. node examples/shop-backend.mjs
+// 3. Ask this backend to create a payment for the hard-coded order:
+//    curl -s http://localhost:3000/payments -H "Content-Type: application/json" \
+//      -d '{"order_id": "order-42", "amount": 500, "currency": "XAF", "phone": "+237670000000"}'
+// 4. Three seconds later the simulated customer confirms, Passerelle sends a
+//    signed payment.succeeded webhook here, and only then is the order paid:
+//    curl -s http://localhost:3000/orders/order-42
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+// In a real shop this is your database. The amount lives here, on the server:
+// never trust an amount sent by the client, or anyone could pay 1 for an
+// order that costs 500.
+const ORDERS = new Map([
+  ['order-42', { id: 'order-42', amount: 500, currency: 'XAF', paid: false }],
+]);
+
+export function createShopServer({
+  passerelleUrl = process.env.PASSERELLE_URL ?? 'http://localhost:8787',
+  // The secret key stays on your backend. It must never ship in a mobile app
+  // or a web page: whoever holds it can create payments as you.
+  secretKey = process.env.PASSERELLE_SECRET_KEY ?? 'sk_test_passerelle',
+  webhookSecret = process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle',
+  fetchImpl = fetch,
+} = {}) {
+  const seenEvents = new Set();
+
+  function verify(body, header) {
+    const parts = Object.fromEntries((header ?? '').split(',').map((kv) => kv.split('=')));
+    const t = Number(parts.t);
+    if (!t || !parts.v1 || Math.abs(Date.now() / 1000 - t) > 300) return false;
+    const expected = createHmac('sha256', webhookSecret).update(`${t}.${body}`).digest();
+    const given = Buffer.from(parts.v1, 'hex');
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  }
+
+  function sendJson(res, status, value) {
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(value));
+  }
+
+  async function createPayment(req, res) {
+    let input;
+    try {
+      input = JSON.parse(await readBody(req));
+    } catch {
+      return sendJson(res, 400, { error: 'invalid_json' });
+    }
+    const order = ORDERS.get(input.order_id);
+    if (!order) return sendJson(res, 404, { error: 'unknown_order' });
+    if (order.paid) return sendJson(res, 409, { error: 'already_paid' });
+    // The client says what it wants to pay; the order says what it costs.
+    // If they disagree, refuse instead of charging the client's amount.
+    if (input.amount !== order.amount || input.currency !== order.currency) {
+      return sendJson(res, 400, { error: 'amount_mismatch' });
+    }
+    if (typeof input.phone !== 'string' || input.phone === '') {
+      return sendJson(res, 400, { error: 'missing_phone' });
+    }
+
+    let response;
+    try {
+      response = await fetchImpl(`${passerelleUrl}/v1/payments`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          'Content-Type': 'application/json',
+          // One key per order: if this request is retried (timeout, crash,
+          // double tap), Passerelle returns the same payment instead of
+          // charging the customer twice.
+          'Idempotency-Key': order.id,
+        },
+        body: JSON.stringify({
+          amount: order.amount,
+          currency: order.currency,
+          phone: input.phone,
+          // Your order id comes back in the webhook, so you know which
+          // order a payment belongs to.
+          reference: order.id,
+        }),
+      });
+    } catch {
+      return sendJson(res, 502, { error: 'passerelle_unreachable' });
+    }
+    // Return the payment JSON unchanged: this is exactly what the Android
+    // payment sheet expects from "your backend". Note the order is NOT paid
+    // yet: a created payment is only pending until the customer confirms.
+    const payment = await response.json();
+    return sendJson(res, response.status, payment);
+  }
+
+  async function handleWebhook(req, res) {
+    const body = await readBody(req);
+    // Anyone can POST to this URL, so only a valid signature proves the
+    // event really came from Passerelle. This is the one place an order
+    // becomes paid: never mark it paid from the client, which can lie or
+    // simply lose its connection before telling you.
+    if (!verify(body, req.headers['passerelle-signature'])) {
+      return sendJson(res, 400, { error: 'bad_signature' });
+    }
+    const event = JSON.parse(body);
+    if (seenEvents.has(event.id)) return sendJson(res, 200, { duplicate: true });
+    seenEvents.add(event.id);
+    if (event.type === 'payment.succeeded') {
+      const tx = event.data;
+      const order = ORDERS.get(tx.reference);
+      if (order && tx.amount === order.amount && tx.currency === order.currency) {
+        order.paid = true;
+        console.log(`Order ${order.id} paid: ${tx.amount} ${tx.currency}`);
+      }
+    }
+    return sendJson(res, 200, { received: true });
+  }
+
+  return createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'POST' && url.pathname === '/payments') {
+      createPayment(req, res);
+    } else if (req.method === 'POST' && url.pathname === '/webhooks') {
+      handleWebhook(req, res);
+    } else if (req.method === 'GET' && url.pathname.startsWith('/orders/')) {
+      const order = ORDERS.get(decodeURIComponent(url.pathname.slice('/orders/'.length)));
+      if (!order) return sendJson(res, 404, { error: 'unknown_order' });
+      return sendJson(res, 200, order);
+    } else {
+      return sendJson(res, 404, { error: 'not_found' });
+    }
+  });
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => resolve(body));
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT ?? 3000);
+  createShopServer().listen(port, () =>
+    console.log(`Listening on http://localhost:${port} (POST /payments, POST /webhooks)`),
+  );
+}

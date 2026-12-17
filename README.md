@@ -343,9 +343,25 @@ The same payment sheet for React Native, with or without Expo, in TypeScript wit
 
 Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
 
+## JavaScript and TypeScript
+
+A typed client for any Node.js backend that calls a Passerelle server, generated from [spec/openapi.yaml](spec/openapi.yaml), with webhook verification for Express, Next.js or any other framework.
+
+```ts
+const payment = await passerelle.createPayment({
+  amount: 15000,
+  currency: 'XAF',
+  phone: '+237670000000',
+  reference: 'CMD-1042',
+  idempotencyKey: 'CMD-1042-1',
+});
+```
+
+Preview, Node.js 22 and newer, on npm from version 0.5.0. Read [packages/client](packages/client/README.md) to add it to your backend.
+
 ## PHP and Laravel
 
-A PHP client with no dependency, generated from [spec/openapi.yaml](spec/openapi.yaml), and a small Laravel package: the client is configured from your `.env`, and each webhook arrives as a Laravel event once its signature is checked.
+A PHP client with no dependency, generated from the same contract, and a small Laravel package: the client is configured from your `.env`, and each webhook arrives as a Laravel event once its signature is checked.
 
 ```php
 $payment = $passerelle->createPayment(
@@ -383,6 +399,7 @@ Preview, Python 3.11 and newer. Read [sdk/python](sdk/python/README.md) to add i
 | [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa and Flutterwave adapters |
 | [`packages/simulator`](packages/simulator) | Offline operators, scenarios, test helpers |
 | [`packages/server`](packages/server) | HTTP API and signed webhook delivery |
+| [`packages/client`](packages/client) | JavaScript client, generated from the OpenAPI contract |
 | [`packages/passerelle`](packages/passerelle) | The `passerelle` command (`dev`, `start`, `scenarios`) |
 | [`packages/tokens`](packages/tokens) | Design tokens (W3C format) built to CSS, JS and TypeScript |
 | [`packages/ui`](packages/ui) | Web Components (Lit) |
@@ -420,6 +437,9 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] iOS and React Native SDKs (preview)
 - [x] PHP client and Laravel package (preview)
 - [x] Python client (preview)
+- [x] JavaScript and TypeScript client (preview)
+- [ ] .NET client
+- [ ] Java client
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 

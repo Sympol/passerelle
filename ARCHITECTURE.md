@@ -15,6 +15,7 @@ flowchart TB
     SITE["apps/site"] --> UI
     UI --> TOK["tokens<br/>design tokens"]
     UI -. "money only" .-> CORE
+    CLIENT["client<br/>calls the API from a backend"] -. "webhook signatures only" .-> CORE
 ```
 
 ## Business logic: a hexagon

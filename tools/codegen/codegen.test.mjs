@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { androidStrings, connectors, flutterArb, messages, operators, outputs } from './generate.mjs';
-import { php, python, readSpec, typeOf } from './openapi.mjs';
+import { javascript, php, python, readSpec, typeOf } from './openapi.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(repo, path), 'utf8');
@@ -39,6 +39,7 @@ describe('shared contracts (ADR 0011)', () => {
     const methods = (files, file, pattern) => [...files.find(([path]) => path.endsWith(file))[1].matchAll(pattern)].map((m) => m[1]).sort();
     assert.deepEqual(methods(php(spec), '/Operations.php', /public function (\w+)\(/g), calls.toSorted());
     assert.deepEqual(methods(python(spec), '/_operations.py', /def ([a-z]\w+)\(/g), calls.map((c) => c.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)).sort());
+    assert.deepEqual(methods(javascript(spec), '/operations.generated.ts', /async (\w+)\(/g), calls.toSorted());
     assert.throws(() => typeOf(spec, { type: 'number' }), /no client type/);
   });
 

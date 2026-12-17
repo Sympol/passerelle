@@ -41,6 +41,7 @@ packages/core/         domain, ports and the engine (no I/O of its own)
 packages/connectors/   one folder per real operator
 packages/simulator/    fake operators, scenarios, test helpers
 packages/server/       HTTP API and signed webhooks
+packages/client/       the JavaScript client of the HTTP API
 packages/passerelle/   the `passerelle` command
 packages/tokens/       design tokens (W3C format)
 packages/ui/           Web Components (Lit)

@@ -1,6 +1,7 @@
 // Generates the server clients from spec/openapi.yaml (ADR 0011): objects, enums and one method per
 // operation. What is not in the spec (sending requests, errors, webhook signatures) is hand written
-// next to them. The first half is the same for every language; `php()` writes PHP, `python()` Python.
+// next to them. The first half is the same for every language; `php()` writes PHP, `python()` Python,
+// `javascript()` TypeScript.
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
@@ -66,6 +67,7 @@ export function operations(spec) {
         query: params.filter((p) => p.in === 'query').map((p) => ({ key: p.name, default: p.schema.default, type: typeOf(spec, p.schema) })),
         idempotencyKey: params.find((p) => p.name === 'Idempotency-Key'),
         body: body && fieldsOf(spec, deref(spec, body)),
+        bodyName: body && nameOf(body.$ref),
         returns,
       };
     }),
@@ -395,6 +397,83 @@ class Operations:
         raise NotImplementedError
 
 ${calls.map(pyMethod).join('\n')}`,
+    ],
+  ];
+}
+
+// ---------------------------------------------------------------- JavaScript
+
+// The JSON as it is, only typed: what a backend gets is what it can pass on to its app.
+const TS_TYPES = { int: 'number', string: 'string', bool: 'boolean', date: 'string', map: 'Record<string, string>' };
+
+function tsType(t) {
+  const type = t.kind === 'list' ? `${tsType(t.items)}[]` : (t.name ?? TS_TYPES[t.kind]);
+  return t.nullable ? `${type} | null` : type;
+}
+
+const tsEnum = ({ name, description, values }) =>
+  `${phpDoc([description])}export type ${name} =\n${values.map((v) => `  | '${v}'`).join('\n')};\n`;
+
+const tsModel = ({ name, description, fields }) => `${phpDoc([description])}export interface ${name} {
+${fields.map((f) => `${phpDoc([f.description], '  ')}  ${f.key}${f.required ? '' : '?'}: ${tsType(f.required ? f.type : { ...f.type, nullable: false })};`).join('\n')}
+}
+`;
+
+function tsMethod(op) {
+  const args = [
+    ...op.pathParams.map((p) => `${p}: string`),
+    ...(op.query.length ? [`query: { ${op.query.map((q) => `${q.key}?: ${tsType(q.type)}`).join('; ')} } = {}`] : []),
+    ...(op.body ? [`{ idempotencyKey = crypto.randomUUID(), ...body }: ${op.bodyName} & Idempotent${op.body.some((f) => f.required) ? '' : ' = {}'}`] : []),
+  ];
+  const path = op.path.replace(/\{(\w+)\}/g, (_, p) => `\${encodeURIComponent(${p})}`);
+  const options = [...(op.query.length ? ['query'] : []), ...(op.body ? ['body', 'idempotencyKey'] : [])];
+  const call = [`'${op.method}'`, path === op.path ? `'${path}'` : `\`${path}\``, ...(options.length ? [`{ ${options.join(', ')} }`] : [])].join(', ');
+  const returns = op.returns ? tsType(op.returns) : 'void';
+  const result = op.returns?.kind === 'list' ? `return (await this.request<{ data: ${returns} }>(${call})).data` : `${op.returns ? 'return' : 'await'} this.request(${call})`;
+  return `${phpDoc([`${op.summary}.`, ...(op.description ? ['', op.description] : [])], '  ')}  async ${op.id}(${args.join(', ')}): Promise<${returns}> {
+    ${result};
+  }
+`;
+}
+
+/** Every generated file of the JavaScript client: path from the repository root, and content. */
+export function javascript(spec = readSpec()) {
+  const { enums, models } = schemas(spec);
+  const src = 'packages/client/src';
+  const calls = operations(spec);
+  const bodies = new Map(calls.filter((op) => op.body).map((op) => [op.bodyName, op.body]));
+  const used = new Set([...bodies.keys(), ...calls.map((op) => op.returns?.items?.name ?? op.returns?.name).filter(Boolean)]);
+  const { description } = calls.find((op) => op.idempotencyKey).idempotencyKey;
+  return [
+    [
+      `${src}/models.generated.ts`,
+      `// ${BANNER}
+// A newer server can send a value these types do not list yet, such as a new operator: keep a default case.
+
+${[
+  ...enums.map(tsEnum),
+  ...models.map(tsModel),
+  ...[...bodies].map(([name, fields]) => tsModel({ name, fields })),
+  tsModel({ name: 'Idempotent', fields: [{ key: 'idempotencyKey', description: `${description}\nA random one when you give none.`, type: { kind: 'string' } }] }),
+].join('\n')}`,
+    ],
+    [
+      `${src}/operations.generated.ts`,
+      `// ${BANNER}
+import type { ${[...used, 'Idempotent'].sort().join(', ')} } from './models.generated.js';
+
+export interface RequestOptions {
+  query?: Record<string, number | undefined>;
+  body?: object;
+  idempotencyKey?: string;
+}
+
+/** One method per call of the API. */
+export abstract class Operations {
+  protected abstract request<T>(method: string, path: string, options?: RequestOptions): Promise<T>;
+
+${calls.map(tsMethod).join('\n')}}
+`,
     ],
   ];
 }

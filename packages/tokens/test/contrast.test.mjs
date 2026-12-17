@@ -38,6 +38,10 @@ const PAIRS = [
   ['colorTextInverse', 'colorSurfaceInverse', 4.5],
   ['colorTextInverseMuted', 'colorSurfaceInverse', 4.5],
   ['colorTextInverseMuted', 'colorPrimary', 4.5],
+  ...['Success', 'Pending', 'Danger', 'Info', 'Focus'].map((s) => [`color${s}Inverse`, 'colorSurfaceInverse', 4.5]),
+  ['colorBrandInverse', 'colorSurfaceInverse', 3],
+  // Glass on an inverse surface: everything that can sit on it.
+  ...['OnSurface', 'OnSurfaceMuted', 'Success', 'Pending', 'Danger', 'Info', 'Focus'].map((s) => [`color${s}`, 'colorGlassInverse', 4.5]),
   // A surface inside an inverse one goes back to these.
   ...['', 'Sunken'].flatMap((s) => [['colorOnSurface', `colorSurface${s}`, 4.5], ['colorOnSurfaceMuted', `colorSurface${s}`, 4.5]]),
   ...['Success', 'Pending', 'Danger', 'Info'].flatMap((s) => [['colorOnSurface', `color${s}Surface`, 4.5], ['colorOnSurfaceMuted', `color${s}Surface`, 4.5]]),
@@ -63,7 +67,8 @@ describe('contrast (WCAG AA)', () => {
   for (const theme of ['light', 'dark']) {
     for (const [fg, bg, min] of PAIRS) {
       it(`${theme}: ${fg} on ${bg} >= ${min}`, () => {
-        const r = ratio(flatten(out[theme][fg], out[theme][bg]), out[theme][bg]);
+        const ground = flatten(out[theme][bg], out[theme].colorSurfaceInverse);
+        const r = ratio(flatten(out[theme][fg], ground), ground);
         assert.ok(r >= min, `${r.toFixed(2)} < ${min} (${out[theme][fg]} on ${out[theme][bg]})`);
       });
     }

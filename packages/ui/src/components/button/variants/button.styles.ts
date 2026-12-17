@@ -10,7 +10,7 @@ export const buttonStyles = css`
     transition: border-radius var(--pas-duration-base) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out);
   }
   .b::before { transition: clip-path var(--pas-duration-base) var(--pas-easing-out); }
-  .b:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+  .b:focus-visible { outline: 2px solid var(--tone-focus); outline-offset: 3px; }
   :host([size='sm']) .b { height: var(--pas-size-control-sm); padding: 0 var(--pas-space-5); font-size: var(--pas-font-size-caption); }
   :host([size='lg']) .b { height: var(--pas-size-control-lg); padding: 0 var(--pas-space-7); font-size: var(--pas-font-size-lead); }
   :host([variant='primary']) .b { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }

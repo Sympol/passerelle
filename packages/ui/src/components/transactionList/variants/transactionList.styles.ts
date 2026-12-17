@@ -9,7 +9,7 @@ export const transactionListStyles = css`
     transition: background-color var(--pas-duration-fast) var(--pas-easing-out);
   }
   button:hover, button[aria-current='true'] { ${ownGround} background: var(--pas-color-surface-sunken); color: var(--pas-color-text); }
-  button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 0; }
+  button:focus-visible { outline: 2px solid var(--tone-focus); outline-offset: 0; }
   .who { gap: var(--pas-space-5); }
   .ref { font-weight: var(--pas-font-weight-semibold); }
   .meta { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }

@@ -10,7 +10,7 @@ export const fieldStyles = css`
   :host { --inset: var(--pas-space-6); gap: var(--pas-space-4); }
   ::slotted(label) { font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; color: var(--pas-color-text); }
   ::slotted([slot='description']) { font-size: var(--pas-font-size-caption); line-height: 1.5; color: var(--pas-color-text-muted); }
-  :host([error]) ::slotted([slot='description']) { color: var(--pas-color-danger); font-weight: var(--pas-font-weight-medium); }
+  :host([error]) ::slotted([slot='description']) { color: var(--tone-danger); font-weight: var(--pas-font-weight-medium); }
   ::slotted(input), ::slotted(select), ::slotted(textarea) {
     height: var(--pas-size-control-lg);
     border-radius: var(--pas-shape-input);
@@ -31,10 +31,10 @@ export const fieldStyles = css`
   :host([error]) .chevron, :host([error]) .affix { color: var(--ground-muted); }
   /* Micro-motion: the label and the chevron answer the focus, an error nudges the field once. */
   ::slotted(label), .chevron, .affix { transition: color var(--pas-duration-fast) var(--pas-easing-out), transform var(--pas-duration-fast) var(--pas-easing-out); }
-  :host(:focus-within) ::slotted(label) { color: var(--pas-color-focus); }
+  :host(:focus-within) ::slotted(label) { color: var(--tone-focus); }
   :host(:focus-within) .chevron { color: var(--pas-color-focus); transform: translateY(2px); }
   :host(:focus-within) .affix { color: var(--ground-text); }
-  :host([error]) ::slotted(label) { color: var(--pas-color-danger); }
+  :host([error]) ::slotted(label) { color: var(--tone-danger); }
   @media (prefers-reduced-motion: no-preference) {
     :host([error]) .control { animation: pas-nudge 377ms var(--pas-easing-out); }
     :host([error]) ::slotted([slot='description']) { animation: pas-rise 233ms var(--pas-easing-out); }

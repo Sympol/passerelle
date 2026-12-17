@@ -37,6 +37,8 @@ In the dark theme `brand` is a lighter blue (`cobalt-300`) so that lines, the lo
 
 On an inverse surface, text takes `text-inverse` and secondary text `text-inverse-muted`. What sits on it with a background of its own (a surface, the checkout, a sheet, a selected row) takes back `on-surface` and `on-surface-muted`. A new component that paints its own background does the same with `ownGround` from `packages/ui/src/internal/styles.ts`.
 
+Status colours, focus and the ring of a choice have an inverse shade too (`danger-inverse`, `focus-inverse`...): the shade of the other theme. A component that draws one straight on its parent's background writes `var(--tone-danger)`, never `var(--pas-color-danger)`, and gets the right one by itself. On its own background it keeps `--pas-color-danger`. Glass is less transparent on an inverse surface (`glass-inverse`), so every colour stays readable on it.
+
 Status never relies on colour alone: `pas-status` always shows an icon and a word. Every text and control pair is tested against WCAG AA in both themes (`packages/tokens/test/contrast.test.mjs`).
 
 ## Glass

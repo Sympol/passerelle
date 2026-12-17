@@ -180,6 +180,11 @@ code { font-family: var(--pas-font-family-mono); font-size: 0.86em; font-stretch
 .mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .half pas-choice { margin-top: var(--pas-space-7); }
 .half pas-choice:not(:defined) { display: block; height: var(--pas-size-control-lg); visibility: hidden; }
+/* On a wide screen the name sits under its logo, in golden tiles (89 by 55) that shrink together before they wrap. */
+@media (min-width: 988px) {
+  .half pas-choice:not(.icons)::part(group) { flex-wrap: nowrap; }
+  .half pas-choice:not(.icons)::part(tile) { flex: 0 1 89px; flex-direction: column; gap: var(--pas-space-3); padding: 0 var(--pas-space-2); font-size: var(--pas-font-size-caption); }
+}
 /* Wide logos get more width, so they all weigh the same to the eye. */
 .half pas-choice .wide, .half .icons svg { width: 26px; }
 .half .icons svg { height: 26px; }
@@ -470,28 +475,28 @@ html:not(.motion) .log li { animation: none; }
   .browser, .route, .term { width: min(377px, 100%); }
   .code-pair { grid-template-columns: 1fr; }
   .operators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* On a phone each side is told in full before the other: its sentence, its choices, its bank, its code. */
+  /* On a phone the sheet comes first, under the words that announce it. Then each side is told in full before
+     the other, its choices right above its code: one screen holds both, so a choice shows what it changes. */
   .duo { grid-template-columns: minmax(0, 1fr); max-width: 610px; margin-inline: auto; }
   .duo h2 { font-size: min(var(--pas-font-size-display-m), 12.4cqi); line-height: 1.1; text-wrap: balance; }
   .why { margin-top: var(--pas-space-7); }
   .half { margin: var(--pas-space-8) 0 var(--pas-space-7); }
-  .half.server { order: 2; margin-top: var(--pas-space-9); } .ground.app { order: 1; } .ground.server { order: 3; }
+  .half.app { grid-row: 4; } .half.server { grid-row: 6; margin-top: var(--pas-space-9); }
   .sent { font-size: min(var(--pas-font-size-headline), 8.9cqi); }
   .half pas-choice { margin-top: var(--pas-space-6); }
-  .half pas-choice::part(group) { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: var(--pas-space-4); }
+  .half pas-choice::part(group) { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--pas-space-4); }
   .half pas-choice::part(tile) { width: auto; }
-  .half.app { --columns: 2; } .half.server { --columns: 3; }
   .half pas-choice.icons::part(group) { grid-template-columns: repeat(auto-fill, minmax(var(--pas-size-control-lg), 1fr)); }
-  .half.app pas-choice:not(.icons)::part(tile) { justify-content: start; }
-  .half.server pas-choice:not(.icons)::part(tile) { padding-inline: var(--pas-space-3); }
-  .half.app pas-choice:not(:defined) { height: calc(2 * var(--pas-size-control-lg) + var(--pas-space-4)); }
+  .half pas-choice:not(.icons)::part(tile) { justify-content: start; }
+  .half pas-choice:not(:defined) { height: calc(2 * var(--pas-size-control-lg) + var(--pas-space-4)); }
   .shore { display: none; }
-  .ground { display: grid; } .ground.app, .ground.server { grid-area: auto; }
+  .ground { display: grid; } .ground.app { grid-area: 3 / 1; margin-top: var(--pas-space-7); } .ground.app.lines { grid-row: 5; margin-top: 0; } .ground.server { grid-area: 7 / 1; }
   .bank { display: block; margin-bottom: -1px; }
   .app .bank { grid-area: 1 / 1; width: 100%; } .server .bank { width: 38.2%; justify-self: end; }
   .sheet { grid-area: 1 / 1; position: relative; left: auto; bottom: 0; align-self: end; width: 61.8%; margin-left: 9.8%; filter: drop-shadow(0 8px 21px rgb(20 24 29 / 0.12)); }
   .app .sdk-code, .server .sdk-code { position: relative; inset: auto; min-height: 0; }
-  .app .sdk-code { border-radius: 0 0 21px 8px; } .server .sdk-code { border-radius: 21px 0 8px 21px; }
+  .motion .sdk-code { transition-delay: 0ms; }
+  .app .sdk-code { border-radius: 21px 8px 21px 8px; } .server .sdk-code { border-radius: 21px 0 8px 21px; }
   .panel pre { padding-inline: var(--pas-space-5); font-size: clamp(9.5px, 2.78vw, 13px); } .panel .bar-line { padding-inline: var(--pas-space-5); }
   .aggregator svg { display: none; }
   /* On a phone the night opens on the bridge and the light; the words come under the horizon. */
@@ -514,7 +519,6 @@ html:not(.motion) .log li { animation: none; }
 @media (min-width: 611px) and (max-width: 987px) { .out { min-height: 140px; } .rail i { display: none; } }
 @media (min-width: 611px) and (max-width: 767px) { .out { min-height: 165px; } }
 @media (max-width: 359px) {
-  .half.server pas-choice:not(.icons)::part(tile) { flex-direction: column; gap: 3px; font-size: var(--pas-font-size-caption); }
   .out { min-height: 144px; } .out code { font-size: var(--pas-font-size-caption); }
   /* Too narrow for the longest line: the code scrolls instead of breaking in the middle of a word. */
   .panel pre { white-space: pre; overflow-x: auto; }

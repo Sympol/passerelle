@@ -22,5 +22,6 @@ The SDK section of the home page names each technology with its own logo. They a
 | PHP | Colin Viebrock | [Devicon](https://devicon.dev) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Laravel | Laravel Holdings Inc. | [Devicon](https://devicon.dev) | Trademark |
 | Python | Python Software Foundation | [Devicon](https://devicon.dev) | "Python" and the Python logos are trademarks or registered trademarks of the Python Software Foundation |
+| Node.js | OpenJS Foundation | [Devicon](https://devicon.dev) | Node.js is a trademark of the OpenJS Foundation |
 
 An owner can ask for a change or a removal in an [issue](https://github.com/nativia-co/passerelle/issues).

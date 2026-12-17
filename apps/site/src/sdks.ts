@@ -3,8 +3,8 @@
 // index.html: names, choices and tile sizes are read from the page.
 import type { PasChoice } from '@nativia/passerelle-ui';
 
-/** Past this many choices the names no longer fit on one line. The tiles keep their logo, and the sentence says the name. */
-const NAMED_MAX: Record<string, number> = { app: 5, server: 3 };
+/** Past this many choices on a side, the names no longer fit on one line. The tiles keep their logo, and the sentence says the name. */
+const NAMED_MAX = 5;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 export function sdks(root: HTMLElement, motion: boolean) {
@@ -21,7 +21,7 @@ export function sdks(root: HTMLElement, motion: boolean) {
     const logos = [...half.querySelectorAll<SVGSVGElement>('svg[slot]')];
     const panels = [...root.querySelectorAll<HTMLElement>(`.ground.${side} [data-sdk]`)];
     if (!choice || !mark || !word) continue;
-    const kind = logos.length > (NAMED_MAX[side] ?? 3) ? 'icons' : 'named';
+    const kind = logos.length > NAMED_MAX ? 'icons' : 'named';
     const options = logos.map((svg) => ({ value: svg.slot, label: svg.dataset.name ?? svg.slot }));
     const label = half.querySelector('.sent > span')?.textContent ?? '';
     choice.classList.toggle('icons', kind === 'icons');

@@ -238,14 +238,25 @@ async function main() {
 }
 
 /**
- * Opens the persistent store named by --db or PASSERELLE_DATABASE: a SQLite file path, or
- * sqlite:<path>. Loaded on demand, so a memory-only run never touches node:sqlite.
+ * Opens the persistent store named by --db or PASSERELLE_DATABASE: a SQLite file path,
+ * sqlite:<path>, or a postgres:// / postgresql:// URL. Loaded on demand, so a memory-only
+ * run never touches node:sqlite or pg.
  */
-async function openStore(spec: string | undefined): Promise<(Store & { close(): void }) | undefined> {
+async function openStore(spec: string | undefined): Promise<(Store & { close(): void | Promise<void> }) | undefined> {
   if (!spec) return undefined;
   if (/^postgres(ql)?:\/\//.test(spec)) {
-    console.error('PostgreSQL is not supported yet (issue #9). Use a SQLite file path for now.');
-    process.exit(1);
+    try {
+      const { PostgresStore } = await import('@nativia/passerelle-postgres');
+      const store = new PostgresStore(spec);
+      await store.migrate();
+      return store;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ERR_MODULE_NOT_FOUND') {
+        console.error('Install @nativia/passerelle-postgres to use PostgreSQL: npm install @nativia/passerelle-postgres');
+        process.exit(1);
+      }
+      throw err;
+    }
   }
   // node:sqlite is stable in use but still flagged experimental on Node 22: keep the log clean.
   const printers = process.listeners('warning');

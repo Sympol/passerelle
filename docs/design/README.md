@@ -110,7 +110,8 @@ Three shapes that must never be mistaken for each other:
 
 - **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner.
 - **The layout never moves.** The chosen name gets a line of its own, so a long name pushes nothing.
-- **It grows without a redesign.** When the names stop fitting on one line, the tiles keep only their logo and the sentence above says the name. In the SDK section this happens by itself past 5 app SDKs and 3 server SDKs.
+- **It grows without a redesign.** When the names stop fitting on one line, the tiles keep only their logo and the sentence above says the name. In the SDK section this happens by itself past 5 SDKs on a side.
+- **The choice and what it changes share one screen.** On a phone nothing sits between the tiles and the code of the app: the payment sheet moves up, under the words that announce it.
 
 ## The simulator
 

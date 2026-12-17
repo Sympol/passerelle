@@ -1,5 +1,7 @@
 # Writing a connector
 
+[Français](fr/ecrire-un-connecteur.md)
+
 A connector translates the Open Mobile Money API into one operator's API. The engine takes care of everything else: validation, idempotency, retries, status polling, expiry and webhooks.
 
 Connecting through an aggregator (one account that reaches several operators, like Flutterwave)? Read this page, then [writing an aggregator connector](connectors/writing-an-aggregator-connector.md).

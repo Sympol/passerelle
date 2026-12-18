@@ -76,7 +76,6 @@ function start() {
     presets.model = { kind: 'named', label: 'Endpoint', value: name, corner: 'start', options: Object.entries(NAMES).map(([value, label]) => ({ value, label })) };
     endings.model = { kind: 'icons', label: 'How it ends', value: scenario, corner: 'start', options: Object.entries(ENDINGS).map(([value, e]) => ({ value, label: `${value}, ${e.title}` })) };
     const ending = ENDINGS[scenario]!;
-    note.dataset.tone = ending.tone;
     const [title, text, event] = note.children;
     title!.textContent = ending.title;
     text!.textContent = ending.text;
@@ -114,16 +113,22 @@ function start() {
   }
 
   $('[data-send]').addEventListener('click', () => void send());
-  $('[data-curl]').addEventListener('click', async () => {
+  // "Copied" with a check stays 1.6s after the last click: a second click restarts the wait, it never cuts it short.
+  const curl = $('[data-curl]');
+  const COPY = curl.innerHTML;
+  let copied: ReturnType<typeof setTimeout> | undefined;
+  curl.addEventListener('click', async () => {
     const lines = [`curl -X ${method.value} http://localhost:8787${path.value.trim()}`, `  -H "Authorization: Bearer sk_test_passerelle"`];
     if (key.value.trim()) lines.push(`  -H "Idempotency-Key: ${key.value.trim()}"`);
     if (method.value === 'POST' && body.value.trim()) lines.push(`  -d '${JSON.stringify(JSON.parse(body.value))}'`);
-    await navigator.clipboard?.writeText(lines.join(' \\\n'));
-    const b = $('[data-curl]');
-    b.setAttribute('label', 'Copied');
-    b.textContent = 'Copied';
-    setTimeout(() => {
-      b.textContent = 'Copy as curl';
+    const ok = await navigator.clipboard?.writeText(lines.join(' \\\n')).then(
+      () => true,
+      () => false,
+    );
+    clearTimeout(copied);
+    curl.innerHTML = ok ? '<pas-icon slot="start" name="check"></pas-icon>Copied' : 'Copy failed';
+    copied = setTimeout(() => {
+      curl.innerHTML = COPY;
     }, 1_600);
   });
   root.addEventListener('keydown', (e) => {

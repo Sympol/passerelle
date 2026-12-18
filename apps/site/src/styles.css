@@ -545,12 +545,12 @@ html:not(.motion) .log li { animation: none; }
 .pick pas-choice::part(tile) { width: auto; }
 .pick.outcomes pas-choice::part(group) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
 .pick.outcomes pas-ending { width: auto; height: auto; }
-.ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
-.ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
-.ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.ending-note { display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
 .ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
-.ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
+.ending-note code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text); }
 .pg-number { font-family: var(--pas-font-family-mono); }
+/* The button keeps its width while it says Copied: the hint beside it never moves. */
+.pg-actions [data-curl] { min-width: 8.5rem; }
 .pg-actions { display: flex; align-items: center; justify-content: center; gap: var(--pas-space-4); }
 
 .pg-editor { border-radius: var(--pas-shape-card); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); font-stretch: 87.5%; overflow: hidden; }
@@ -585,17 +585,22 @@ pre.code .k { color: var(--pas-color-code-text); }
 
 /* Webhook rows as in the simulator: the event and its id, the status, the time, in fixed columns. */
 .pg-events { list-style: none; margin: 0; padding: 0; }
-.pg-events li + li { border-top: 1px solid var(--pas-color-line); }
-.pg-events summary { display: grid; grid-template-columns: minmax(0, 1fr) var(--pas-space-9) var(--pas-space-9); align-items: center; gap: var(--pas-space-6); padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-shape-card); cursor: pointer; list-style: none; }
+/* As in the transaction list: the rules around a lit row fade, and the row steps 3px to say it opens. */
+.pg-events li + li { border-top: 1px solid var(--pas-color-line); transition: border-color var(--pas-duration-fast) var(--pas-easing-out); }
+.pg-events li:is(:hover, :has(> details[open])), .pg-events li:is(:hover, :has(> details[open])) + li { border-top-color: transparent; }
+.pg-events summary { display: grid; grid-template-columns: minmax(0, 1fr) var(--pas-space-9) minmax(var(--pas-space-9), max-content); align-items: center; gap: var(--pas-space-6); padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-shape-card); cursor: pointer; list-style: none; }
 .pg-events summary::-webkit-details-marker { display: none; }
-.pg-events summary:hover { background: var(--pas-color-surface-sunken); }
+.pg-events summary { transition: background-color var(--pas-duration-fast) var(--pas-easing-out); }
+.pg-events summary:hover, .pg-events details[open] > summary { background: var(--pas-color-surface-sunken); }
+.pg-events .what { transition: transform var(--pas-duration-base) var(--pas-easing-out); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .pg-events summary:hover .what { transform: translateX(var(--pas-space-2)); } }
 .pg-events .what { display: grid; gap: var(--pas-space-1); min-width: 0; font: var(--pas-font-size-caption) / 1.4 var(--pas-font-family-mono); color: var(--pas-color-text-muted); }
 .pg-events .what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-events .what code { font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); overflow-wrap: anywhere; }
 .pg-events .answer { justify-self: start; padding: var(--pas-space-2) var(--pas-space-4); border-radius: var(--pas-shape-badge); font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.2 var(--pas-font-family-mono); background: var(--pas-color-success-surface); color: var(--pas-color-success); }
 .pg-events .answer[data-tone='failed'] { background: var(--pas-color-danger-surface); color: var(--pas-color-danger); }
 .pg-events .answer[data-tone='expired'], .pg-events .answer[data-tone='pending'] { background: var(--pas-color-pending-surface); color: var(--pas-color-pending); }
-.pg-events time { justify-self: end; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-variant-numeric: tabular-nums; }
+.pg-events time { justify-self: end; white-space: nowrap; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-variant-numeric: tabular-nums; }
 .pg-events pre.code { margin: var(--pas-space-3) 0 var(--pas-space-5); max-height: 34vh; }
 .pg-empty { margin: 0; padding: var(--pas-space-5) var(--pas-space-4); font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .motion .pg-events li { animation: pas-rise var(--pas-duration-base) var(--pas-easing-out); }

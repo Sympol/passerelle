@@ -23,6 +23,10 @@ Paper and ink. A warm off-white page, near-black text, and colour only where it 
 
 Lexend sets every word. It was designed from reading research to be easy to read, and its wide, open letters hold up on small, low-quality screens. The secondary face is Martian Mono, a niche monospace by Evil Martians with the same wide, squared geometry: it sets amounts, phone numbers, references and code, so figures line up in every list. Both are self hosted under the SIL Open Font License. Display text is semibold with -0.04em tracking, because Lexend is wide.
 
+## Icons
+
+Every icon is a Google Material Symbol, Rounded, outline (fill 0, weight 400), taken from `@material-symbols/svg-400/rounded`. Their round ends and even weight match Lexend. No icon is drawn by hand. Brand marks such as GitHub and the operators stay the brands' own. The SDKs show no icons, only the operators' logos, so the same rule holds there the day one is needed.
+
 ## Colour: one meaning each
 
 | Token | Means | Never used for |

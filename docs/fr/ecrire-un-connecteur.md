@@ -6,37 +6,49 @@ Un connecteur traduit l'API Open Mobile Money en API d'un opérateur. Le moteur 
 
 Vous vous connectez par un agrégateur (un compte qui atteint plusieurs opérateurs, comme Flutterwave) ? Lisez cette page, puis [écrire un connecteur agrégateur](../connectors/writing-an-aggregator-connector.md).
 
-## Le contrat
+## 1. Implémenter l'interface
 
-Implémentez `Connector` depuis `packages/connector-sdk` et enregistrez-le dans `packages/connectors/src/registry.ts`. Le contrat complet est dans la [spec du SDK connecteur](../../design/connector-sdk-spec.md) ; les règles qui comptent :
-
-- **N'inventez jamais un statut.** Si vous ne savez pas ce qui s'est passé, retournez `pending` et laissez le moteur interroger de nouveau. Un faux `failed` ou `succeeded` est pire qu'une réponse lente.
-- **Honorez la référence.** `providerRef` est votre clé d'idempotence : transmettez-la à l'opérateur et vérifiez avant de débiter de nouveau.
-- **Mappez, ne faites pas fuiter.** Convertissez les codes d'erreur de l'opérateur en `failureCode` normalisé ; ne retournez jamais les charges utiles brutes de l'opérateur à l'appelant.
-- **Respectez les délais.** Chaque appel reçoit un `AbortSignal` ; transmettez-le à `fetch`.
+Créez `packages/connectors/src/<operator>/index.ts` :
 
 ```ts
-export const acme: Connector = {
-  id: "acme",
-  displayName: "Acme Money",
-  capabilities: { collections: true, payouts: false, balance: false },
-  async collect(input, ctx) {
-    // 1. appeler l'API de collecte de l'opérateur avec input.providerRef
-    // 2. mapper la réponse : { status, providerTransactionId?, failureCode? }
-  },
-  async getStatus(input, ctx) { /* interroger l'opérateur, mapper le statut */ },
-  async parseWebhook(input, ctx) { /* vérifier la signature, mapper l'événement */ },
-};
+import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
+import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
+
+export class WaveConnector implements Connector {
+  readonly operator = 'wave' as const;
+  readonly name = 'Wave (Senegal)';
+  readonly livemode = true;
+  readonly currencies = ['XOF'] as const;
+  readonly supportsPayouts = false;
+
+  async initiate(req: ConnectorRequest): Promise<ConnectorResult> {
+    // Appeler l'opérateur. Utilisez req.id comme référence externe pour que les nouvelles tentatives soient sûres.
+    // Retournez { operatorReference, status: 'pending' } quand le client doit confirmer.
+  }
+
+  async getStatus(req: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
+    // Mappez le statut de l'opérateur vers 'pending' | 'succeeded' | 'failed' | 'expired'.
+    // Répondez 'pending' chaque fois que l'opérateur n'a pas décidé : ne devinez jamais un échec (ADR 0014).
+    // et ses codes d'erreur vers un FailureCode.
+  }
+}
 ```
 
-## Capacités
+## 2. Règles
 
-Déclarez exactement ce que vous supportez. Le moteur refuse les opérations que vous ne déclarez pas, et `/v1/capabilities` les annonce aux appelants. Ne déclarez pas les versements tant qu'ils ne fonctionnent pas de bout en bout.
+- **Initiation idempotente.** Si l'opérateur accepte une référence client, dérivez-la de `req.id` (voir `uuidFrom` dans le connecteur MTN) et définissez `readonly idempotentInitiate = true`. Omettez-la quand l'opérateur ne peut pas dédupliquer : le moteur ne réessaie alors jamais une initiation échouée, parce qu'une nouvelle tentative pourrait débiter deux fois.
+- **Montants.** `req.amount` est dans l'unité mineure ISO 4217. Utilisez `toMajorString(req.amount, req.currency)` pour les API qui prennent une chaîne décimale, `toWholeMajor` pour les API qui refusent les centimes.
+- **Réessayable ou non.** Lancez `new ConnectorError(message, true)` pour les erreurs réseau, HTTP 5xx et 429 ; `false` pour tout ce qui échouera de nouveau. Utilisez le `send()` partagé de `../http.js` : il fait cela pour vous.
+- **Réponses perdues.** Un délai d'attente ou une connexion coupée après l'envoi signifie que l'opérateur peut avoir la transaction. `send()` marque ces erreurs `maybeReceived`. Si l'opérateur peut retrouver une transaction par votre référence, implémentez `findByRequestId(req)` (retournez `null` quand il n'y en a aucune) : le moteur garde alors la transaction `pending` et demande, au lieu de signaler un échec qui peut être faux. Testez-le avec le scénario `0010` du simulateur.
+- **Liens qui expirent.** Quand l'opérateur donne un lien de paiement, faites-le mourir à `req.expiresAt`, le moment où Passerelle cesse d'attendre (voir le connecteur Orange Money Senegal).
+- **Échecs normalisés.** Mappez chaque raison de l'opérateur vers un `FailureCode` et gardez le texte original dans `failureMessage`.
+- **Aucun secret dans les journaux**, et aucun PIN, jamais.
+- **`fetch` injectable** dans la configuration, pour que les tests s'exécutent sans réseau.
 
-## Tests
+## 3. Le tester
 
-Chaque connecteur est livré avec des tests contre un faux serveur HTTP qui imite l'opérateur (`packages/connectors/src/<id>.test.ts`). Couvrez : le chemin heureux, un échec de l'opérateur, un délai d'attente et une vérification de signature de webhook. La [suite de conformité](../../design/connector-conformance-suite.md) s'exécute en CI pour chaque connecteur enregistré.
+Ajoutez `packages/connectors/src/<operator>/<operator>.test.ts` avec un `fetch` simulé (copiez `mtn-momo/mtn-momo.test.ts`). Couvrez : le succès, chaque raison d'échec, les erreurs réessayables par rapport aux erreurs finales, et la forme exacte de la requête que l'opérateur attend.
 
-## Avant d'ouvrir une pull request
+## 4. Le brancher
 
-Lisez [CONTRIBUTING.md](../../CONTRIBUTING.md), exécutez `npm run verify` et incluez dans la description de la PR la documentation de l'opérateur à partir de laquelle vous avez travaillé. Les connecteurs sont relus par rapport à la spec, pas par rapport à ce que fait l'opérateur — si la documentation de l'opérateur contredit la spec, signalez-le dans la PR.
+Déclarez-le dans [`design/connectors/connectors.json`](../../design/connectors/connectors.json) et exécutez `npm run codegen`. Exportez-le depuis `packages/connectors/src/index.ts`, lisez ses variables d'environnement dans `packages/passerelle/src/cli.ts`, ajoutez-les à `.env.example`, et écrivez `docs/connectors/<operator>.md` expliquant comment obtenir des identifiants sandbox.

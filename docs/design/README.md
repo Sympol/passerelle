@@ -114,7 +114,7 @@ Three shapes that must never be mistaken for each other:
 | Choice, `pas-choice` | a 55px tile with an icon, 13/5 corners. Chosen: no fill, a 2px `brand` ring | the page shows something else |
 | Badge, `pas-status` | small, an icon and a word, no pointer | nothing to press |
 
-- **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner. Past a dozen, `pas-field` wraps a native select: its open list is drawn by the system (macOS, iOS, Android), not by us, so it stays for long lists only.
+- **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner. Past a dozen, `pas-field` wraps a native select: its open list is drawn by the system (macOS, iOS, Android), not by us, so it stays for long lists only. The simulator's 14 endings are the one exception: each is a drawing, which no menu can show.
 - **The layout never moves.** The chosen name gets a line of its own, so a long name pushes nothing.
 - **It grows without a redesign.** When the names stop fitting on one line, the tiles keep only their logo and the sentence above says the name. In the SDK section this happens by itself past 5 SDKs on a side.
 - **The choice and what it changes share one screen.** On a phone nothing sits between the tiles and the code of the app: the payment sheet moves up, under the words that announce it.
@@ -125,11 +125,12 @@ The home page shows the last 4 digits of a phone number at full size, on the 3px
 
 On a phone held upright, everything sits on one centred axis: the stops slide under the thumb, the one in the middle is chosen, and the line runs down from it to what your server receives. A pale line behind it shows the path a payment should take. The drawings are the same, turned to run downwards; a few have a second version (`tall` in `endings.ts`) that sits on both sides of the axis.
 
-The endings live in the design system (`packages/ui/src/endings.ts`), so every page draws the same line. The simulator's own dashboard is a workbench:
+The endings live in the design system (`packages/ui/src/endings.ts`), and `pas-ending` draws one small above its 4 digits, so every page draws the same line. The simulator's own dashboard and the site's playground are the same workbench:
 - **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side and stays in view while the lists scroll, wherever the whole card fits on the screen.
 - **One card for a test.** The operator, the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small, in the colour of how it ends.
 - **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives. The button names the number it will call, with the last 4 digits apart.
 - **On a phone.** The card comes first, on one column.
+- **The playground** keeps the same card, with the endpoint in place of the operator. What happens is the request, the answer and the webhooks, one under the other.
 
 ## Words
 

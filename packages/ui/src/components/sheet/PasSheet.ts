@@ -11,7 +11,8 @@ import { sheetPanel } from './variants/sheetVariants.js';
  * top layer and the inert background come from the browser. Glass is justified here because
  * the content behind stays visible and keeps moving.
  *
- * @slot - content
+ * @slot - content; opened from the keyboard, the focus goes to an element in it marked `autofocus`
+ *   (a choice, a field), else to the close button
  * @slot heading - replaces the default heading (the `label`)
  * @fires pas-close - when it closes (Escape, scrim, close button or `close()`)
  */
@@ -58,8 +59,13 @@ export class PasSheet extends LitElement {
     const d = this.dialog;
     if (!d) return;
     if (this.open && !d.open) {
+      // Opened from the keyboard, the focus goes where the keys act next. Opened by a tap or a click, the panel itself
+      // takes it, and no ring lights up: Safari rings whatever a script focuses, the close button first.
+      let opener = document.activeElement;
+      while (opener?.shadowRoot?.activeElement) opener = opener.shadowRoot.activeElement;
+      const keyboard = opener?.matches(':focus-visible');
       d.showModal();
-      (this.renderRoot.querySelector('.close') as HTMLElement | null)?.focus();
+      (keyboard ? (this.querySelector<HTMLElement>('[autofocus]') ?? this.renderRoot.querySelector<HTMLElement>('.close')) : d)?.focus();
     } else if (!this.open && d.open) d.close();
   }
 

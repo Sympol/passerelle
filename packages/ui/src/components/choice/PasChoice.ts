@@ -19,6 +19,13 @@ export class PasChoice extends LitElement {
   static override styles = [base, choiceLayout, choiceStyles];
   declare model: ChoiceUiModel | undefined;
 
+  /** Focus goes to the chosen option, as a Tab into the group does: the arrow keys move from there. */
+  override focus(options?: FocusOptions) {
+    const input = this.renderRoot.querySelector<HTMLInputElement>('input:checked') ?? this.renderRoot.querySelector('input');
+    if (input) input.focus(options);
+    else super.focus(options);
+  }
+
   private onChange(e: Event) {
     const { value } = e.target as HTMLInputElement;
     this.dispatchEvent(new CustomEvent('pas-choose', { detail: { value }, bubbles: true, composed: true }));

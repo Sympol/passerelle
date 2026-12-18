@@ -2,7 +2,7 @@
 
 A ready made mobile money payment sheet for React Native: operator choice with the operators' own logos, phone number with country prefix, a waiting screen while the customer confirms on their phone, success and failure screens. French and English, light and dark, built from the same design system as the rest of [Passerelle](https://github.com/nativia-co/passerelle) and drawn the same as the Android, iOS and Flutter SDKs.
 
-![The payment sheet on React Native: operator choice, waiting, paid, dark theme](https://raw.githubusercontent.com/nativia-co/passerelle/main/.github/assets/react-native-sheet.png)
+![The payment sheet on React Native: operator choice, waiting, paid, dark theme](https://nativia-co.github.io/passerelle/readme/react-native-sheet.png)
 
 > **Status: preview.** The API can still change before 1.0. Feedback is welcome on [issue #11](https://github.com/nativia-co/passerelle/issues/11).
 

@@ -26,12 +26,10 @@ pas-sheet:not(:defined), pas-transaction-list:not(:defined) { visibility: hidden
 .bar .mode { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .bar .spacer { flex: 1; }
 
-/* The workbench: what happened on the golden major side, the test card on the minor one, in view while the lists scroll. */
+/* The workbench: what happened on the golden major side, the test card on the minor one. */
 main.desk { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-7) var(--pas-space-8); align-items: start; }
 .major { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); min-width: 0; }
 .minor { min-width: 0; }
-/* Only where the whole card fits under the bar: a sticky card taller than the screen would hide its button. */
-@media (min-width: 988px) and (min-height: 1000px) { .minor { position: sticky; top: var(--pas-space-9); } }
 .figure { display: grid; gap: var(--pas-space-4); container-type: inline-size; }
 /* The day's total fills its column and never more: a Martian Mono figure is 0.642em wide, the space and FCFA 1.87em. */
 .figure pas-amount { font-size: min(var(--pas-font-size-display-l), 100cqi / (var(--chars) * 0.642 + 1.87)); }
@@ -40,8 +38,25 @@ main.desk { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--p
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pas-space-2) var(--pas-space-5); margin-bottom: var(--pas-space-5); }
 .section-head code, .empty code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text); overflow-wrap: anywhere; }
 
-.bench { display: grid; gap: var(--pas-space-6); padding: var(--pas-space-6); border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
-form.send { display: grid; gap: var(--pas-space-6); }
+.bench { --shelf: var(--pas-space-6); display: grid; gap: var(--pas-space-6); padding: var(--shelf); overflow: clip; border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
+/* Where the card is taller than the screen (a laptop, a zoomed page): Send stays at the bottom of the screen while
+   the card scrolls past, and comes back to its place under the note. A band of the card's surface hides what passes
+   under it: as tall as the gap above the button (never over the note) and the card's padding below it; the card clips
+   the band to its corners (clip, not hidden: it keeps the pin). */
+.send > pas-button[type='submit'] {
+  position: sticky; bottom: var(--shelf); z-index: 1;
+  box-shadow: 0 calc((var(--shelf) - var(--rhythm)) / 2) 0 calc((var(--shelf) + var(--rhythm)) / 2) var(--pas-color-surface);
+}
+/* What the keyboard reaches never stops under that button (WCAG 2.4.11). */
+html { scroll-padding-bottom: calc(var(--pas-size-control-lg) + 2 * var(--pas-space-6)); }
+form.send { --rhythm: var(--pas-space-6); display: grid; gap: var(--rhythm); }
+/* A laptop screen (under 880px high once the browser takes its share): the page starts higher and the card's blocks
+   come one step closer (21 to 13px), so the whole card, Send and its note included, stays on screen with the list. */
+@media (min-width: 988px) and (max-height: 880px) {
+  main.desk { padding-top: var(--pas-space-6); }
+  .bench { gap: var(--pas-space-5); }
+  form.send { --rhythm: var(--pas-space-5); }
+}
 /* A choice in the form reads like the fields around it: the same label, the tiles as wide as a field. */
 .pick { display: grid; gap: var(--pas-space-4); }
 .pick-label { display: flex; justify-content: space-between; gap: var(--pas-space-5); margin: 0; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; transition: color var(--pas-duration-fast) var(--pas-easing-out); }
@@ -53,13 +68,53 @@ form.send { display: grid; gap: var(--pas-space-6); }
 .pick pas-operator { width: auto; height: auto; }
 /* Six to a row: up to a dozen operators stay in view on two rows, as the choice rule says. */
 .pick.operators pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
+.error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); margin: 0; }
+/* Empty, it takes no room and no gap, so the card ends as it starts; it stays in place for screen readers to announce. */
+.error:empty { position: absolute; }
 
-/* The 14 endings: four to a row, each tile drawing its line as the home page does (pas-ending), in one ink. */
-.pick.outcomes pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
-.pick.outcomes pas-ending { width: auto; height: auto; }
+/* The 14 endings, one to a row: the drawing (pas-ending, red when it fails), the digits and the name. A list, not fourteen
+   buttons: no fill until pointed at, the chosen one ringed. Rows grow with larger text; a finger needs 44px. */
+pas-choice.endings::part(group) { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
+pas-choice.endings::part(tile) { width: auto; height: auto; min-height: var(--pas-size-control-sm); justify-content: start; padding: 0 var(--pas-space-5); background: transparent; }
+pas-choice.endings pas-ending { width: auto; height: auto; }
+@media (hover: hover) and (pointer: fine) { pas-choice.endings::part(tile):hover { background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); } }
+pas-sheet pas-choice.endings::part(tile) { min-height: var(--pas-size-control-md); }
+/* In the card the list scrolls inside itself: as many rows as the screen has room for and a half (main.ts, fitEndings),
+   the cut one says there is more. The box shows
+   nothing of itself; its padding (and the margin that takes it back) leaves room for the focus ring. The edges fade
+   where rows remain, never at an end; a row reached with the arrows stops clear of the fades. */
+.pick.outcomes > pas-choice.endings::part(group) {
+  --edge: var(--pas-space-3);
+  max-height: calc(var(--rows, 7.5) * var(--pas-size-control-sm) + 2 * var(--edge));
+  padding: var(--edge); margin: calc(-1 * var(--edge));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scroll-padding-block: var(--pas-space-7);
+}
+@property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --clear-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* Scrolled, the cut row at the top is gone over the room left for the focus ring, then fades: it never touches the label. */
+@keyframes ending-fades {
+  0% { --clear-top: 0px; --fade-top: 0px; --fade-bottom: var(--pas-space-7); }
+  5% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); }
+  95% { --fade-bottom: var(--pas-space-7); }
+  100% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); --fade-bottom: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .pick.outcomes > pas-choice.endings::part(group) {
+    mask-image: linear-gradient(to bottom, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
+    animation: ending-fades linear both; animation-timeline: scroll(self);
+  }
+}
+/* A phone: the chosen ending on one line, like a field, that opens the 14 from below. */
+.ending-now { display: none; align-items: center; gap: var(--pas-space-5); min-height: var(--pas-size-control-lg); padding: 0 var(--pas-space-5); border: 0; border-radius: var(--pas-shape-input); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); color: var(--pas-color-text); font: inherit; text-align: start; cursor: pointer; }
+.ending-now:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+.ending-now pas-icon { margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .pick.outcomes > pas-choice.endings { display: none; }
+  .ending-now { display: flex; }
+}
 .ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
-.ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
 /* The event keeps the colour of its outcome: it is what your server receives, as the status badges say it. */
 .ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
 .ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
@@ -114,7 +169,7 @@ form.send { display: grid; gap: var(--pas-space-6); }
 }
 @media (max-width: 480px) {
   main.desk { padding-inline: var(--pas-space-5); }
-  .bench { padding: var(--pas-space-5); }
+  .bench { --shelf: var(--pas-space-5); }
   .bar .mode { display: none; }
   /* Two lines, each read across on one baseline: the event and its answer, then the attempt and its time. */
   .hooks li { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--pas-space-1) var(--pas-space-6); }

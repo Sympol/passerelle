@@ -35,9 +35,9 @@ internal fun ButtonPrimitive(
         modifier
             .heightIn(min = minHeight)
             .clip(shape)
-            .then(if (background != null) Modifier.background(background) else Modifier)
-            // After the background: only the label dims, the shape stays.
+            // Before the background: the whole button fades, shape and label, as on iOS, Flutter and React Native.
             .alpha(if (enabled) 1f else disabledAlpha)
+            .then(if (background != null) Modifier.background(background) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(padding),
         contentAlignment = Alignment.Center,

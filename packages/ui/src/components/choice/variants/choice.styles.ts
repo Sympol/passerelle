@@ -2,7 +2,8 @@ import { css } from 'lit';
 
 /** A choice is outlined, never filled: a filled shape is a button, and a button acts. */
 export const choiceStyles = css`
-  .group { gap: var(--pas-space-5); }
+  /* One gap for every set of tiles, logos or words: a card of choices keeps one rhythm. */
+  .group { gap: var(--pas-space-4); }
   .tile {
     gap: var(--pas-space-4);
     height: var(--pas-size-control-lg);
@@ -16,7 +17,6 @@ export const choiceStyles = css`
   .end .tile { border-radius: var(--pas-shape-input-mirrored); }
   .icon { transition: transform var(--pas-duration-base) var(--pas-easing-out); }
   ::slotted(*) { width: var(--pas-space-6); height: var(--pas-space-6); }
-  .icons { gap: var(--pas-space-4); }
   .icons .tile { width: var(--pas-size-control-lg); padding: 0; }
   .tile:active { transform: scale(0.97); }
   .tile:has(:checked) { background: transparent; box-shadow: inset 0 0 0 2px var(--tone-brand); }

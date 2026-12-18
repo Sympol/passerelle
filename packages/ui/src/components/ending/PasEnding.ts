@@ -8,24 +8,27 @@ import { endingStyles } from './variants/ending.styles.js';
 import { endingMark } from './variants/endingVariants.js';
 
 /**
- * One ending of the simulator, drawn small above its 4 digits and the icon of how it ends: the line
- * of the home page's dial, in one ink. It is the face of an outcome tile in the simulator and the playground.
+ * One ending of the simulator, drawn small above its 4 digits: the line of the home page's dial, in one
+ * ink, red when it fails. `named` sets it in a row with its title. It is the face of an outcome tile
+ * in the simulator and the playground.
  *
- * @example <pas-choice …><pas-ending slot="0004" suffix="0004"></pas-ending></pas-choice>
+ * @example <pas-choice …><pas-ending slot="0004" suffix="0004" named></pas-ending></pas-choice>
  */
 export class PasEnding extends LitElement {
-  static override properties = { suffix: { reflect: true } };
+  static override properties = { suffix: { reflect: true }, named: { type: Boolean, reflect: true } };
   static override styles = [base, endingLayout, endingStyles];
   declare suffix: string;
+  declare named: boolean;
 
   constructor() {
     super();
     this.suffix = '0000';
+    this.named = false;
   }
 
   private get model(): EndingUiModel | undefined {
     const ending = ENDINGS[this.suffix];
-    return ending && { kind: 'mark', suffix: this.suffix, ending };
+    return ending && { kind: 'mark', suffix: this.suffix, ending, named: this.named };
   }
 
   override render() {

@@ -127,8 +127,13 @@ chrome.kill();
 await new Promise((gone) => chrome.once('exit', gone));
 sim.kill();
 site.close();
-// Chrome's helper processes can still write to the profile after Chrome exits: retry, as the folder empties.
-rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+// Chrome's helper processes can still write to the profile after Chrome exits. A folder left in tmp is no
+// finding: the check never fails on its cleanup.
+try {
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+} catch {
+  console.log(`(could not remove ${profile})`);
+}
 if (failed) {
   console.log(`\n${failed} findings. The rules: docs/design/README.md, "Space".`);
   process.exit(1);

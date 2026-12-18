@@ -5,6 +5,7 @@
 // - Every gap between two neighbouring boxes is on the scale: 0, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233.
 // - Neighbours stacked in one column share their left edge, or sit clearly apart: never a few pixels off.
 // - Nothing spills out of its container, except a bleed the container asks for with a negative margin.
+// - What a card, a tile or a field holds sits as far from its bottom edge as from its top one, or in the golden ratio.
 // - The page never scrolls sideways.
 // It walks the flattened tree, so it sees inside the components' shadow roots and what their slots hold.
 (() => {
@@ -37,9 +38,12 @@
     const key = `${rule}|${label(el)}|${detail}`;
     if (!seen.has(key)) seen.add(key) && findings.push({ rule, where: label(el), detail });
   };
+  const paints = (cs) => cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
+  // An empty box that paints nothing is not seen, even when it takes room: the room it takes is what we measure.
+  const empty = (el, cs) => !el.shadowRoot && !el.children.length && !el.textContent.trim() && !paints(cs) && !['IMG', 'INPUT', 'CANVAS', 'VIDEO', 'IFRAME'].includes(el.tagName);
   const visible = (el) => {
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || empty(el, cs)) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   };
@@ -50,7 +54,8 @@
     const paints = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || parseFloat(cs.borderLeftWidth) > 0;
     return paints ? left : left + parseFloat(cs.paddingLeft);
   };
-  const inFlow = (el) => ['static', 'relative', 'sticky'].includes(getComputedStyle(el).position) && getComputedStyle(el).float === 'none';
+  // A pinned (sticky) box leaves its place as the page scrolls: its gaps are not measured.
+  const inFlow = (el) => ['static', 'relative'].includes(getComputedStyle(el).position) && getComputedStyle(el).float === 'none';
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'svg', 'SVG', 'PATH', 'BR', 'OPTION']);
 
   const walk = (el) => {
@@ -94,6 +99,13 @@
         const gap = b.left - a.right;
         if (gap >= -TOLERANCE && gap <= (parseFloat(cs.columnGap) || 0) + TOLERANCE && !onScale(gap)) report('gap off the scale', flow[i], `${gap.toFixed(1)}px left of it`);
       }
+    }
+    // A card, a tile, a field: what it holds sits as far from its bottom edge as from its top one, or in the golden ratio.
+    if (paints(cs) && flow.length && !clips) {
+      const top = Math.min(...flow.map((c) => c.getBoundingClientRect().top)) - box.top;
+      const bottom = box.bottom - Math.max(...flow.map((c) => c.getBoundingClientRect().bottom));
+      const golden = Math.min(top, bottom) > 0 && Math.abs(Math.max(top, bottom) / Math.min(top, bottom) - 1.618) < 0.05;
+      if (top >= 0 && bottom >= 0 && Math.abs(top - bottom) > 1.5 && !golden) report('lopsided', el, `${top.toFixed(1)}px inside the top, ${bottom.toFixed(1)}px inside the bottom`);
     }
     for (const c of children) walk(c);
   };

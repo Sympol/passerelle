@@ -65,20 +65,24 @@ const send = (method, params = {}, sessionId) =>
 const run = async (session, expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session)).result.value;
 
 // The screens, and the states that only a click reaches: what to do, then what must be true after.
-const OPEN = [`document.querySelector('pas-transaction-list').shadowRoot.querySelector('button').click()`, `document.querySelector('pas-sheet').shadowRoot.querySelector('dialog').open`];
+const OPEN = [`document.querySelector('pas-transaction-list').shadowRoot.querySelector('button').click()`, `document.querySelector('pas-sheet[side=right]').shadowRoot.querySelector('dialog').open`];
+// A phone shows the chosen ending on one line that opens the 14 from below; a wider screen shows them all, with nothing to open.
+const ENDINGS = [`document.querySelector('.ending-now').click()`, `innerWidth > 480 || document.querySelector('pas-sheet[side=bottom]').shadowRoot.querySelector('dialog').open`];
 const SHOW_API = [`[...document.querySelectorAll('.receipt pas-button')].pop().shadowRoot.querySelector('button').click()`, `!!document.querySelector('.detail.wide')`];
 const screens = [
   { name: 'playground', url: 'http://localhost:8787/playground.html' },
   { name: 'simulator', url: 'http://localhost:8786/' },
   { name: 'simulator, a payment open', url: 'http://localhost:8786/', steps: [OPEN] },
   { name: 'simulator, its API object', url: 'http://localhost:8786/', steps: [OPEN, SHOW_API] },
+  { name: 'simulator, the endings', url: 'http://localhost:8786/', steps: [ENDINGS] },
   { name: 'customer page', url: waiting.next_action.url },
 ];
 
-// First the check checks itself: a page with three planted faults must show all three.
+// First the check checks itself: a page with planted faults must show every one.
 const planted = `<body style="margin:0;font:16px sans-serif"><div style="display:grid;gap:10px"><p style="margin:0">a</p><p style="margin:0">b</p></div>
-<div style="width:100px"><div style="width:120px">c</div></div><div style="padding-left:3px">d</div><div>e</div></body>`;
-screens.unshift({ name: 'planted faults', url: `data:text/html,${encodeURIComponent(planted)}`, expect: ['gap off the scale', 'spills out', 'almost aligned'] });
+<div style="width:100px"><div style="width:120px">c</div></div><div style="padding-left:3px">d</div><div>e</div>
+<div style="background:#eee;padding:13px"><p style="margin:0">f</p><p style="margin:21px 0 0"></p></div></body>`;
+screens.unshift({ name: 'planted faults', url: `data:text/html,${encodeURIComponent(planted)}`, expect: ['gap off the scale', 'spills out', 'almost aligned', 'lopsided'] });
 
 const shots = process.env.SHOTS && resolve(process.env.SHOTS);
 if (shots) mkdirSync(shots, { recursive: true });

@@ -147,7 +147,7 @@ function start() {
 
   /** Opens the request of a link: its tiles first, then the editor as it was. A broken or old link changes nothing. */
   function openLink(hash: string): boolean {
-    const r = fromHash(hash, Object.keys(NAMES), Object.keys(ENDINGS));
+    const r = fromHash(hash, Object.keys(PRESETS), Object.keys(ENDINGS));
     if (!r) return false;
     scenario = r.scenario;
     preset(r.endpoint);

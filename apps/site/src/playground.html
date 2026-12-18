@@ -49,71 +49,71 @@
       </div>
 
       <div class="pg-grid">
-        <section class="pg-col" aria-labelledby="pg-req">
-          <pas-text id="pg-req" variant="title" as="h2">Request</pas-text>
-
-          <div class="pg-presets" role="group" aria-label="Endpoints">
-            <button type="button" data-preset="create">Create a payment</button>
-            <button type="button" data-preset="get">Get it</button>
-            <button type="button" data-preset="refresh">Refresh</button>
-            <button type="button" data-preset="checkout">Customer view</button>
-            <button type="button" data-preset="refund">Refund</button>
-            <button type="button" data-preset="list">List</button>
-            <button type="button" data-preset="operators">Operators</button>
-          </div>
-
-          <div class="pg-block">
-            <pas-text variant="caption" tone="muted" as="h3">The customer's number ends with</pas-text>
-            <div class="pg-scenarios" role="group" aria-label="Scenarios" data-scenarios></div>
-            <pas-text variant="caption" tone="muted" as="p" data-scenario-note></pas-text>
-          </div>
-
-          <div class="pg-editor">
-            <div class="pg-line">
-              <label class="sr" for="pg-method">Method</label>
-              <select id="pg-method" data-method><option>GET</option><option>POST</option></select>
-              <label class="sr" for="pg-path">Path</label>
-              <input id="pg-path" data-path spellcheck="false" autocomplete="off" />
+        <div class="pg-col">
+          <section class="pg-block" aria-labelledby="pg-req">
+            <pas-text id="pg-req" variant="title" as="h2">Request</pas-text>
+            <div class="pg-editor">
+              <div class="pg-line">
+                <label class="sr" for="pg-method">Method</label>
+                <select id="pg-method" data-method><option>GET</option><option>POST</option></select>
+                <label class="sr" for="pg-path">Path</label>
+                <input id="pg-path" data-path spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="pg-headers">
+                <span><i>Authorization:</i> Bearer sk_test_playground</span>
+                <label><i>Idempotency-Key:</i> <input data-key spellcheck="false" autocomplete="off" placeholder="none" /></label>
+              </div>
+              <div data-body-wrap>
+                <label class="sr" for="pg-body">JSON body</label>
+                <textarea id="pg-body" data-body spellcheck="false"></textarea>
+              </div>
             </div>
-            <div class="pg-headers">
-              <span><i>Authorization:</i> Bearer sk_test_playground</span>
-              <label><i>Idempotency-Key:</i> <input data-key spellcheck="false" autocomplete="off" placeholder="none" /></label>
-            </div>
-            <div data-body-wrap>
-              <label class="sr" for="pg-body">JSON body</label>
-              <textarea id="pg-body" data-body spellcheck="false"></textarea>
-            </div>
-          </div>
+          </section>
 
+          <section class="pg-block" aria-labelledby="pg-res" aria-live="polite">
+            <div class="pg-head">
+              <pas-text id="pg-res" variant="title" as="h2">Response</pas-text>
+              <span class="pg-code" data-code>Waiting</span>
+              <span class="pg-took" data-took></span>
+            </div>
+            <div class="pg-live" data-live hidden>
+              <pas-crossing data-live-crossing state="pending"></pas-crossing>
+              <div>
+                <code data-live-id></code>
+                <pas-status data-live-status status="pending"></pas-status>
+                <pas-text variant="caption" tone="muted" as="p" data-live-detail></pas-text>
+              </div>
+            </div>
+            <pre class="code pg-json" data-response><span class="c">// Send a request to see Passerelle's answer here.</span></pre>
+          </section>
+
+          <section class="pg-block" aria-labelledby="pg-hooks">
+            <pas-text id="pg-hooks" variant="title" as="h2">Webhooks</pas-text>
+            <ol class="pg-events" data-events>
+              <li data-empty><p class="pg-empty">Each final status arrives here, signed, as your server would get it. Ending 0005 sends one twice, 0013 sends one late.</p></li>
+            </ol>
+          </section>
+        </div>
+
+        <aside class="pg-bench" aria-labelledby="pg-test">
+          <pas-text id="pg-test" variant="title" as="h2">Test a request</pas-text>
+          <div class="pick">
+            <p class="pick-label" aria-hidden="true">Endpoint<span data-endpoint></span></p>
+            <pas-choice data-presets></pas-choice>
+          </div>
+          <div class="pick outcomes">
+            <p class="pick-label" aria-hidden="true">How it ends<span>the last 4 digits of the number</span></p>
+            <pas-choice class="endings" data-scenarios></pas-choice>
+            <button type="button" class="ending-now" aria-haspopup="dialog" data-ending-now><pas-ending named></pas-ending><pas-icon name="chevron-down"></pas-icon></button>
+            <pas-sheet side="bottom" label="How it ends" data-endings-sheet><pas-choice class="endings" data-scenarios-sheet autofocus></pas-choice></pas-sheet>
+          </div>
+          <div class="ending-note" data-scenario-note><span></span><code></code></div>
+          <pas-button full data-send>Send request</pas-button>
           <div class="pg-actions">
-            <pas-button data-send>Send request</pas-button>
-            <pas-button variant="secondary" data-curl>Copy as curl</pas-button>
+            <pas-button variant="secondary" size="sm" data-curl>Copy as curl</pas-button>
             <pas-text variant="caption" tone="muted" as="span">or Ctrl + Enter</pas-text>
           </div>
-        </section>
-
-        <section class="pg-col" aria-labelledby="pg-res" aria-live="polite">
-          <div class="pg-head">
-            <pas-text id="pg-res" variant="title" as="h2">Response</pas-text>
-            <span class="pg-code" data-code>Waiting</span>
-            <span class="pg-took" data-took></span>
-          </div>
-          <div class="pg-live" data-live hidden>
-            <pas-crossing data-live-crossing state="pending"></pas-crossing>
-            <div>
-              <code data-live-id></code>
-              <pas-status data-live-status status="pending"></pas-status>
-              <pas-text variant="caption" tone="muted" as="p" data-live-detail></pas-text>
-            </div>
-          </div>
-
-          <pre class="code pg-json" data-response><span class="c">// Send a request to see Passerelle's answer here.</span></pre>
-
-          <pas-text variant="title" as="h2">Webhooks</pas-text>
-          <ol class="pg-events" data-events>
-            <li data-empty><pas-text variant="body" tone="muted" as="p">Each final status is delivered here, signed and retried in real use. Scenario 0005 sends one twice, 0013 sends one late.</pas-text></li>
-          </ol>
-        </section>
+        </aside>
       </div>
     </main>
 

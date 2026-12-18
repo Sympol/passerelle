@@ -524,30 +524,77 @@ html:not(.motion) .log li { animation: none; }
   .panel pre { white-space: pre; overflow-x: auto; }
 }
 
-/* Playground: the real engine in the page. Request on the wide column, answer on the narrow one. */
+/* Playground: the simulator's workbench. What happens on the golden major side (the request, the answer, the
+   webhooks, top to bottom), the test card on the minor side, in view while they scroll. */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pg { display: grid; gap: var(--pas-space-8); padding-block: var(--pas-space-8) var(--pas-space-9); }
-.pg > .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); gap: var(--pas-space-7); align-items: end; }
+.pg > .split { display: grid; gap: var(--pas-space-4); max-width: calc((100% - var(--pas-space-8)) / 2.618 * 1.618); }
 .pg-grid { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-8); align-items: start; }
-.pg-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-6); align-content: start; min-width: 0; }
-.pg-block { display: grid; gap: var(--pas-space-4); }
+.pg-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); min-width: 0; }
+.pg-block { display: grid; gap: var(--pas-space-5); min-width: 0; }
 
-.pg-presets { display: flex; flex-wrap: wrap; gap: var(--pas-space-3); }
-.pg-presets button, .pg-scenarios button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--pas-font-size-caption); transition: transform var(--pas-duration-fast) var(--pas-easing-out), background-color var(--pas-duration-fast) var(--pas-easing-out), color var(--pas-duration-fast) var(--pas-easing-out); }
-.pg-presets button { padding: var(--pas-space-4) var(--pas-space-5); border-radius: var(--pas-shape-badge); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); font-weight: var(--pas-font-weight-medium); }
-.pg-presets button:active { transform: scale(0.97); }
-.pg-presets button:hover { background: color-mix(in srgb, var(--pas-color-text) 10%, transparent); }
-.pg-presets button[aria-pressed='true'] { background: var(--pas-color-primary); color: var(--pas-color-on-primary); }
-.pg-presets button:focus-visible, .pg-scenarios button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
-
-.pg-scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: var(--pas-space-2) var(--pas-space-4); }
-.pg-scenarios button { display: grid; grid-template-columns: 4.5ch 1fr; gap: var(--pas-space-4); padding: var(--pas-space-3) var(--pas-space-4); border-radius: var(--pas-shape-input); line-height: var(--pas-font-line-height-snug); }
-.pg-scenarios button:hover { background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); }
-.pg-scenarios button[aria-pressed='true'] { background: var(--pas-color-info-surface); }
-.pg-scenarios code { font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) var(--pas-font-family-mono); font-stretch: 87.5%; }
-.pg-scenarios button[aria-pressed='true'] code { color: var(--pas-color-primary); }
-.pg-scenarios span { color: var(--pas-color-text-muted); }
-.pg-scenarios span::first-letter { text-transform: uppercase; }
+/* The card, as in the simulator: a choice reads like a field, its label above, the tiles as wide as the card. */
+.pg-bench { display: grid; gap: var(--pas-space-6); min-width: 0; padding: var(--pas-space-6); border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
+@media (min-width: 891px) and (min-height: 900px) { .pg-bench { position: sticky; top: var(--pas-space-9); } }
+/* A short laptop screen (800px high): the card's gaps tighten, as in the simulator, so the whole card fits under the header. */
+@media (min-width: 891px) and (max-height: 880px) { .pg-bench { gap: var(--pas-space-5); } }
+.pick { display: grid; gap: var(--pas-space-4); }
+.pick-label { display: flex; justify-content: space-between; gap: var(--pas-space-5); margin: 0; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; transition: color var(--pas-duration-fast) var(--pas-easing-out); }
+.pick-label span { font-weight: var(--pas-font-weight-regular); color: var(--pas-color-text-muted); }
+.pick-label [data-endpoint] { font-family: var(--pas-font-family-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick:focus-within .pick-label { color: var(--pas-color-focus); }
+.pick pas-choice::part(group) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick pas-choice::part(tile) { width: auto; }
+/* The 14 endings, one to a row, as in the simulator: the drawing (red when it fails), the digits and the name. A list,
+   not fourteen buttons: no fill until pointed at, the chosen one ringed. Rows grow with larger text; a finger needs 44px. */
+pas-choice.endings::part(group) { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
+pas-choice.endings::part(tile) { width: auto; height: auto; min-height: var(--pas-size-control-sm); justify-content: start; padding: 0 var(--pas-space-5); background: transparent; }
+pas-choice.endings pas-ending { width: auto; height: auto; }
+@media (hover: hover) and (pointer: fine) { pas-choice.endings::part(tile):hover { background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); } }
+pas-sheet pas-choice.endings::part(tile) { min-height: var(--pas-size-control-md); }
+/* In the card the list scrolls inside itself: as many rows as the screen has room for and a half (fitRows), the cut one
+   says there is more. The box shows nothing of itself; its padding (and the margin that takes it back) leaves room for
+   the focus ring. The edges fade where rows remain, never at an end; a row reached with the arrows stops clear of them. */
+.pick.outcomes > pas-choice.endings::part(group) {
+  --edge: var(--pas-space-3);
+  max-height: calc(var(--rows, 7.5) * var(--pas-size-control-sm) + 2 * var(--edge));
+  padding: var(--edge); margin: calc(-1 * var(--edge));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scroll-padding-block: var(--pas-space-7);
+}
+@property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --clear-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* Scrolled, the cut row at the top is gone over the room left for the focus ring, then fades: it never touches the label. */
+@keyframes ending-fades {
+  0% { --clear-top: 0px; --fade-top: 0px; --fade-bottom: var(--pas-space-7); }
+  5% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); }
+  95% { --fade-bottom: var(--pas-space-7); }
+  100% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); --fade-bottom: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .pick.outcomes > pas-choice.endings::part(group) {
+    mask-image: linear-gradient(to bottom, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
+    animation: ending-fades linear both; animation-timeline: scroll(self);
+  }
+}
+/* A phone: the chosen ending on one line, like a field, that opens the 14 from below. */
+.ending-now { display: none; align-items: center; gap: var(--pas-space-5); min-height: var(--pas-size-control-lg); padding: 0 var(--pas-space-5); border: 0; border-radius: var(--pas-shape-input); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); color: var(--pas-color-text); font: inherit; text-align: start; cursor: pointer; }
+.ending-now:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+.ending-now pas-icon { margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .pick.outcomes > pas-choice.endings { display: none; }
+  .ending-now { display: flex; }
+}
+.ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+/* The event keeps the colour of its outcome: it is what your server receives, as the status badges say it. */
+.ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
+.ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
+.pg-number { font-family: var(--pas-font-family-mono); }
+/* The button keeps its width while it says Copied: the hint beside it never moves. */
+.pg-actions [data-curl] { min-width: 8.5rem; }
+.pg-actions { display: flex; align-items: center; justify-content: center; gap: var(--pas-space-4); }
 
 .pg-editor { border-radius: var(--pas-shape-card); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); font-stretch: 87.5%; overflow: hidden; }
 .pg-editor input, .pg-editor select, .pg-editor textarea { all: unset; box-sizing: border-box; font: inherit; color: inherit; }
@@ -564,7 +611,6 @@ html:not(.motion) .log li { animation: none; }
 [data-theme='dark'] .pg-editor { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .pg-editor { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); } }
 
-.pg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pas-space-4); }
 
 .pg-head { display: flex; align-items: baseline; gap: var(--pas-space-5); }
 .pg-code { padding: var(--pas-space-1) var(--pas-space-4); border-radius: var(--pas-shape-badge); font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) var(--pas-font-family-mono); font-stretch: 87.5%; background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); color: var(--pas-color-text-muted); }
@@ -580,16 +626,37 @@ pre.code .k { color: var(--pas-color-code-text); }
 .pg-live > div { display: grid; gap: var(--pas-space-3); justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .pg-live code { font: var(--pas-font-size-caption) var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-text-muted); word-break: break-all; }
 
-.pg-events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-3); }
-.pg-events summary { display: grid; grid-template-columns: auto auto 1fr; gap: var(--pas-space-5); align-items: baseline; padding: var(--pas-space-4) var(--pas-space-5); border-radius: var(--pas-shape-input); background: color-mix(in srgb, var(--pas-color-text) 4%, transparent); cursor: pointer; list-style: none; font-size: var(--pas-font-size-caption); }
+/* Webhook rows as in the simulator: the event and its id, the status, the time, in fixed columns. */
+.pg-events { list-style: none; margin: 0; padding: 0; }
+/* As in the transaction list: the rules around a lit row fade, and the row steps 3px to say it opens. */
+.pg-events li + li { border-top: 1px solid var(--pas-color-line); transition: border-color var(--pas-duration-fast) var(--pas-easing-out); }
+.pg-events li:is(:hover, :has(> details[open])), .pg-events li:is(:hover, :has(> details[open])) + li { border-top-color: transparent; }
+.pg-events summary { display: grid; grid-template-columns: minmax(0, 1fr) var(--pas-space-9) minmax(var(--pas-space-9), max-content); align-items: center; gap: var(--pas-space-6); padding: var(--pas-space-5) var(--pas-space-4); border-radius: var(--pas-shape-card); cursor: pointer; list-style: none; }
 .pg-events summary::-webkit-details-marker { display: none; }
-.pg-events time, .pg-events summary code { font-family: var(--pas-font-family-mono); font-stretch: 87.5%; color: var(--pas-color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-events b[data-tone='succeeded'] { color: var(--pas-color-success); }
-.pg-events b[data-tone='failed'] { color: var(--pas-color-danger); }
-.pg-events b[data-tone='expired'] { color: var(--pas-color-pending); }
-.pg-events pre.code { margin-top: var(--pas-space-3); max-height: 34vh; }
+.pg-events summary { transition: background-color var(--pas-duration-fast) var(--pas-easing-out); }
+.pg-events summary:hover, .pg-events details[open] > summary { background: var(--pas-color-surface-sunken); }
+.pg-events .what { transition: transform var(--pas-duration-base) var(--pas-easing-out); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .pg-events summary:hover .what { transform: translateX(var(--pas-space-2)); } }
+.pg-events .what { display: grid; gap: var(--pas-space-1); min-width: 0; font: var(--pas-font-size-caption) / 1.4 var(--pas-font-family-mono); color: var(--pas-color-text-muted); }
+.pg-events .what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-events .what code { font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); overflow-wrap: anywhere; }
+.pg-events .answer { justify-self: start; padding: var(--pas-space-2) var(--pas-space-4); border-radius: var(--pas-shape-badge); font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.2 var(--pas-font-family-mono); background: var(--pas-color-success-surface); color: var(--pas-color-success); }
+.pg-events .answer[data-tone='failed'] { background: var(--pas-color-danger-surface); color: var(--pas-color-danger); }
+.pg-events .answer[data-tone='expired'], .pg-events .answer[data-tone='pending'] { background: var(--pas-color-pending-surface); color: var(--pas-color-pending); }
+.pg-events time { justify-self: end; white-space: nowrap; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-variant-numeric: tabular-nums; }
+.pg-events pre.code { margin: var(--pas-space-3) 0 var(--pas-space-5); max-height: 34vh; }
+.pg-empty { margin: 0; padding: var(--pas-space-5) var(--pas-space-4); font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .motion .pg-events li { animation: pas-rise var(--pas-duration-base) var(--pas-easing-out); }
 
+/* On a phone: one column, the card first, as in the simulator. */
 @media (max-width: 890px) {
-  .pg > .split, .pg-grid { grid-template-columns: minmax(0, 1fr); }
+  .pg > .split { max-width: none; }
+  .pg-grid { grid-template-columns: minmax(0, 1fr); }
+  .pg-bench { order: -1; }
+}
+@media (max-width: 480px) {
+  .pg-bench { padding: var(--pas-space-5); }
+  .pg-events summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .pg-events .what { grid-row: span 2; }
+  .pg-events .answer, .pg-events time { justify-self: end; }
 }

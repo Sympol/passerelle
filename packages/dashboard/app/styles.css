@@ -4,6 +4,9 @@
 * { box-sizing: border-box; }
 html { background: var(--pas-color-bg); color: var(--pas-color-text); font-family: var(--pas-font-family-sans); -webkit-font-smoothing: antialiased; }
 body { margin: 0; min-height: 100vh; }
+/* The rows' content lines up with the section title: the list bleeds by the rows' padding, so only a lit row's
+   background goes past the edge. */
+pas-transaction-list { margin-inline: calc(-1 * var(--pas-space-4)); }
 pas-sheet:not(:defined), pas-transaction-list:not(:defined) { visibility: hidden; }
 
 .bar {
@@ -23,14 +26,37 @@ pas-sheet:not(:defined), pas-transaction-list:not(:defined) { visibility: hidden
 .bar .mode { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .bar .spacer { flex: 1; }
 
-main { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-7) var(--pas-space-8); align-items: start; }
-.major, .minor { display: grid; gap: var(--pas-space-7); min-width: 0; }
-.figure { display: grid; gap: var(--pas-space-4); }
+/* The workbench: what happened on the golden major side, the test card on the minor one. */
+main.desk { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-7) var(--pas-space-8); align-items: start; }
+.major { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); min-width: 0; }
+.minor { min-width: 0; }
+.figure { display: grid; gap: var(--pas-space-4); container-type: inline-size; }
+/* The day's total fills its column and never more: a Martian Mono figure is 0.642em wide, the space and FCFA 1.87em. */
+.figure pas-amount { font-size: min(var(--pas-font-size-display-l), 100cqi / (var(--chars) * 0.642 + 1.87)); }
 .figure .line { margin: 0; color: var(--pas-color-text-muted); font-size: var(--pas-font-size-lead); }
 .figure .line b { color: var(--pas-color-text); font-weight: var(--pas-font-weight-semibold); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pas-space-5); margin-bottom: var(--pas-space-5); }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pas-space-2) var(--pas-space-5); margin-bottom: var(--pas-space-5); }
+.section-head code, .empty code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text); overflow-wrap: anywhere; }
 
-form.send { display: grid; gap: var(--pas-space-6); }
+.bench { --shelf: var(--pas-space-6); display: grid; gap: var(--pas-space-6); padding: var(--shelf); overflow: clip; border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
+/* Where the card is taller than the screen (a laptop, a zoomed page): Send stays at the bottom of the screen while
+   the card scrolls past, and comes back to its place under the note. A band of the card's surface hides what passes
+   under it: as tall as the gap above the button (never over the note) and the card's padding below it; the card clips
+   the band to its corners (clip, not hidden: it keeps the pin). */
+.send > pas-button[type='submit'] {
+  position: sticky; bottom: var(--shelf); z-index: 1;
+  box-shadow: 0 calc((var(--shelf) - var(--rhythm)) / 2) 0 calc((var(--shelf) + var(--rhythm)) / 2) var(--pas-color-surface);
+}
+/* What the keyboard reaches never stops under that button (WCAG 2.4.11). */
+html { scroll-padding-bottom: calc(var(--pas-size-control-lg) + 2 * var(--pas-space-6)); }
+form.send { --rhythm: var(--pas-space-6); display: grid; gap: var(--rhythm); }
+/* A laptop screen (under 880px high once the browser takes its share): the page starts higher and the card's blocks
+   come one step closer (21 to 13px), so the whole card, Send and its note included, stays on screen with the list. */
+@media (min-width: 988px) and (max-height: 880px) {
+  main.desk { padding-top: var(--pas-space-6); }
+  .bench { gap: var(--pas-space-5); }
+  form.send { --rhythm: var(--pas-space-5); }
+}
 /* A choice in the form reads like the fields around it: the same label, the tiles as wide as a field. */
 .pick { display: grid; gap: var(--pas-space-4); }
 .pick-label { display: flex; justify-content: space-between; gap: var(--pas-space-5); margin: 0; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; transition: color var(--pas-duration-fast) var(--pas-easing-out); }
@@ -40,28 +66,115 @@ form.send { display: grid; gap: var(--pas-space-6); }
 .pick pas-choice::part(tile) { width: auto; }
 /* The operator's own tile, as in the payment sheet, not shrunk to the size of an icon. */
 .pick pas-operator { width: auto; height: auto; }
-.error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
+/* Six to a row: up to a dozen operators stay in view on two rows, as the choice rule says. */
+.pick.operators pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); margin: 0; }
+/* Empty, it takes no room and no gap, so the card ends as it starts; it stays in place for screen readers to announce. */
+.error:empty { position: absolute; }
 
-.scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-1); }
-.scenarios button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 4.5ch 1fr; gap: var(--pas-space-5); padding: var(--pas-space-4) var(--pas-space-4); border-radius: var(--pas-shape-card); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); }
-.scenarios button:hover, .scenarios button[aria-pressed='true'] { background: var(--pas-color-surface-sunken); }
-.scenarios button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
-.scenarios code { font-family: var(--pas-font-family-mono); font-weight: 600; color: var(--pas-color-text); }
-.scenarios span { color: var(--pas-color-text-muted); }
+/* The 14 endings, one to a row: the drawing (pas-ending, red when it fails), the digits and the name. A list, not fourteen
+   buttons: no fill until pointed at, the chosen one ringed. Rows grow with larger text; a finger needs 44px. */
+pas-choice.endings::part(group) { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
+pas-choice.endings::part(tile) { width: auto; height: auto; min-height: var(--pas-size-control-sm); justify-content: start; padding: 0 var(--pas-space-5); background: transparent; }
+pas-choice.endings pas-ending { width: auto; height: auto; }
+@media (hover: hover) and (pointer: fine) { pas-choice.endings::part(tile):hover { background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); } }
+pas-sheet pas-choice.endings::part(tile) { min-height: var(--pas-size-control-md); }
+/* In the card the list scrolls inside itself: as many rows as the screen has room for and a half (main.ts, fitEndings),
+   the cut one says there is more. The box shows
+   nothing of itself; its padding (and the margin that takes it back) leaves room for the focus ring. The edges fade
+   where rows remain, never at an end; a row reached with the arrows stops clear of the fades. */
+.pick.outcomes > pas-choice.endings::part(group) {
+  --edge: var(--pas-space-3);
+  max-height: calc(var(--rows, 7.5) * var(--pas-size-control-sm) + 2 * var(--edge));
+  padding: var(--edge); margin: calc(-1 * var(--edge));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scroll-padding-block: var(--pas-space-7);
+}
+@property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --clear-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* Scrolled, the cut row at the top is gone over the room left for the focus ring, then fades: it never touches the label. */
+@keyframes ending-fades {
+  0% { --clear-top: 0px; --fade-top: 0px; --fade-bottom: var(--pas-space-7); }
+  5% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); }
+  95% { --fade-bottom: var(--pas-space-7); }
+  100% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); --fade-bottom: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .pick.outcomes > pas-choice.endings::part(group) {
+    mask-image: linear-gradient(to bottom, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
+    animation: ending-fades linear both; animation-timeline: scroll(self);
+  }
+}
+/* A phone: the chosen ending on one line, like a field, that opens the 14 from below. */
+.ending-now { display: none; align-items: center; gap: var(--pas-space-5); min-height: var(--pas-size-control-lg); padding: 0 var(--pas-space-5); border: 0; border-radius: var(--pas-shape-input); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); color: var(--pas-color-text); font: inherit; text-align: start; cursor: pointer; }
+.ending-now:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+.ending-now pas-icon { margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .pick.outcomes > pas-choice.endings { display: none; }
+  .ending-now { display: flex; }
+}
+.ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+/* The event keeps the colour of its outcome: it is what your server receives, as the status badges say it. */
+.ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
+.ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
+.send .number { font-family: var(--pas-font-family-mono); }
 
-.hooks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-4); font-size: var(--pas-font-size-caption); }
-.hooks li { display: grid; grid-template-columns: 1fr auto; gap: var(--pas-space-1) var(--pas-space-5); }
-.hooks .ok { color: var(--pas-color-success); font-weight: 600; } .hooks .ko { color: var(--pas-color-danger); font-weight: 600; }
-.hooks time, .hooks code { color: var(--pas-color-text-muted); font-family: var(--pas-font-family-mono); font-size: var(--pas-font-size-caption); }
+/* Rows as in the transaction list above: same padding, same rules between them. Answer and time keep fixed columns. */
+.hooks { list-style: none; margin: 0; padding: 0; }
+.hooks li { display: grid; grid-template-columns: minmax(0, 1fr) var(--pas-space-9) minmax(var(--pas-space-9), max-content); align-items: center; gap: var(--pas-space-6); padding: var(--pas-space-5) 0; }
+.hooks li + li { border-top: 1px solid var(--pas-color-line); }
+.hooks .what { display: grid; gap: var(--pas-space-1); min-width: 0; font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
+.hooks .what code { font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.4 var(--pas-font-family-mono); color: var(--pas-color-text); overflow-wrap: anywhere; }
+.hooks .answer { justify-self: start; padding: var(--pas-space-2) var(--pas-space-4); border-radius: var(--pas-shape-badge); font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.2 var(--pas-font-family-mono); background: var(--pas-color-success-surface); color: var(--pas-color-success); }
+.hooks .answer[data-tone='danger'] { background: var(--pas-color-danger-surface); color: var(--pas-color-danger); }
+.hooks time { justify-self: end; white-space: nowrap; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-variant-numeric: tabular-nums; }
+.empty { margin: 0; padding: var(--pas-space-5) var(--pas-space-4); font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 
-.detail { display: grid; gap: var(--pas-space-6); }
+/* The receipt keeps the width of the panel at rest (377 less its padding). When the API object opens, the panel
+   widens to the left and the object takes the room it makes, revealed as it grows: nothing jumps, nothing is cut. */
+.detail { --receipt: calc(var(--pas-size-sheet) - 2 * var(--pas-space-7)); --morph: calc(var(--pas-duration-slow) * var(--pas-ratio-golden)); display: grid; grid-template-columns: var(--receipt) minmax(0, 1fr); align-items: stretch; gap: 0; transition: column-gap var(--morph) cubic-bezier(0.34, 1.32, 0.64, 1), row-gap var(--morph) cubic-bezier(0.34, 1.32, 0.64, 1); }
+.detail.wide { column-gap: var(--pas-space-7); }
+/* Both columns start and end on the same lines: the receipt sets the height, the object fills it and scrolls inside. */
+.receipt { display: flex; flex-direction: column; gap: var(--pas-space-6); min-width: 0; }
+.receipt > pas-button[variant='ghost'] { align-self: center; margin-top: auto; }
 .detail .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-4); }
-.detail summary { cursor: pointer; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text-muted); }
-.detail pre { margin: var(--pas-space-4) 0 0; padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.6 var(--pas-font-family-mono); overflow: auto; max-height: 34vh; }
+.api { position: relative; display: grid; min-width: 0; overflow: hidden; opacity: 0; transition: opacity var(--pas-duration-base) var(--pas-easing-out); }
+.detail.wide .api { opacity: 1; transition-delay: var(--pas-duration-fast); }
+/* A line too long for the column goes on under its own key, 2 characters in: never back at the left edge. */
+.api .ln { display: block; padding-left: calc((var(--depth) + 2) * 1ch); text-indent: -2ch; }
+.api pre { margin: 0; padding: var(--pas-space-6); border-radius: var(--pas-shape-input); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.6 var(--pas-font-family-mono); white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; position: absolute; inset: 0; }
 
 .customer { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: var(--pas-space-7); padding: var(--pas-space-6); }
 .customer .phone { display: grid; gap: var(--pas-space-4); padding: var(--pas-space-5); border-radius: var(--pas-shape-card); border: 1px dashed var(--pas-color-line-strong); }
 .customer .phone span { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); text-align: center; }
 .muted { color: var(--pas-color-text-muted); }
 
-@media (max-width: 987px) { main { grid-template-columns: 1fr; } }
+/* On a phone: one centred column, the card first, so the choice and its button share the screen. */
+@media (max-width: 987px) {
+  main.desk { grid-template-columns: minmax(0, 1fr); padding: var(--pas-space-7) var(--pas-space-6) var(--pas-space-8); }
+  .minor { order: -1; }
+  .figure { justify-items: center; text-align: center; }
+}
+/* No room beside the receipt: the object opens under it, at the full width of the panel. It grows from nothing
+   with the same spring and the same timing as the wide panel, then the panel scrolls to it (main.ts). */
+@media (max-width: 767px) {
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .detail.wide { column-gap: 0; row-gap: var(--pas-space-6); }
+  .api { position: static; grid-template-rows: 0fr; transition: grid-template-rows var(--morph) cubic-bezier(0.34, 1.32, 0.64, 1), opacity var(--pas-duration-base) var(--pas-easing-out); }
+  .detail.wide .api { grid-template-rows: 1fr; transition-delay: 0s, var(--pas-duration-fast); }
+  .api pre { position: static; min-height: 0; max-height: calc(100dvh - var(--pas-space-10)); padding-block: 0; transition: padding-block var(--morph) cubic-bezier(0.34, 1.32, 0.64, 1); }
+  .detail.wide .api pre { padding-block: var(--pas-space-6); }
+}
+@media (max-width: 480px) {
+  main.desk { padding-inline: var(--pas-space-5); }
+  .bench { --shelf: var(--pas-space-5); }
+  .bar .mode { display: none; }
+  /* Two lines, each read across on one baseline: the event and its answer, then the attempt and its time. */
+  .hooks li { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--pas-space-1) var(--pas-space-6); }
+  .hooks .what { display: contents; }
+  .hooks .what > span { grid-row: 2; }
+  .hooks .answer { grid-column: 2; grid-row: 1; justify-self: end; }
+  .hooks time { grid-column: 2; grid-row: 2; }
+}

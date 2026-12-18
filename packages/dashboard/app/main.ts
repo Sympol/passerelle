@@ -120,7 +120,7 @@ function figure() {
   const failed = todays.filter((t) => t.status === 'failed' || t.status === 'expired').length;
   return html`<section class="figure" aria-labelledby="collected">
     <pas-text id="collected" variant="caption" tone="muted">Collected today, in FCFA</pas-text>
-    <pas-amount size="display-l" .value=${collected} currency="XAF"></pas-amount>
+    <pas-amount size="display-l" .value=${collected} currency="XAF" style="--chars: ${new Intl.NumberFormat('fr-FR').format(collected).length}"></pas-amount>
     <p class="line"><b>${todays.length}</b> payments today. <b>${waiting}</b> waiting for a customer, <b>${failed}</b> failed or expired.${unconfirmed ? html` <b>${unconfirmed}</b> unconfirmed: the operator has not said whether money moved.` : nothing}</p>
   </section>`;
 }
@@ -219,6 +219,11 @@ function detail() {
   const toggle = () => {
     state.api = !state.api;
     draw();
+    // On a phone the object opens under the receipt, out of sight: the panel follows it down.
+    if (state.api && matchMedia('(max-width: 767px)').matches) {
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => document.getElementById('api-object')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }), 89);
+    }
   };
   // The receipt keeps its width; the API object takes the room the panel makes when it widens.
   return html`<pas-sheet side="right" label=${tx?.object === 'payout' ? 'Payout' : 'Payment'} ?open=${!!tx} ?wide=${state.api} @pas-close=${close}>

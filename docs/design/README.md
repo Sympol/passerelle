@@ -61,7 +61,7 @@ Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that si
 
 Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final, and the light of [the night](#the-night), which stops when it leaves the screen. With `prefers-reduced-motion`, states change without moving.
 
-A sheet that needs room (code beside a receipt) widens to the left in 340ms × 1.618 with the one bounce of the system, `cubic-bezier(0.34, 1.32, 0.64, 1)`: what it held keeps its width as the minor side of a golden split, and the new content fills the major side as it grows. Nothing jumps and nothing is cut.
+A sheet that needs room (code beside a receipt) widens to the left in 340ms × 1.618 with the one bounce of the system, `cubic-bezier(0.34, 1.32, 0.64, 1)`: what it held keeps its width as the minor side of a golden split, and the new content fills the major side as it grows. Nothing jumps and nothing is cut. On a phone, where there is no room beside, the object grows under the receipt with the same spring and timing, and the sheet scrolls to it.
 
 A row that opens something answers the pointer: its background fades in, the rules on both sides fade out so no line sticks out past its rounded corners, and its text steps 3px, as a choice tile lifts its icon.
 

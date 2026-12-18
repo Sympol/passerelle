@@ -130,7 +130,7 @@ On a phone held upright, everything sits on one centred axis: the stops slide un
 
 ## Visuals
 
-`.github/assets/banner.png` and `social-preview.png` are screenshots of `apps/site/src/banner.html`, which renders the real `pas-checkout`. To change them, edit that page, run `npm run build`, serve `apps/site/dist` and capture `banner.html` at 1280 × 640.
+The README banner is a screenshot of `apps/site/src/banner.html`, which renders the real `pas-checkout`; to change it, edit that page. Every picture in the READMEs (banner, dashboard, simulated payment page, each SDK's payment sheet) is drawn from today's screens by `tools/readme-pictures.mjs`, which the Website workflow runs on each push to main and publishes under https://nativia-co.github.io/passerelle/readme/. Nobody redraws them. GitHub's own social preview is the one exception: it has no API, so after a change to the banner, upload `readme/social-preview.png` in Settings > Social preview.
 
 ## Fields
 

@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read # the Android screens, an artifact of the Android workflow
   pages: write
   id-token: write
 
@@ -31,6 +32,13 @@ jobs:
       - run: node tools/contributors.mjs apps/site/dist/contributors.svg
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: The Android screens drawn by the last Android run on main
+        continue-on-error: true # without them, the published Android picture stays
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$(gh run list -w android.yml -b main -s success -L 1 --json databaseId -q '.[0].databaseId')" -n payment-sheet-screenshots -D "$RUNNER_TEMP/android"
+      - name: README pictures, drawn from today's screens
+        run: node tools/readme-pictures.mjs apps/site/dist/readme "$RUNNER_TEMP/android/screenshots"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/site/dist

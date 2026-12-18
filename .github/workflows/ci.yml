@@ -22,6 +22,8 @@ jobs:
       - name: Generated files match design/ (ADR 0011)
         run: node tools/codegen/generate.mjs --check
       - run: npm test
+      - name: Every screen keeps to the spacing scale (docs/design/README.md)
+        run: node tools/layout-check.mjs
       - name: Lint the OpenAPI spec
         run: npx --yes @redocly/cli@2.93.0 lint spec/openapi.yaml
       - name: Type-check the browser apps

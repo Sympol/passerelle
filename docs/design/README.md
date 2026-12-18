@@ -19,6 +19,8 @@ Paper and ink. A warm off-white page, near-black text, and colour only where it 
 | Controls | Fibonacci heights | 34, 44 (touch minimum), 55 |
 | The symbol, les deux rives | quarter discs of radius 1/φ and 1/φ² on a 100 × 61.8 golden rectangle, touching at the golden point | logo, operator mark, payment status (`pas-crossing`), every shape |
 
+The rules are measured, not trusted to the eye. `node tools/layout-check.mjs` opens the playground, the simulator (its list, a payment, the API object) and the customer page at 360, 390 and 1440px, and fails on a gap between two neighbours that is off the scale, a left edge a few pixels off the one above, a box spilling out of its container, or a page that scrolls sideways. CI runs it on every pull request; a page with planted faults proves first that it still sees them.
+
 ## Typography
 
 Lexend sets every word. It was designed from reading research to be easy to read, and its wide, open letters hold up on small, low-quality screens. The secondary face is Martian Mono, a niche monospace by Evil Martians with the same wide, squared geometry: it sets amounts, phone numbers, references and code, so figures line up in every list. Both are self hosted under the SIL Open Font License. Display text is semibold with -0.04em tracking, because Lexend is wide.

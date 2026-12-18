@@ -48,17 +48,12 @@ form.send { display: grid; gap: var(--pas-space-6); }
 .pick pas-operator { width: auto; height: auto; }
 .error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
 
-/* The 14 endings: four to a row, each tile drawing its line as the home page does, in the colour of how it ends. */
+/* The 14 endings: four to a row, each tile drawing its line as the home page does (pas-ending), in the colour of how it ends. */
 .pick.outcomes pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
-.outcome { --tone: var(--pas-color-brand); display: grid; justify-items: center; gap: var(--pas-space-2); width: auto; height: auto; }
-[data-tone='danger'] { --tone: var(--pas-color-danger); }
-[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
-.ending { display: block; width: var(--pas-space-8); height: 17px; overflow: visible; }
-.ending path { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.ending .dash { stroke-dasharray: 0.1 5; }
-.ending .stop { stroke-width: 6; }
-.outcome code { font: var(--pas-font-weight-medium) var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text); }
-.ending-note { display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+.pick.outcomes pas-ending { width: auto; height: auto; }
+.ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+.ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
+.ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
 .ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
 .ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
 .send .number { font-family: var(--pas-font-family-mono); }

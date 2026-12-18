@@ -1,6 +1,7 @@
 import { defineOnce } from './internal/define.js';
 import { PasAmount } from './components/amount/PasAmount.js';
 import { PasCrossing } from './components/crossing/PasCrossing.js';
+import { PasEnding } from './components/ending/PasEnding.js';
 import { PasButton } from './components/button/PasButton.js';
 import { PasCheckout } from './components/checkout/PasCheckout.js';
 import { PasChoice } from './components/choice/PasChoice.js';
@@ -18,6 +19,7 @@ import { PasTransactionList } from './components/transactionList/PasTransactionL
 export const components = {
   'pas-amount': PasAmount,
   'pas-crossing': PasCrossing,
+  'pas-ending': PasEnding,
   'pas-button': PasButton,
   'pas-checkout': PasCheckout,
   'pas-choice': PasChoice,
@@ -45,6 +47,7 @@ declare global {
   interface HTMLElementTagNameMap {
     'pas-amount': PasAmount;
     'pas-crossing': PasCrossing;
+    'pas-ending': PasEnding;
     'pas-button': PasButton;
     'pas-checkout': PasCheckout;
     'pas-choice': PasChoice;
@@ -64,6 +67,7 @@ declare global {
 export {
   PasAmount,
   PasCrossing,
+  PasEnding,
   PasButton,
   PasCheckout,
   PasChoice,

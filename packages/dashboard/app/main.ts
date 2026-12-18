@@ -1,8 +1,8 @@
 /** The developer dashboard of the simulator (local only: it holds the test API key). */
 import '@nativia/passerelle-ui/define';
-import type { CheckoutTransaction, ChoiceUiModel, Ending, ListTransaction } from '@nativia/passerelle-ui';
+import type { CheckoutTransaction, ChoiceUiModel, ListTransaction } from '@nativia/passerelle-ui';
 import { ENDINGS, OPERATORS } from '@nativia/passerelle-ui';
-import { html, nothing, render, svg } from 'lit';
+import { html, nothing, render } from 'lit';
 import { currentTheme, poll, toggleTheme } from './shared.js';
 
 interface Tx extends ListTransaction, CheckoutTransaction {
@@ -133,18 +133,14 @@ function pick(model: ChoiceUiModel, chosen: string, choose: (value: string) => v
   </div>`;
 }
 
-/** The ending drawn small: the same line as on the home page's dial, from the golden point to the edge. */
-const drawing = (e: Ending) =>
-  html`<svg class="ending" viewBox="695 -27 444 140" aria-hidden="true">${e.line.map((d) => svg`<path d=${d} />`)}${(e.unseen ?? []).map((d) => svg`<path class="dash" d=${d} />`)}${(e.stops ?? []).map((p) => svg`<path class="stop" d=${`M${p}h0`} />`)}</svg>`;
-
-/** The 14 endings stay in view, each with its drawing; what the chosen one does sits right under them. */
+/** The 14 endings stay in view, each drawn by pas-ending; what the chosen one does sits right under them. */
 function outcomes() {
   const ending = ENDINGS[state.scenario]!;
   return html`${pick(
       { kind: 'icons', label: 'How it ends', value: state.scenario, corner: 'start', options: Object.entries(ENDINGS).map(([n, e]) => ({ value: n, label: `${n}, ${e.title}` })) },
       'the last 4 digits of the number',
       (value) => { state.scenario = value; },
-      Object.entries(ENDINGS).map(([n, e]) => html`<span slot=${n} class="outcome" data-tone=${e.tone}>${drawing(e)}<code>${n}</code></span>`),
+      Object.keys(ENDINGS).map((n) => html`<pas-ending slot=${n} suffix=${n}></pas-ending>`),
       'outcomes',
     )}
     <div class="ending-note" data-tone=${ending.tone}><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;

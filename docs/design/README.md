@@ -19,7 +19,7 @@ Paper and ink. A warm off-white page, near-black text, and colour only where it 
 | Controls | Fibonacci heights | 34, 44 (touch minimum), 55 |
 | The symbol, les deux rives | quarter discs of radius 1/φ and 1/φ² on a 100 × 61.8 golden rectangle, touching at the golden point | logo, operator mark, payment status (`pas-crossing`), every shape |
 
-The rules are measured, not trusted to the eye. `node tools/layout-check.mjs` opens the playground, the simulator (its list, a payment, the API object) and the customer page at 360, 390 and 1440px, and fails on a gap between two neighbours that is off the scale, a left edge a few pixels off the one above, a box spilling out of its container, or a page that scrolls sideways. CI runs it on every pull request; a page with planted faults proves first that it still sees them.
+The rules are measured, not trusted to the eye. `node tools/layout-check.mjs` opens the playground, the simulator (its list, a payment, the API object) and the customer page at 360, 390 and 1440px, and fails on a gap between two neighbours that is off the scale, a left edge a few pixels off the one above, a box spilling out of its container, a card that holds its content closer to one edge than the other (beyond the golden ratio), or a page that scrolls sideways. CI runs it on every pull request; a page with planted faults proves first that it still sees them.
 
 ## Typography
 
@@ -89,7 +89,7 @@ The contributors cross a footbridge between the banks, because that is what pass
 
 ## Components
 
-Polymorphic where it removes duplication: `pas-button` becomes a link with `href`; `pas-text` and `pas-surface` take `variant` (how it looks) and `as` (what it is). Native where the platform already does it well: `pas-field` wraps a real input, `pas-sheet` is a real `<dialog>`.
+Polymorphic where it removes duplication: `pas-button` becomes a link with `href`; `pas-text` and `pas-surface` take `variant` (how it looks) and `as` (what it is). Native where the platform already does it well: `pas-field` wraps a real input, `pas-sheet` is a real `<dialog>`. Opened from the keyboard, it puts the focus where the keys act next: an element marked `autofocus` (the chosen option of a `pas-choice`), else its close button. Opened by a tap or a click, the panel itself takes the focus and no ring lights up: Safari rings whatever a script focuses, even after a tap.
 
 ### How a component is layered
 
@@ -120,7 +120,7 @@ Three shapes that must never be mistaken for each other:
 | Choice, `pas-choice` | a 55px tile with an icon, 13/5 corners. Chosen: no fill, a 2px `brand` ring | the page shows something else |
 | Badge, `pas-status` | small, an icon and a word, no pointer | nothing to press |
 
-- **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner. Past a dozen, `pas-field` wraps a native select: its open list is drawn by the system (macOS, iOS, Android), not by us, so it stays for long lists only. The simulator's 14 endings are the one exception: each is a drawing, which no menu can show.
+- **All choices stay in view.** Up to a dozen, never behind a menu. Two groups that face each other mirror their minor corner. Past a dozen, `pas-field` wraps a native select: its open list is drawn by the system (macOS, iOS, Android), not by us, so it stays for long lists only. The simulator's 14 endings are the one exception: each is a drawing beside its name, which no menu can show. On a phone they open in a sheet from below.
 - **The layout never moves.** The chosen name gets a line of its own, so a long name pushes nothing.
 - **It grows without a redesign.** When the names stop fitting on one line, the tiles keep only their logo and the sentence above says the name. In the SDK section this happens by itself past 5 SDKs on a side.
 - **The choice and what it changes share one screen.** On a phone nothing sits between the tiles and the code of the app: the payment sheet moves up, under the words that announce it.
@@ -131,11 +131,12 @@ The home page shows the last 4 digits of a phone number at full size, on the 3px
 
 On a phone held upright, everything sits on one centred axis: the stops slide under the thumb, the one in the middle is chosen, and the line runs down from it to what your server receives. A pale line behind it shows the path a payment should take. The drawings are the same, turned to run downwards; a few have a second version (`tall` in `endings.ts`) that sits on both sides of the axis.
 
-The endings live in the design system (`packages/ui/src/endings.ts`), and `pas-ending` draws one small above its 4 digits, so every page draws the same line. The simulator's own dashboard and the site's playground are the same workbench:
-- **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side and stays in view while the lists scroll, wherever the whole card fits on the screen.
-- **One card for a test.** The operator (six to a row, so a dozen stay in view on two rows), the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small and in one ink: three colours on fourteen tiles were too loud beside the status badges. The shape tells the story, and the badges' own icon after the digits (check, close, clock) tells how it ends. Every drawing sits in the same box, on the same rail, at the same distance from its digits.
-- **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives; that event keeps the colour of its outcome, as a status badge does. The button names the number it will call, with the last 4 digits apart.
-- **On a phone.** The card comes first, on one column.
+The endings live in the design system (`packages/ui/src/endings.ts`), and `pas-ending` draws one small above its 4 digits, or, `named`, on one line with its digits and its name, so every page draws the same line. The simulator's own dashboard and the site's playground are the same workbench:
+- **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side. In the playground it stays in view while the page scrolls, on a screen at least 900px high; in the simulator, where the card is taller than the screen, its button stays pinned to the bottom of the screen while the card scrolls past.
+- **One card for a test.** The operator (six to a row, so a dozen stay in view on two rows), the type and the amount, then the 14 endings, one to a row: the drawing, the 4 digits and a name of at most 16 characters. Two columns were tried and dropped: fourteen different shapes beside names of uneven length read as clutter. A failure draws its line in red, every other line stays in ink, and no icon follows the digits: the shape and the name tell the story.
+- **A long list scrolls inside the card.** It shows as many rows as the screen leaves room for, and a half (`fitRows`, from 3½ to 7½), so the card ends on screen with what follows; the half row says there is more, and the edges fade where rows remain. On a short laptop screen (under 880px high) the card's gaps tighten from 21 to 13.
+- **The choice and its effect together.** Under the list, the chosen ending says what happens and what your server receives; that event keeps the colour of its outcome, as a status badge does. The button names the number it will call, with the last 4 digits apart.
+- **On a phone.** The card comes first, on one column. One line names the chosen ending, like a field, and opens the 14 in a sheet from below: the arrow keys move the choice there, a tap or Enter closes it.
 - **The playground** keeps the same card, with the endpoint in place of the operator. What happens is the request, the answer and the webhooks, one under the other.
 
 ## Words

@@ -536,6 +536,8 @@ html:not(.motion) .log li { animation: none; }
 /* The card, as in the simulator: a choice reads like a field, its label above, the tiles as wide as the card. */
 .pg-bench { display: grid; gap: var(--pas-space-6); min-width: 0; padding: var(--pas-space-6); border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
 @media (min-width: 891px) and (min-height: 900px) { .pg-bench { position: sticky; top: var(--pas-space-9); } }
+/* A short laptop screen (800px high): the card's gaps tighten, as in the simulator, so the whole card fits under the header. */
+@media (min-width: 891px) and (max-height: 880px) { .pg-bench { gap: var(--pas-space-5); } }
 .pick { display: grid; gap: var(--pas-space-4); }
 .pick-label { display: flex; justify-content: space-between; gap: var(--pas-space-5); margin: 0; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; transition: color var(--pas-duration-fast) var(--pas-easing-out); }
 .pick-label span { font-weight: var(--pas-font-weight-regular); color: var(--pas-color-text-muted); }
@@ -543,10 +545,48 @@ html:not(.motion) .log li { animation: none; }
 .pick:focus-within .pick-label { color: var(--pas-color-focus); }
 .pick pas-choice::part(group) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pick pas-choice::part(tile) { width: auto; }
-.pick.outcomes pas-choice::part(group) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
-.pick.outcomes pas-ending { width: auto; height: auto; }
+/* The 14 endings, one to a row, as in the simulator: the drawing (red when it fails), the digits and the name. A list,
+   not fourteen buttons: no fill until pointed at, the chosen one ringed. Rows grow with larger text; a finger needs 44px. */
+pas-choice.endings::part(group) { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
+pas-choice.endings::part(tile) { width: auto; height: auto; min-height: var(--pas-size-control-sm); justify-content: start; padding: 0 var(--pas-space-5); background: transparent; }
+pas-choice.endings pas-ending { width: auto; height: auto; }
+@media (hover: hover) and (pointer: fine) { pas-choice.endings::part(tile):hover { background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); } }
+pas-sheet pas-choice.endings::part(tile) { min-height: var(--pas-size-control-md); }
+/* In the card the list scrolls inside itself: as many rows as the screen has room for and a half (fitRows), the cut one
+   says there is more. The box shows nothing of itself; its padding (and the margin that takes it back) leaves room for
+   the focus ring. The edges fade where rows remain, never at an end; a row reached with the arrows stops clear of them. */
+.pick.outcomes > pas-choice.endings::part(group) {
+  --edge: var(--pas-space-3);
+  max-height: calc(var(--rows, 7.5) * var(--pas-size-control-sm) + 2 * var(--edge));
+  padding: var(--edge); margin: calc(-1 * var(--edge));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scroll-padding-block: var(--pas-space-7);
+}
+@property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --clear-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* Scrolled, the cut row at the top is gone over the room left for the focus ring, then fades: it never touches the label. */
+@keyframes ending-fades {
+  0% { --clear-top: 0px; --fade-top: 0px; --fade-bottom: var(--pas-space-7); }
+  5% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); }
+  95% { --fade-bottom: var(--pas-space-7); }
+  100% { --clear-top: var(--edge); --fade-top: var(--pas-space-6); --fade-bottom: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .pick.outcomes > pas-choice.endings::part(group) {
+    mask-image: linear-gradient(to bottom, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
+    animation: ending-fades linear both; animation-timeline: scroll(self);
+  }
+}
+/* A phone: the chosen ending on one line, like a field, that opens the 14 from below. */
+.ending-now { display: none; align-items: center; gap: var(--pas-space-5); min-height: var(--pas-size-control-lg); padding: 0 var(--pas-space-5); border: 0; border-radius: var(--pas-shape-input); background: color-mix(in srgb, var(--pas-color-text) 6%, transparent); color: var(--pas-color-text); font: inherit; text-align: start; cursor: pointer; }
+.ending-now:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 3px; }
+.ending-now pas-icon { margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .pick.outcomes > pas-choice.endings { display: none; }
+  .ending-now { display: flex; }
+}
 .ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
-.ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
 /* The event keeps the colour of its outcome: it is what your server receives, as the status badges say it. */
 .ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
 .ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }

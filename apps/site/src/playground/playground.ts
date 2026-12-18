@@ -5,7 +5,7 @@
 import { Engine, OPERATORS, type PasserelleEvent, type Transaction } from '@nativia/passerelle-core';
 import { handleApiRequest } from '@nativia/passerelle-server/api';
 import { ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
-import { ENDINGS, type PasChoice } from '@nativia/passerelle-ui';
+import { ENDINGS, endingLabel, fitRows, type PasChoice, type PasSheet } from '@nativia/passerelle-ui';
 
 const API_KEY = 'sk_test_playground';
 
@@ -55,16 +55,37 @@ function start() {
   // The test card, as in the simulator: the endpoint and the ending are tiles, never a menu.
   const NAMES: Record<string, string> = { create: 'Create a payment', get: 'Get it', refresh: 'Refresh', checkout: 'Customer view', refund: 'Refund', list: 'List', operators: 'Operators' };
   const presets = $<PasChoice>('[data-presets]');
+  // The 14 endings, one to a row with their names, in a list that scrolls inside the card. A phone has no room for
+  // fourteen: one line says the chosen ending and opens them all in a sheet from below.
   const endings = $<PasChoice>('[data-scenarios]');
+  const sheetEndings = $<PasChoice>('[data-scenarios-sheet]');
+  const sheet = $<PasSheet>('[data-endings-sheet]');
+  const endingNow = $('[data-ending-now]');
   const note = $('[data-scenario-note]');
   const sendButton = $('[data-send]');
   let chosen = 'create';
-  endings.innerHTML = Object.keys(ENDINGS).map((n) => `<pas-ending slot="${n}" suffix="${n}"></pas-ending>`).join('');
+  for (const list of [endings, sheetEndings]) {
+    list.innerHTML = Object.keys(ENDINGS).map((n) => `<pas-ending slot="${n}" suffix="${n}" named></pas-ending>`).join('');
+    list.addEventListener('pas-choose', (e) => {
+      scenario = (e as CustomEvent<{ value: string }>).detail.value;
+      preset('create');
+    });
+  }
   presets.addEventListener('pas-choose', (e) => preset((e as CustomEvent<{ value: string }>).detail.value));
-  endings.addEventListener('pas-choose', (e) => {
-    scenario = (e as CustomEvent<{ value: string }>).detail.value;
-    preset('create');
+  // Opened, the sheet puts the focus on the chosen ending (autofocus in the page), not on its close button.
+  endingNow.addEventListener('click', () => { sheet.open = true; });
+  // In the sheet the arrow keys move the choice without closing it: a tap (a click with a count) closes it once the
+  // ring has moved to the row (the fast duration, 130ms), and Enter closes it at once.
+  sheetEndings.addEventListener('click', (e) => { if (e.detail > 0) setTimeout(() => sheet.close(), 130); });
+  sheetEndings.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    sheet.close();
   });
+  // The list fits the screen (fitRows): measured once laid out, and when the window changes.
+  const fit = () => fitRows(endings, $('.pg-bench'));
+  addEventListener('resize', fit);
+  requestAnimationFrame(fit);
 
   function preset(name: string) {
     const r = PRESETS[name]!();
@@ -74,11 +95,14 @@ function start() {
     body.value = r.b ? JSON.stringify(r.b, null, 2) : '';
     key.value = r.key ? `key-${Math.random().toString(36).slice(2, 10)}` : '';
     presets.model = { kind: 'named', label: 'Endpoint', value: name, corner: 'start', options: Object.entries(NAMES).map(([value, label]) => ({ value, label })) };
-    endings.model = { kind: 'icons', label: 'How it ends', value: scenario, corner: 'start', options: Object.entries(ENDINGS).map(([value, e]) => ({ value, label: `${value}, ${e.title}` })) };
+    const model = { kind: 'icons', label: 'How it ends', value: scenario, corner: 'start', options: Object.keys(ENDINGS).map((value) => ({ value, label: endingLabel(value) })) } as const;
+    endings.model = model;
+    sheetEndings.model = model;
+    endingNow.querySelector('pas-ending')!.setAttribute('suffix', scenario);
+    endingNow.setAttribute('aria-label', `How it ends: ${endingLabel(scenario)} Choose one of the ${Object.keys(ENDINGS).length}.`);
     const ending = ENDINGS[scenario]!;
     note.dataset.tone = ending.tone;
-    const [title, text, event] = note.children;
-    title!.textContent = ending.title;
+    const [text, event] = note.children;
     text!.textContent = ending.text;
     event!.textContent = ending.event;
     sync();

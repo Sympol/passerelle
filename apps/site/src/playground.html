@@ -103,9 +103,11 @@
           </div>
           <div class="pick outcomes">
             <p class="pick-label" aria-hidden="true">How it ends<span>the last 4 digits of the number</span></p>
-            <pas-choice data-scenarios></pas-choice>
+            <pas-choice class="endings" data-scenarios></pas-choice>
+            <button type="button" class="ending-now" aria-haspopup="dialog" data-ending-now><pas-ending named></pas-ending><pas-icon name="chevron-down"></pas-icon></button>
+            <pas-sheet side="bottom" label="How it ends" data-endings-sheet><pas-choice class="endings" data-scenarios-sheet autofocus></pas-choice></pas-sheet>
           </div>
-          <div class="ending-note" data-scenario-note><strong></strong><span></span><code></code></div>
+          <div class="ending-note" data-scenario-note><span></span><code></code></div>
           <pas-button full data-send>Send request</pas-button>
           <div class="pg-actions">
             <pas-button variant="secondary" size="sm" data-curl>Copy as curl</pas-button>

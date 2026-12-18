@@ -1,6 +1,6 @@
 /** The developer dashboard of the simulator (local only: it holds the test API key). */
 import '@nativia/passerelle-ui/define';
-import type { CheckoutTransaction, ListTransaction } from '@nativia/passerelle-ui';
+import type { CheckoutTransaction, ChoiceUiModel, ListTransaction } from '@nativia/passerelle-ui';
 import { OPERATORS } from '@nativia/passerelle-ui';
 import { html, nothing, render } from 'lit';
 import { currentTheme, poll, toggleTheme } from './shared.js';
@@ -44,6 +44,7 @@ const state = {
   selected: new URLSearchParams(location.search).get('tx'),
   scenario: '0000',
   operator: 'mtn_momo',
+  kind: 'payments' as 'payments' | 'payouts',
   error: '',
   busy: false,
 };
@@ -77,7 +78,7 @@ async function send(e: Event) {
   state.error = '';
   draw();
   try {
-    const kind = form.get('kind') === 'payouts' ? 'payouts' : 'payments';
+    const { kind } = state;
     const currency = CURRENCY[state.operator]!;
     const tx = await api<Tx>(`/v1/${kind}`, {
       method: 'POST',
@@ -124,22 +125,36 @@ function figure() {
   </section>`;
 }
 
+const operatorName = (op: string) => OPERATORS[op]?.name ?? op;
+
+/** A few options stay in view as tiles, never behind a menu. The line above names the chosen one when the tiles show only a logo. */
+function pick(model: ChoiceUiModel, chosen: string, choose: (value: string) => void, icons: unknown) {
+  return html`<div class="pick">
+    <p class="pick-label" aria-hidden="true">${model.label}<span>${chosen}</span></p>
+    <pas-choice .model=${model} @pas-choose=${(e: CustomEvent<{ value: string }>) => { choose(e.detail.value); draw(); }}>${icons}</pas-choice>
+  </div>`;
+}
+
 function sendForm() {
   return html`<section aria-labelledby="send-title">
     <div class="section-head"><pas-text id="send-title" variant="title" as="h2">Test a payment</pas-text></div>
     <form class="send" @submit=${send}>
-      <pas-field label="Operator">
-        <select name="operator" .value=${state.operator} @change=${(e: Event) => { state.operator = (e.target as HTMLSelectElement).value; draw(); }}>
-          ${Object.keys(PREFIX).map((op) => html`<option value=${op} ?selected=${op === state.operator}>${OPERATORS[op]?.name ?? op}</option>`)}
-        </select>
-      </pas-field>
-      <pas-field label="Type">
-        <select name="kind"><option value="payments">Payment</option><option value="payouts">Payout</option></select>
-      </pas-field>
-      <pas-field class="wide" label="Amount" trailing=${CURRENCY[state.operator] === 'XAF' || CURRENCY[state.operator] === 'XOF' ? 'FCFA' : CURRENCY[state.operator]} hint=${`The customer's number ends with ${state.scenario}: choose the outcome below.`}>
+      ${pick(
+        { kind: 'icons', label: 'Operator', value: state.operator, corner: 'start', options: Object.keys(PREFIX).map((op) => ({ value: op, label: operatorName(op) })) },
+        operatorName(state.operator),
+        (value) => { state.operator = value; },
+        Object.keys(PREFIX).map((op) => html`<pas-operator slot=${op} operator=${op} compact></pas-operator>`),
+      )}
+      ${pick(
+        { kind: 'named', label: 'Type', value: state.kind, corner: 'start', options: [{ value: 'payments', label: 'Payment' }, { value: 'payouts', label: 'Payout' }] },
+        '',
+        (value) => { state.kind = value === 'payouts' ? 'payouts' : 'payments'; },
+        html`<pas-icon slot="payments" name="arrow-down-left"></pas-icon><pas-icon slot="payouts" name="arrow-up-right"></pas-icon>`,
+      )}
+      <pas-field label="Amount" trailing=${CURRENCY[state.operator] === 'XAF' || CURRENCY[state.operator] === 'XOF' ? 'FCFA' : CURRENCY[state.operator]} hint=${`The customer's number ends with ${state.scenario}: choose the outcome below.`}>
         <input name="amount" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" value="5000" required />
       </pas-field>
-      <pas-button class="wide" type="submit" full ?loading=${state.busy}>Send test payment</pas-button>
+      <pas-button type="submit" full ?loading=${state.busy}>Send test payment</pas-button>
     </form>
     <p class="error" role="alert">${state.error}</p>
   </section>`;

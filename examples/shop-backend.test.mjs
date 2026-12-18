@@ -95,11 +95,13 @@ async function postPayment(base, phone) {
   });
 }
 
-async function postWebhook(base, type) {
+let eventCount = 0;
+async function postWebhook(base, type, paymentId) {
+  eventCount += 1;
   const body = JSON.stringify({
-    id: `evt_${type}`,
+    id: `evt_${eventCount}`,
     type,
-    data: { amount: 500, currency: 'XAF', reference: 'order-42' },
+    data: { id: paymentId, amount: 500, currency: 'XAF', reference: 'order-42' },
   });
   return fetch(`${base}/webhooks`, {
     method: 'POST',
@@ -118,7 +120,7 @@ test('a failed first payment can be retried with a new attempt key, then succeed
     async (base) => {
       // First attempt, with a number that has insufficient funds: it fails.
       assert.equal((await postPayment(base, '+237670000001')).status, 201);
-      assert.equal((await postWebhook(base, 'payment.failed')).status, 200);
+      assert.equal((await postWebhook(base, 'payment.failed', 'pay_1')).status, 200);
       assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, false);
 
       // Paying again is a new attempt, so it gets a new key and the new
@@ -128,7 +130,7 @@ test('a failed first payment can be retried with a new attempt key, then succeed
       assert.equal((await postPayment(base, '+237670000000')).status, 201);
       assert.deepEqual(keys, ['order-42-1', 'order-42-2', 'order-42-2']);
 
-      assert.equal((await postWebhook(base, 'payment.succeeded')).status, 200);
+      assert.equal((await postWebhook(base, 'payment.succeeded', 'pay_2')).status, 200);
       assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, true);
     },
   );
@@ -158,6 +160,30 @@ test('marks the order paid only from a signed payment.succeeded webhook', async 
       });
       assert.equal(res.status, 200);
       assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, true);
+    },
+  );
+});
+
+test('a late failed webhook for an old attempt does not end the current one', async () => {
+  const keys = [];
+  await withServer(
+    async (_url, init) => {
+      keys.push(init.headers['Idempotency-Key']);
+      // The first payment fails at once (no account): the create response
+      // already says failed, and a payment.failed webhook follows it.
+      const status = keys.length === 1 ? 'failed' : 'pending';
+      return { status: 201, json: async () => ({ id: `pay_${keys.length}`, status }) };
+    },
+    async (base) => {
+      assert.equal((await postPayment(base, '+237670000006')).status, 201);
+      // The customer pays again before that webhook arrives: attempt 2.
+      assert.equal((await postPayment(base, '+237670000000')).status, 201);
+      // Now the late webhook for attempt 1 lands. It must not end
+      // attempt 2, so a double tap reuses attempt 2's key instead of
+      // creating a third pending payment for the order.
+      assert.equal((await postWebhook(base, 'payment.failed', 'pay_1')).status, 200);
+      assert.equal((await postPayment(base, '+237670000000')).status, 201);
+      assert.deepEqual(keys, ['order-42-1', 'order-42-2', 'order-42-2']);
     },
   );
 });

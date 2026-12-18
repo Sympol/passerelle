@@ -26,8 +26,12 @@ export function createShopServer({
   const orders = new Map([
     ['order-42', { id: 'order-42', amount: 500, currency: 'XAF', paid: false }],
   ]);
-  // The current payment attempt per order: { number, finished }.
+  // The current payment attempt per order: { number, finished, paymentId }.
   const attempts = new Map();
+  // Payments a failed/expired webhook already ended. A webhook can arrive
+  // before the create response that names its payment, so remember the id
+  // and finish the attempt when that response lands.
+  const finishedPayments = new Set();
 
   function verify(body, header) {
     const parts = Object.fromEntries((header ?? '').split(',').map((kv) => kv.split('=')));
@@ -100,7 +104,12 @@ export function createShopServer({
     // payment sheet expects from "your backend". Note the order is NOT paid
     // yet: a created payment is only pending until the customer confirms.
     const payment = await response.json();
-    if (payment.status === 'failed' || payment.status === 'expired') {
+    attempt.paymentId = payment.id;
+    if (
+      payment.status === 'failed' ||
+      payment.status === 'expired' ||
+      finishedPayments.has(payment.id)
+    ) {
       attempt.finished = true;
     }
     return sendJson(res, response.status, payment);
@@ -119,10 +128,14 @@ export function createShopServer({
     if (seenEvents.has(event.id)) return sendJson(res, 200, { duplicate: true });
     seenEvents.add(event.id);
     if (event.type === 'payment.failed' || event.type === 'payment.expired') {
-      // This attempt is over: the customer may try again, and that new
-      // attempt must get a new idempotency key (see createPayment).
+      // This payment is over: the customer may try again, and that new
+      // attempt must get a new idempotency key (see createPayment). Only
+      // end the current attempt when the event is about its payment: a
+      // late webhook for an old attempt must not end the new one, or a
+      // double tap would start a third payment for the same order.
+      finishedPayments.add(event.data.id);
       const attempt = attempts.get(event.data.reference);
-      if (attempt) attempt.finished = true;
+      if (attempt && event.data.id === attempt.paymentId) attempt.finished = true;
     }
     if (event.type === 'payment.succeeded') {
       const tx = event.data;

@@ -592,9 +592,9 @@ pas-sheet pas-choice.endings::part(tile) { min-height: var(--pas-size-control-md
 .ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
 .ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
 .pg-number { font-family: var(--pas-font-family-mono); }
-/* The button keeps its width while it says Copied: the hint beside it never moves. */
-.pg-actions [data-curl] { min-width: 8.5rem; }
-.pg-actions { display: flex; align-items: center; justify-content: center; gap: var(--pas-space-4); }
+/* The buttons keep their width while they say Copied: nothing beside them moves. */
+.pg-actions [data-curl], .pg-actions [data-share] { min-width: 8.5rem; }
+.pg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pas-space-4); }
 
 .pg-editor { border-radius: var(--pas-shape-card); background: var(--pas-color-code-bg); color: var(--pas-color-code-text); font: var(--pas-font-size-caption) / 1.7 var(--pas-font-family-mono); font-stretch: 87.5%; overflow: hidden; }
 .pg-editor input, .pg-editor select, .pg-editor textarea { all: unset; box-sizing: border-box; font: inherit; color: inherit; }

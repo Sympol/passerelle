@@ -22,7 +22,7 @@ export class WaveConnector implements Connector {
   readonly supportsPayouts = false;
 
   async initiate(req: ConnectorRequest): Promise<ConnectorResult> {
-    // Appeler l'opérateur. Utilisez req.id comme référence externe pour que les nouvelles tentatives soient sûres.
+    // Appelez l'opérateur. Utilisez req.id comme référence externe pour que les nouvelles tentatives soient sûres.
     // Retournez { operatorReference, status: 'pending' } quand le client doit confirmer.
   }
 
@@ -38,9 +38,9 @@ export class WaveConnector implements Connector {
 
 - **Initiation idempotente.** Si l'opérateur accepte une référence client, dérivez-la de `req.id` (voir `uuidFrom` dans le connecteur MTN) et définissez `readonly idempotentInitiate = true`. Omettez-la quand l'opérateur ne peut pas dédupliquer : le moteur ne réessaie alors jamais une initiation échouée, parce qu'une nouvelle tentative pourrait débiter deux fois.
 - **Montants.** `req.amount` est dans l'unité mineure ISO 4217. Utilisez `toMajorString(req.amount, req.currency)` pour les API qui prennent une chaîne décimale, `toWholeMajor` pour les API qui refusent les centimes.
-- **Réessayable ou non.** Lancez `new ConnectorError(message, true)` pour les erreurs réseau, HTTP 5xx et 429 ; `false` pour tout ce qui échouera de nouveau. Utilisez le `send()` partagé de `../http.js` : il fait cela pour vous.
-- **Réponses perdues.** Un délai d'attente ou une connexion coupée après l'envoi signifie que l'opérateur peut avoir la transaction. `send()` marque ces erreurs `maybeReceived`. Si l'opérateur peut retrouver une transaction par votre référence, implémentez `findByRequestId(req)` (retournez `null` quand il n'y en a aucune) : le moteur garde alors la transaction `pending` et demande, au lieu de signaler un échec qui peut être faux. Testez-le avec le scénario `0010` du simulateur.
-- **Liens qui expirent.** Quand l'opérateur donne un lien de paiement, faites-le mourir à `req.expiresAt`, le moment où Passerelle cesse d'attendre (voir le connecteur Orange Money Senegal).
+- **Réessayable ou non.** Levez une exception `new ConnectorError(message, true)` pour les erreurs réseau, HTTP 5xx et 429 ; `false` pour tout ce qui échouera de nouveau. Utilisez le `send()` partagé de `../http.js` : il fait cela pour vous.
+- **Réponses perdues.** Un délai d'attente dépassé ou une connexion coupée après l'envoi signifie que l'opérateur peut avoir la transaction. `send()` marque ces erreurs `maybeReceived`. Si l'opérateur peut retrouver une transaction par votre référence, implémentez `findByRequestId(req)` (retournez `null` quand il n'y en a aucune) : le moteur garde alors la transaction `pending` et demande, au lieu de signaler un échec qui peut être faux. Testez-le avec le scénario `0010` du simulateur.
+- **Liens qui expirent.** Quand l'opérateur donne un lien de paiement, faites-le expirer à `req.expiresAt`, le moment où Passerelle cesse d'attendre (voir le connecteur Orange Money Senegal).
 - **Échecs normalisés.** Mappez chaque raison de l'opérateur vers un `FailureCode` et gardez le texte original dans `failureMessage`.
 - **Aucun secret dans les journaux**, et aucun PIN, jamais.
 - **`fetch` injectable** dans la configuration, pour que les tests s'exécutent sans réseau.
@@ -51,4 +51,4 @@ Ajoutez `packages/connectors/src/<operator>/<operator>.test.ts` avec un `fetch` 
 
 ## 4. Le brancher
 
-Déclarez-le dans [`design/connectors/connectors.json`](../../design/connectors/connectors.json) et exécutez `npm run codegen`. Exportez-le depuis `packages/connectors/src/index.ts`, lisez ses variables d'environnement dans `packages/passerelle/src/cli.ts`, ajoutez-les à `.env.example`, et écrivez `docs/connectors/<operator>.md` expliquant comment obtenir des identifiants sandbox.
+Déclarez-le dans [`design/connectors/connectors.json`](../../design/connectors/connectors.json) et exécutez `npm run codegen`. Exportez-le depuis `packages/connectors/src/index.ts`, lisez ses variables d'environnement dans `packages/passerelle/src/cli.ts`, ajoutez-les à `.env.example`, et écrivez `docs/connectors/<operator>.md` expliquant comment obtenir des identifiants de l'environnement de test.

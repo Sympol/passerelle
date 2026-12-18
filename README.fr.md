@@ -13,7 +13,7 @@ Une infrastructure open source que vous hébergez vous-même pour intégrer le m
 ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
 [![PRs bienvenues](https://img.shields.io/badge/PRs-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
 
-[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs-et-agrégateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md)
+[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs-et-agrégateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md) · [Guide connecteur](docs/fr/ecrire-un-connecteur.md)
 
 </div>
 

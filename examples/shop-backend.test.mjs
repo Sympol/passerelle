@@ -73,7 +73,7 @@ test('creates the payment with the secret key and an idempotency key, returns it
       assert.deepEqual(await res.json(), payment);
       assert.equal(seen.url, 'http://passerelle.test/v1/payments');
       assert.equal(seen.init.headers.Authorization, 'Bearer sk_test_passerelle');
-      assert.equal(seen.init.headers['Idempotency-Key'], 'order-42');
+      assert.equal(seen.init.headers['Idempotency-Key'], 'order-42-1');
       assert.deepEqual(JSON.parse(seen.init.body), {
         amount: 500,
         currency: 'XAF',
@@ -83,6 +83,53 @@ test('creates the payment with the secret key and an idempotency key, returns it
       // Creating a payment does not pay the order.
       const order = await (await fetch(`${base}/orders/order-42`)).json();
       assert.equal(order.paid, false);
+    },
+  );
+});
+
+async function postPayment(base, phone) {
+  return fetch(`${base}/payments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id: 'order-42', amount: 500, currency: 'XAF', phone }),
+  });
+}
+
+async function postWebhook(base, type) {
+  const body = JSON.stringify({
+    id: `evt_${type}`,
+    type,
+    data: { amount: 500, currency: 'XAF', reference: 'order-42' },
+  });
+  return fetch(`${base}/webhooks`, {
+    method: 'POST',
+    headers: { 'passerelle-signature': signedWebhook(body) },
+    body,
+  });
+}
+
+test('a failed first payment can be retried with a new attempt key, then succeed', async () => {
+  const keys = [];
+  await withServer(
+    async (_url, init) => {
+      keys.push(init.headers['Idempotency-Key']);
+      return { status: 201, json: async () => ({ id: `pay_${keys.length}`, status: 'pending' }) };
+    },
+    async (base) => {
+      // First attempt, with a number that has insufficient funds: it fails.
+      assert.equal((await postPayment(base, '+237670000001')).status, 201);
+      assert.equal((await postWebhook(base, 'payment.failed')).status, 200);
+      assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, false);
+
+      // Paying again is a new attempt, so it gets a new key and the new
+      // number is accepted instead of an idempotency_conflict. A double
+      // tap retrying that same attempt keeps its key.
+      assert.equal((await postPayment(base, '+237670000000')).status, 201);
+      assert.equal((await postPayment(base, '+237670000000')).status, 201);
+      assert.deepEqual(keys, ['order-42-1', 'order-42-2', 'order-42-2']);
+
+      assert.equal((await postWebhook(base, 'payment.succeeded')).status, 200);
+      assert.equal((await (await fetch(`${base}/orders/order-42`)).json()).paid, true);
     },
   );
 });

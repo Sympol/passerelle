@@ -11,13 +11,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-// In a real shop this is your database. The amount lives here, on the server:
-// never trust an amount sent by the client, or anyone could pay 1 for an
-// order that costs 500.
-const ORDERS = new Map([
-  ['order-42', { id: 'order-42', amount: 500, currency: 'XAF', paid: false }],
-]);
-
 export function createShopServer({
   passerelleUrl = process.env.PASSERELLE_URL ?? 'http://localhost:8787',
   // The secret key stays on your backend. It must never ship in a mobile app
@@ -27,6 +20,14 @@ export function createShopServer({
   fetchImpl = fetch,
 } = {}) {
   const seenEvents = new Set();
+  // In a real shop this is your database. The amount lives here, on the
+  // server: never trust an amount sent by the client, or anyone could pay
+  // 1 for an order that costs 500.
+  const orders = new Map([
+    ['order-42', { id: 'order-42', amount: 500, currency: 'XAF', paid: false }],
+  ]);
+  // The current payment attempt per order: { number, finished }.
+  const attempts = new Map();
 
   function verify(body, header) {
     const parts = Object.fromEntries((header ?? '').split(',').map((kv) => kv.split('=')));
@@ -49,7 +50,7 @@ export function createShopServer({
     } catch {
       return sendJson(res, 400, { error: 'invalid_json' });
     }
-    const order = ORDERS.get(input.order_id);
+    const order = orders.get(input.order_id);
     if (!order) return sendJson(res, 404, { error: 'unknown_order' });
     if (order.paid) return sendJson(res, 409, { error: 'already_paid' });
     // The client says what it wants to pay; the order says what it costs.
@@ -61,6 +62,19 @@ export function createShopServer({
       return sendJson(res, 400, { error: 'missing_phone' });
     }
 
+    // One idempotency key per payment attempt, not per order: a retry of
+    // the same attempt (timeout, double tap) reuses its key, so Passerelle
+    // returns the same payment instead of charging twice. But once that
+    // payment has failed or expired, the next try is a new attempt with a
+    // new key (order-42-1, then order-42-2): reusing the old key would
+    // return the failed payment forever, and a different phone number
+    // would only get an idempotency_conflict.
+    let attempt = attempts.get(order.id);
+    if (!attempt || attempt.finished) {
+      attempt = { number: (attempt?.number ?? 0) + 1, finished: false };
+      attempts.set(order.id, attempt);
+    }
+
     let response;
     try {
       response = await fetchImpl(`${passerelleUrl}/v1/payments`, {
@@ -68,10 +82,7 @@ export function createShopServer({
         headers: {
           Authorization: `Bearer ${secretKey}`,
           'Content-Type': 'application/json',
-          // One key per order: if this request is retried (timeout, crash,
-          // double tap), Passerelle returns the same payment instead of
-          // charging the customer twice.
-          'Idempotency-Key': order.id,
+          'Idempotency-Key': `${order.id}-${attempt.number}`,
         },
         body: JSON.stringify({
           amount: order.amount,
@@ -89,6 +100,9 @@ export function createShopServer({
     // payment sheet expects from "your backend". Note the order is NOT paid
     // yet: a created payment is only pending until the customer confirms.
     const payment = await response.json();
+    if (payment.status === 'failed' || payment.status === 'expired') {
+      attempt.finished = true;
+    }
     return sendJson(res, response.status, payment);
   }
 
@@ -104,9 +118,15 @@ export function createShopServer({
     const event = JSON.parse(body);
     if (seenEvents.has(event.id)) return sendJson(res, 200, { duplicate: true });
     seenEvents.add(event.id);
+    if (event.type === 'payment.failed' || event.type === 'payment.expired') {
+      // This attempt is over: the customer may try again, and that new
+      // attempt must get a new idempotency key (see createPayment).
+      const attempt = attempts.get(event.data.reference);
+      if (attempt) attempt.finished = true;
+    }
     if (event.type === 'payment.succeeded') {
       const tx = event.data;
-      const order = ORDERS.get(tx.reference);
+      const order = orders.get(tx.reference);
       if (order && tx.amount === order.amount && tx.currency === order.currency) {
         order.paid = true;
         console.log(`Order ${order.id} paid: ${tx.amount} ${tx.currency}`);
@@ -122,7 +142,7 @@ export function createShopServer({
     } else if (req.method === 'POST' && url.pathname === '/webhooks') {
       handleWebhook(req, res);
     } else if (req.method === 'GET' && url.pathname.startsWith('/orders/')) {
-      const order = ORDERS.get(decodeURIComponent(url.pathname.slice('/orders/'.length)));
+      const order = orders.get(decodeURIComponent(url.pathname.slice('/orders/'.length)));
       if (!order) return sendJson(res, 404, { error: 'unknown_order' });
       return sendJson(res, 200, order);
     } else {

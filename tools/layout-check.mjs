@@ -127,7 +127,8 @@ chrome.kill();
 await new Promise((gone) => chrome.once('exit', gone));
 sim.kill();
 site.close();
-rmSync(profile, { recursive: true, force: true });
+// Chrome's helper processes can still write to the profile after Chrome exits: retry, as the folder empties.
+rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 if (failed) {
   console.log(`\n${failed} findings. The rules: docs/design/README.md, "Space".`);
   process.exit(1);

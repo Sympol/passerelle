@@ -7,6 +7,7 @@ const PATHS = {
   check: svg`<path d="M5 12.5l4.5 4.5L19 7.5" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,
   'arrow-up-right': svg`<path d="M7 17L17 7M9 7h8v8" />`,
+  'arrow-down-left': svg`<path d="M17 7L7 17M15 17H7V9" />`,
   'arrow-right': svg`<path d="M5 12h14M13 6l6 6-6 6" />`,
   copy: svg`<rect x="8" y="8" width="12" height="12" rx="3" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />`,
   clock: svg`<circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />`,

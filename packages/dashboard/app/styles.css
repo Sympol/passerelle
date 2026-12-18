@@ -30,8 +30,16 @@ main { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-sp
 .figure .line b { color: var(--pas-color-text); font-weight: var(--pas-font-weight-semibold); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pas-space-5); margin-bottom: var(--pas-space-5); }
 
-form.send { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-6) var(--pas-space-5); }
-form.send .wide { grid-column: 1 / -1; }
+form.send { display: grid; gap: var(--pas-space-6); }
+/* A choice in the form reads like the fields around it: the same label, the tiles as wide as a field. */
+.pick { display: grid; gap: var(--pas-space-4); }
+.pick-label { display: flex; justify-content: space-between; gap: var(--pas-space-5); margin: 0; font-size: var(--pas-font-size-caption); font-weight: var(--pas-font-weight-semibold); letter-spacing: 0.01em; transition: color var(--pas-duration-fast) var(--pas-easing-out); }
+.pick-label span { font-weight: var(--pas-font-weight-regular); color: var(--pas-color-text-muted); }
+.pick:focus-within .pick-label { color: var(--pas-color-focus); }
+.pick pas-choice::part(group) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.pick pas-choice::part(tile) { width: auto; }
+/* The operator's own tile, as in the payment sheet, not shrunk to the size of an icon. */
+.pick pas-operator { width: auto; height: auto; }
 .error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
 
 .scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-1); }

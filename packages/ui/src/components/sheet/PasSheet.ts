@@ -19,12 +19,19 @@ export class PasSheet extends LitElement {
   static override properties = {
     open: { type: Boolean, reflect: true },
     side: { reflect: true },
+    wide: { type: Boolean, reflect: true },
     label: {},
     closeLabel: { attribute: 'close-label' },
   };
   static override styles = [base, sheetLayout, sheetStyles];
   declare open: boolean;
   declare side: SheetSide;
+  /**
+   * Makes room for what the panel shows (code, a table): it widens to the left, with a small
+   * spring, to 911px or the width of the screen. What it held keeps its width as the minor side of
+   * a golden split (309px); the major side (500px) is the new room.
+   */
+  declare wide: boolean;
   /** Heading of the panel, also its accessible name. */
   declare label: string;
   declare closeLabel: string;
@@ -33,6 +40,7 @@ export class PasSheet extends LitElement {
     super();
     this.open = false;
     this.side = 'right';
+    this.wide = false;
     this.label = '';
     this.closeLabel = 'Close';
   }

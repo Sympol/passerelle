@@ -61,6 +61,10 @@ Glass (`--pas-color-glass` with a 21px blur) is allowed only on surfaces that si
 
 Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing loops except the pending symbol, which stops as soon as the status is final, and the light of [the night](#the-night), which stops when it leaves the screen. With `prefers-reduced-motion`, states change without moving.
 
+A sheet that needs room (code beside a receipt) widens to the left in 340ms × 1.618 with the one bounce of the system, `cubic-bezier(0.34, 1.32, 0.64, 1)`: what it held keeps its width as the minor side of a golden split, and the new content fills the major side as it grows. Nothing jumps and nothing is cut.
+
+A row that opens something answers the pointer: its background fades in, the rules on both sides fade out so no line sticks out past its rounded corners, and its text steps 3px, as a choice tile lifts its icon.
+
 Under the pointer, a button crosses. A quarter disc, the symbol's bank, grows from its minor corner and fills it, while that corner moves to the opposite side (340ms × 1.618, back in 210ms). A pair of buttons mirrors each other, so each one takes the shape of the other. The fill is `primary-hover` on the primary and a 21% tint of `brand` on the rest. A press shrinks the button to 97% in 80ms, and fills it too, so a finger gets the same answer as a pointer.
 
 ## The night
@@ -127,7 +131,7 @@ On a phone held upright, everything sits on one centred axis: the stops slide un
 
 The endings live in the design system (`packages/ui/src/endings.ts`), and `pas-ending` draws one small above its 4 digits, so every page draws the same line. The simulator's own dashboard and the site's playground are the same workbench:
 - **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side and stays in view while the lists scroll, wherever the whole card fits on the screen.
-- **One card for a test.** The operator, the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small, in the colour of how it ends.
+- **One card for a test.** The operator (six to a row, so a dozen stay in view on two rows), the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small and in one ink: three colours on fourteen tiles were too loud beside the status badges. The shape tells the story, and the badges' own icon after the digits (check, close, clock) tells how it ends. Every drawing sits in the same box, on the same rail, at the same distance from its digits.
 - **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives. The button names the number it will call, with the last 4 digits apart.
 - **On a phone.** The card comes first, on one column.
 - **The playground** keeps the same card, with the endpoint in place of the operator. What happens is the request, the answer and the webhooks, one under the other.

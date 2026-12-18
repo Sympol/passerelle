@@ -45,6 +45,8 @@ const state = {
   kind: 'payments' as 'payments' | 'payouts',
   error: '',
   busy: false,
+  /** The API object is open: the panel widens to show it beside the receipt. */
+  api: false,
 };
 
 function switchTheme() {
@@ -143,7 +145,7 @@ function outcomes() {
       Object.keys(ENDINGS).map((n) => html`<pas-ending slot=${n} suffix=${n}></pas-ending>`),
       'outcomes',
     )}
-    <div class="ending-note" data-tone=${ending.tone}><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;
+    <div class="ending-note"><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;
 }
 
 /** The test number, its last 4 digits apart: they are the ending chosen just above. Every prefix starts with a 3-digit country code. */
@@ -167,6 +169,7 @@ function sendForm() {
         operatorName(state.operator),
         (value) => { state.operator = value; },
         Object.keys(PREFIX).map((op) => html`<pas-operator slot=${op} operator=${op} compact></pas-operator>`),
+        'operators',
       )}
       ${pick(
         { kind: 'named', label: 'Type', value: state.kind, corner: 'start', options: [{ value: 'payments', label: 'Payment' }, { value: 'payouts', label: 'Payout' }] },
@@ -210,11 +213,18 @@ function detail() {
   const tx = state.txs.find((t) => t.id === state.selected);
   const close = () => {
     state.selected = null;
+    state.api = false;
     draw();
   };
-  return html`<pas-sheet side="right" label=${tx?.object === 'payout' ? 'Payout' : 'Payment'} ?open=${!!tx} @pas-close=${close}>
+  const toggle = () => {
+    state.api = !state.api;
+    draw();
+  };
+  // The receipt keeps its width; the API object takes the room the panel makes when it widens.
+  return html`<pas-sheet side="right" label=${tx?.object === 'payout' ? 'Payout' : 'Payment'} ?open=${!!tx} ?wide=${state.api} @pas-close=${close}>
     ${tx
-      ? html`<div class="detail">
+      ? html`<div class="detail ${state.api ? 'wide' : ''}">
+          <div class="receipt">
           <pas-checkout flat .transaction=${tx}>
             ${tx.status === 'pending' || tx.status === 'unconfirmed'
               ? html`<div slot="actions" class="actions">
@@ -225,10 +235,9 @@ function detail() {
             <span slot="note">${tx.status === 'pending' ? 'What your customer reads. Approve or decline as if you were their phone.' : (tx.failure_message ?? '')}</span>
           </pas-checkout>
           ${tx.next_action ? html`<pas-button variant="secondary" href=${tx.next_action.url} target="_blank">Open the customer page <pas-icon slot="end" name="arrow-up-right"></pas-icon></pas-button>` : nothing}
-          <details>
-            <summary>API object</summary>
-            <pre>${JSON.stringify(tx, null, 2)}</pre>
-          </details>
+          <pas-button variant="ghost" size="sm" @click=${toggle}><pas-icon slot="start" name="code"></pas-icon>${state.api ? 'Hide the API object' : 'Show the API object'}</pas-button>
+          </div>
+          <div class="api" id="api-object" ?inert=${!state.api}><pre>${JSON.stringify(tx, null, 2).split('\n').map((l) => html`<span class="ln" style="--depth: ${l.length - l.trimStart().length}">${l.trimStart()}</span>`)}</pre></div>
         </div>`
       : nothing}
   </pas-sheet>`;

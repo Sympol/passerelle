@@ -4,7 +4,7 @@ import { css } from 'lit';
  * One field, one shape: a soft well (no hard border) with the three major corners and the minor
  * one bottom left. Text, leading and trailing labels and the select chevron all sit on the same 21px inset,
  * so the field is symmetric: the chevron is as far from the right edge as the text is from the
- * left. The chevron is drawn here, on the golden ratio (10 x 6.18), never by the browser.
+ * left. The chevron is Material's keyboard_arrow_down, 10px wide, never the browser's.
  */
 export const fieldStyles = css`
   :host { --inset: var(--pas-space-6); gap: var(--pas-space-4); }

@@ -53,9 +53,12 @@ form.send { display: grid; gap: var(--pas-space-6); }
 /* The 14 endings: four to a row, each tile drawing its line as the home page does (pas-ending), in one ink. */
 .pick.outcomes pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
 .pick.outcomes pas-ending { width: auto; height: auto; }
-.ending-note { display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+.ending-note { --tone: var(--pas-color-brand); display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
 .ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
-.ending-note code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text); }
+/* The event keeps the colour of its outcome: it is what your server receives, as the status badges say it. */
+.ending-note[data-tone='danger'] { --tone: var(--pas-color-danger); }
+.ending-note[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
 .send .number { font-family: var(--pas-font-family-mono); }
 
 /* Rows as in the transaction list above: same padding, same rules between them. Answer and time keep fixed columns. */

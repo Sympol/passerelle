@@ -132,7 +132,7 @@ On a phone held upright, everything sits on one centred axis: the stops slide un
 The endings live in the design system (`packages/ui/src/endings.ts`), and `pas-ending` draws one small above its 4 digits, so every page draws the same line. The simulator's own dashboard and the site's playground are the same workbench:
 - **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side and stays in view while the lists scroll, wherever the whole card fits on the screen.
 - **One card for a test.** The operator (six to a row, so a dozen stay in view on two rows), the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small and in one ink: three colours on fourteen tiles were too loud beside the status badges. The shape tells the story, and the badges' own icon after the digits (check, close, clock) tells how it ends. Every drawing sits in the same box, on the same rail, at the same distance from its digits.
-- **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives. The button names the number it will call, with the last 4 digits apart.
+- **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives; that event keeps the colour of its outcome, as a status badge does. The button names the number it will call, with the last 4 digits apart.
 - **On a phone.** The card comes first, on one column.
 - **The playground** keeps the same card, with the endpoint in place of the operator. What happens is the request, the answer and the webhooks, one under the other.
 

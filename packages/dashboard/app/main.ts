@@ -145,7 +145,7 @@ function outcomes() {
       Object.keys(ENDINGS).map((n) => html`<pas-ending slot=${n} suffix=${n}></pas-ending>`),
       'outcomes',
     )}
-    <div class="ending-note"><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;
+    <div class="ending-note" data-tone=${ending.tone}><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;
 }
 
 /** The test number, its last 4 digits apart: they are the ending chosen just above. Every prefix starts with a 3-digit country code. */

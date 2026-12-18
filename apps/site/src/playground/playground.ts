@@ -76,6 +76,7 @@ function start() {
     presets.model = { kind: 'named', label: 'Endpoint', value: name, corner: 'start', options: Object.entries(NAMES).map(([value, label]) => ({ value, label })) };
     endings.model = { kind: 'icons', label: 'How it ends', value: scenario, corner: 'start', options: Object.entries(ENDINGS).map(([value, e]) => ({ value, label: `${value}, ${e.title}` })) };
     const ending = ENDINGS[scenario]!;
+    note.dataset.tone = ending.tone;
     const [title, text, event] = note.children;
     title!.textContent = ending.title;
     text!.textContent = ending.text;

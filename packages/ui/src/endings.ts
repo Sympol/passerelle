@@ -1,4 +1,5 @@
-// One ending per number of the simulator (packages/simulator/src/scenarios.ts). The build fails if the two lists differ.
+// One ending per number of the simulator (packages/simulator/src/scenarios.ts). The site build fails if the two lists differ.
+// The home page draws them big on its dial, the simulator small on its outcome tiles: the same line in both.
 export interface Ending {
   tone: 'success' | 'danger' | 'pending';
   title: string;

@@ -1,8 +1,8 @@
 /** The developer dashboard of the simulator (local only: it holds the test API key). */
 import '@nativia/passerelle-ui/define';
-import type { CheckoutTransaction, ChoiceUiModel, ListTransaction } from '@nativia/passerelle-ui';
-import { OPERATORS } from '@nativia/passerelle-ui';
-import { html, nothing, render } from 'lit';
+import type { CheckoutTransaction, ChoiceUiModel, Ending, ListTransaction } from '@nativia/passerelle-ui';
+import { ENDINGS, OPERATORS } from '@nativia/passerelle-ui';
+import { html, nothing, render, svg } from 'lit';
 import { currentTheme, poll, toggleTheme } from './shared.js';
 
 interface Tx extends ListTransaction, CheckoutTransaction {
@@ -12,7 +12,6 @@ interface Tx extends ListTransaction, CheckoutTransaction {
   updated_at: string;
   expires_at: string;
 }
-interface Scenario { suffix: string; name: string; description: string }
 interface Delivery { event_id: string; event_type: string; url: string; attempt: number; status: number | null; error: string | null; at: string }
 
 const KEY: string = (window as unknown as { __PASSERELLE__?: { apiKey: string } }).__PASSERELLE__?.apiKey ?? 'sk_test_passerelle';
@@ -38,7 +37,6 @@ const MINOR: Record<string, number> = { KES: 100 };
 
 const state = {
   txs: [] as Tx[],
-  scenarios: [] as Scenario[],
   deliveries: [] as Delivery[],
   endpoints: [] as string[],
   selected: new URLSearchParams(location.search).get('tx'),
@@ -128,16 +126,45 @@ function figure() {
 const operatorName = (op: string) => OPERATORS[op]?.name ?? op;
 
 /** A few options stay in view as tiles, never behind a menu. The line above names the chosen one when the tiles show only a logo. */
-function pick(model: ChoiceUiModel, chosen: string, choose: (value: string) => void, icons: unknown) {
-  return html`<div class="pick">
+function pick(model: ChoiceUiModel, chosen: string, choose: (value: string) => void, icons: unknown, name = '') {
+  return html`<div class="pick ${name}">
     <p class="pick-label" aria-hidden="true">${model.label}<span>${chosen}</span></p>
     <pas-choice .model=${model} @pas-choose=${(e: CustomEvent<{ value: string }>) => { choose(e.detail.value); draw(); }}>${icons}</pas-choice>
   </div>`;
 }
 
+/** The ending drawn small: the same line as on the home page's dial, from the golden point to the edge. */
+const drawing = (e: Ending) =>
+  html`<svg class="ending" viewBox="695 -27 444 140" aria-hidden="true">${e.line.map((d) => svg`<path d=${d} />`)}${(e.unseen ?? []).map((d) => svg`<path class="dash" d=${d} />`)}${(e.stops ?? []).map((p) => svg`<path class="stop" d=${`M${p}h0`} />`)}</svg>`;
+
+/** The 14 endings stay in view, each with its drawing; what the chosen one does sits right under them. */
+function outcomes() {
+  const ending = ENDINGS[state.scenario]!;
+  return html`${pick(
+      { kind: 'icons', label: 'How it ends', value: state.scenario, corner: 'start', options: Object.entries(ENDINGS).map(([n, e]) => ({ value: n, label: `${n}, ${e.title}` })) },
+      'the last 4 digits of the number',
+      (value) => { state.scenario = value; },
+      Object.entries(ENDINGS).map(([n, e]) => html`<span slot=${n} class="outcome" data-tone=${e.tone}>${drawing(e)}<code>${n}</code></span>`),
+      'outcomes',
+    )}
+    <div class="ending-note" data-tone=${ending.tone}><strong>${ending.title}</strong><span>${ending.text}</span><code>${ending.event}</code></div>`;
+}
+
+/** The test number, its last 4 digits apart: they are the ending chosen just above. Every prefix starts with a 3-digit country code. */
+const number = () => {
+  const p = PREFIX[state.operator]!;
+  return `${p.slice(0, 4)} ${p.slice(4)} ${state.scenario}`;
+};
+
+const amountUnit = () => {
+  const c = CURRENCY[state.operator]!;
+  return c === 'XAF' || c === 'XOF' ? 'FCFA' : c;
+};
+
+/** The workbench: everything a test needs, in one card that stays in view while the lists scroll. */
 function sendForm() {
-  return html`<section aria-labelledby="send-title">
-    <div class="section-head"><pas-text id="send-title" variant="title" as="h2">Test a payment</pas-text></div>
+  return html`<section class="bench" aria-labelledby="send-title">
+    <pas-text id="send-title" variant="title" as="h2">Test a payment</pas-text>
     <form class="send" @submit=${send}>
       ${pick(
         { kind: 'icons', label: 'Operator', value: state.operator, corner: 'start', options: Object.keys(PREFIX).map((op) => ({ value: op, label: operatorName(op) })) },
@@ -151,39 +178,35 @@ function sendForm() {
         (value) => { state.kind = value === 'payouts' ? 'payouts' : 'payments'; },
         html`<pas-icon slot="payments" name="arrow-down-left"></pas-icon><pas-icon slot="payouts" name="arrow-up-right"></pas-icon>`,
       )}
-      <pas-field label="Amount" trailing=${CURRENCY[state.operator] === 'XAF' || CURRENCY[state.operator] === 'XOF' ? 'FCFA' : CURRENCY[state.operator]} hint=${`The customer's number ends with ${state.scenario}: choose the outcome below.`}>
+      <pas-field label="Amount" trailing=${amountUnit()}>
         <input name="amount" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" value="5000" required />
       </pas-field>
-      <pas-button type="submit" full ?loading=${state.busy}>Send test payment</pas-button>
+      ${outcomes()}
+      <pas-button type="submit" full ?loading=${state.busy}>Send to <span class="number">${number()}</span></pas-button>
     </form>
     <p class="error" role="alert">${state.error}</p>
   </section>`;
 }
 
-function scenarios() {
-  return html`<section aria-labelledby="scen-title">
-    <div class="section-head"><pas-text id="scen-title" variant="title" as="h2">Outcome</pas-text><pas-text variant="caption" tone="muted">Last 4 digits of the number</pas-text></div>
-    <ul class="scenarios">
-      ${state.scenarios.map(
-        (s) => html`<li><button aria-pressed=${s.suffix === state.scenario ? 'true' : 'false'} @click=${() => { state.scenario = s.suffix; draw(); }}>
-          <code>${s.suffix}</code><span>${s.description}</span>
-        </button></li>`,
-      )}
-    </ul>
-  </section>`;
-}
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+/** Each delivery as your server got it: the event and its attempt, the answer, the time. Columns line up row to row. */
 function hooks() {
   return html`<section aria-labelledby="hooks-title">
-    <div class="section-head"><pas-text id="hooks-title" variant="title" as="h2">Webhooks</pas-text></div>
-    ${state.endpoints.length
-      ? html`<ul class="hooks">
-          ${state.deliveries.slice(0, 8).map(
-            (d) => html`<li><span>${d.event_type}</span><span class=${d.status && d.status < 300 ? 'ok' : 'ko'}>${d.status ?? 'error'}</span>
-              <time>${new Date(d.at).toLocaleTimeString()}</time><code>attempt ${d.attempt}</code></li>`,
-          )}
-        </ul>${state.deliveries.length ? nothing : html`<pas-text variant="caption" tone="muted">Sending to ${state.endpoints.join(', ')}. Nothing yet.</pas-text>`}`
-      : html`<pas-text variant="body" tone="muted">No endpoint. Restart with <pas-text variant="code">--forward-to http://localhost:3000/webhooks</pas-text> to receive signed events.</pas-text>`}
+    <div class="section-head"><pas-text id="hooks-title" variant="title" as="h2">Webhooks</pas-text>${state.endpoints.length ? html`<pas-text variant="caption" tone="muted">to <code>${state.endpoints.join(', ')}</code></pas-text>` : nothing}</div>
+    ${!state.endpoints.length
+      ? html`<p class="empty">No endpoint. Restart with <code>--forward-to http://localhost:3000/webhooks</code> to receive signed events.</p>`
+      : state.deliveries.length
+        ? html`<ul class="hooks">
+            ${state.deliveries.slice(0, 8).map(
+              (d) => html`<li>
+                <span class="what"><code>${d.event_type}</code><span>attempt ${d.attempt}${d.error ? ` · ${d.error}` : ''}</span></span>
+                <span class="answer" data-tone=${d.status && d.status < 300 ? 'success' : 'danger'}>${d.status ?? 'no answer'}</span>
+                <time datetime=${d.at}>${clock(d.at)}</time>
+              </li>`,
+            )}
+          </ul>`
+        : html`<p class="empty">Nothing yet. Each final status is signed and sent here.</p>`}
   </section>`;
 }
 
@@ -218,23 +241,20 @@ function detail() {
 function dashboard() {
   return html`<header class="bar">
       <pas-logo></pas-logo>
-      <span class="mode">Simulator. No real money moves here.</span>
+      <span class="mode">Simulator · no real money</span>
       <span class="spacer"></span>
       <pas-button variant="ghost" size="sm" label=${isDark() ? 'Light theme' : 'Dark theme'} @click=${switchTheme}><pas-icon name=${isDark() ? 'sun' : 'moon'}></pas-icon></pas-button>
     </header>
-    <main>
+    <main class="desk">
       <div class="major">
         ${figure()}
         <section aria-labelledby="tx-title">
           <div class="section-head"><pas-text id="tx-title" variant="title" as="h2">Transactions</pas-text><pas-text variant="caption" tone="muted">${state.txs.length} in this session</pas-text></div>
           <pas-transaction-list .transactions=${state.txs} .selected=${state.selected ?? undefined} empty="Nothing yet. Send a test transaction, or call POST /v1/payments." @pas-select=${(e: CustomEvent<{ id: string }>) => { state.selected = e.detail.id; draw(); }}></pas-transaction-list>
         </section>
-      </div>
-      <aside class="minor">
-        ${sendForm()}
-        ${scenarios()}
         ${hooks()}
-      </aside>
+      </div>
+      <aside class="minor">${sendForm()}</aside>
     </main>
     ${detail()}`;
 }
@@ -247,8 +267,4 @@ function draw() {
 // The top bar turns to glass only once content scrolls under it.
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 0), { passive: true });
 
-api<{ data: Scenario[] }>('/v1/simulator/scenarios').then((r) => {
-  state.scenarios = r.data;
-  draw();
-});
 poll(refresh);

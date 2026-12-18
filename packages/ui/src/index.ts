@@ -85,3 +85,4 @@ export { formatAmount, currencyLabel, formatPhone } from './internal/format.js';
 export { OPERATORS, operatorInfo, type OperatorInfo } from './internal/operators.js';
 export { COPY, lang, type Lang } from './internal/i18n.js';
 export { defineOnce } from './internal/define.js';
+export { ENDINGS, type Ending } from './endings.js';

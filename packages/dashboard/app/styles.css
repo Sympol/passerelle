@@ -23,13 +23,19 @@ pas-sheet:not(:defined), pas-transaction-list:not(:defined) { visibility: hidden
 .bar .mode { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 .bar .spacer { flex: 1; }
 
-main { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-7) var(--pas-space-8); align-items: start; }
-.major, .minor { display: grid; gap: var(--pas-space-7); min-width: 0; }
+/* The workbench: what happened on the golden major side, the test card on the minor one, in view while the lists scroll. */
+main.desk { max-width: var(--pas-size-content); margin: 0 auto; padding: var(--pas-space-8) var(--pas-space-6) var(--pas-space-9); display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--pas-space-7) var(--pas-space-8); align-items: start; }
+.major { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pas-space-8); min-width: 0; }
+.minor { min-width: 0; }
+/* Only where the whole card fits under the bar: a sticky card taller than the screen would hide its button. */
+@media (min-width: 988px) and (min-height: 1000px) { .minor { position: sticky; top: var(--pas-space-9); } }
 .figure { display: grid; gap: var(--pas-space-4); }
 .figure .line { margin: 0; color: var(--pas-color-text-muted); font-size: var(--pas-font-size-lead); }
 .figure .line b { color: var(--pas-color-text); font-weight: var(--pas-font-weight-semibold); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pas-space-5); margin-bottom: var(--pas-space-5); }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pas-space-2) var(--pas-space-5); margin-bottom: var(--pas-space-5); }
+.section-head code, .empty code { font-family: var(--pas-font-family-mono); color: var(--pas-color-text); overflow-wrap: anywhere; }
 
+.bench { display: grid; gap: var(--pas-space-6); padding: var(--pas-space-6); border-radius: var(--pas-shape-card); background: var(--pas-color-surface); box-shadow: var(--pas-shadow-raised); }
 form.send { display: grid; gap: var(--pas-space-6); }
 /* A choice in the form reads like the fields around it: the same label, the tiles as wide as a field. */
 .pick { display: grid; gap: var(--pas-space-4); }
@@ -42,17 +48,31 @@ form.send { display: grid; gap: var(--pas-space-6); }
 .pick pas-operator { width: auto; height: auto; }
 .error { color: var(--pas-color-danger); font-size: var(--pas-font-size-caption); min-height: 1.3em; margin: 0; }
 
-.scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-1); }
-.scenarios button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 4.5ch 1fr; gap: var(--pas-space-5); padding: var(--pas-space-4) var(--pas-space-4); border-radius: var(--pas-shape-card); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); }
-.scenarios button:hover, .scenarios button[aria-pressed='true'] { background: var(--pas-color-surface-sunken); }
-.scenarios button:focus-visible { outline: 2px solid var(--pas-color-focus); outline-offset: 2px; }
-.scenarios code { font-family: var(--pas-font-family-mono); font-weight: 600; color: var(--pas-color-text); }
-.scenarios span { color: var(--pas-color-text-muted); }
+/* The 14 endings: four to a row, each tile drawing its line as the home page does, in the colour of how it ends. */
+.pick.outcomes pas-choice::part(group) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pas-space-3); }
+.outcome { --tone: var(--pas-color-brand); display: grid; justify-items: center; gap: var(--pas-space-2); width: auto; height: auto; }
+[data-tone='danger'] { --tone: var(--pas-color-danger); }
+[data-tone='pending'] { --tone: var(--pas-color-text-muted); }
+.ending { display: block; width: var(--pas-space-8); height: 17px; overflow: visible; }
+.ending path { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ending .dash { stroke-dasharray: 0.1 5; }
+.ending .stop { stroke-width: 6; }
+.outcome code { font: var(--pas-font-weight-medium) var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text); }
+.ending-note { display: grid; gap: var(--pas-space-2); padding: var(--pas-space-5); border-radius: var(--pas-shape-input); background: var(--pas-color-surface-sunken); font-size: var(--pas-font-size-caption); line-height: var(--pas-font-line-height-snug); color: var(--pas-color-text-muted); }
+.ending-note strong { font-size: var(--pas-font-size-body); font-weight: var(--pas-font-weight-semibold); color: var(--pas-color-text); }
+.ending-note code { font-family: var(--pas-font-family-mono); color: var(--tone); }
+.send .number { font-family: var(--pas-font-family-mono); }
 
-.hooks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pas-space-4); font-size: var(--pas-font-size-caption); }
-.hooks li { display: grid; grid-template-columns: 1fr auto; gap: var(--pas-space-1) var(--pas-space-5); }
-.hooks .ok { color: var(--pas-color-success); font-weight: 600; } .hooks .ko { color: var(--pas-color-danger); font-weight: 600; }
-.hooks time, .hooks code { color: var(--pas-color-text-muted); font-family: var(--pas-font-family-mono); font-size: var(--pas-font-size-caption); }
+/* Rows as in the transaction list above: same padding, same rules between them. Answer and time keep fixed columns. */
+.hooks { list-style: none; margin: 0; padding: 0; }
+.hooks li { display: grid; grid-template-columns: minmax(0, 1fr) var(--pas-space-9) var(--pas-space-9); align-items: center; gap: var(--pas-space-6); padding: var(--pas-space-5) var(--pas-space-4); }
+.hooks li + li { border-top: 1px solid var(--pas-color-line); }
+.hooks .what { display: grid; gap: var(--pas-space-1); min-width: 0; font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
+.hooks .what code { font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.4 var(--pas-font-family-mono); color: var(--pas-color-text); overflow-wrap: anywhere; }
+.hooks .answer { justify-self: start; padding: var(--pas-space-2) var(--pas-space-4); border-radius: var(--pas-shape-badge); font: var(--pas-font-weight-semibold) var(--pas-font-size-caption) / 1.2 var(--pas-font-family-mono); background: var(--pas-color-success-surface); color: var(--pas-color-success); }
+.hooks .answer[data-tone='danger'] { background: var(--pas-color-danger-surface); color: var(--pas-color-danger); }
+.hooks time { justify-self: end; font: var(--pas-font-size-caption) / 1 var(--pas-font-family-mono); color: var(--pas-color-text-muted); font-variant-numeric: tabular-nums; }
+.empty { margin: 0; padding: var(--pas-space-5) var(--pas-space-4); font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); }
 
 .detail { display: grid; gap: var(--pas-space-6); }
 .detail .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pas-space-4); }
@@ -64,4 +84,18 @@ form.send { display: grid; gap: var(--pas-space-6); }
 .customer .phone span { font-size: var(--pas-font-size-caption); color: var(--pas-color-text-muted); text-align: center; }
 .muted { color: var(--pas-color-text-muted); }
 
-@media (max-width: 987px) { main { grid-template-columns: 1fr; } }
+/* On a phone: one centred column, the card first, so the choice and its button share the screen. */
+@media (max-width: 987px) {
+  main.desk { grid-template-columns: minmax(0, 1fr); padding: var(--pas-space-7) var(--pas-space-6) var(--pas-space-8); }
+  .minor { order: -1; }
+  .figure { justify-items: center; text-align: center; }
+}
+@media (max-width: 480px) {
+  main.desk { padding-inline: var(--pas-space-5); }
+  .bench { padding: var(--pas-space-5); }
+  .bar .mode { display: none; }
+  .hooks li { grid-template-columns: minmax(0, 1fr) auto; }
+  .hooks .answer, .hooks time { justify-self: end; }
+  .hooks time { grid-column: 2; grid-row: 2; }
+  .hooks .what { grid-row: span 2; }
+}

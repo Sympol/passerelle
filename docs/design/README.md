@@ -125,6 +125,12 @@ The home page shows the last 4 digits of a phone number at full size, on the 3px
 
 On a phone held upright, everything sits on one centred axis: the stops slide under the thumb, the one in the middle is chosen, and the line runs down from it to what your server receives. A pale line behind it shows the path a payment should take. The drawings are the same, turned to run downwards; a few have a second version (`tall` in `endings.ts`) that sits on both sides of the axis.
 
+The endings live in the design system (`packages/ui/src/endings.ts`), so every page draws the same line. The simulator's own dashboard is a workbench:
+- **Golden split.** What happened takes the golden major side: the day's figure, the transactions, then the webhooks as your server got them. The test card takes the minor side and stays in view while the lists scroll, wherever the whole card fits on the screen.
+- **One card for a test.** The operator, the type and the amount, then the 14 endings as tiles, four to a row. Each tile draws its line small, in the colour of how it ends.
+- **The choice and its effect together.** Under the tiles, the chosen ending says what happens and what your server receives. The button names the number it will call, with the last 4 digits apart.
+- **On a phone.** The card comes first, on one column.
+
 ## Words
 
 - Customer-facing copy is French first (`lang="en"` switches `pas-checkout`). Developer surfaces are in English, like the API.

@@ -54,3 +54,5 @@ jobs:
       - name: Example app
         working-directory: sdk/flutter/example
         run: flutter pub get && flutter analyze
+      - name: pub.dev would accept the package (no warning)
+        run: flutter pub publish --dry-run

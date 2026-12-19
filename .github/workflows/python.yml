@@ -42,3 +42,9 @@ jobs:
           pip install . mypy
           mypy --strict src
           python -W error -m unittest discover -s tests
+      - name: PyPI would accept the package
+        working-directory: sdk/python
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*

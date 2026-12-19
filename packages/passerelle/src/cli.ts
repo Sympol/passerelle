@@ -123,6 +123,16 @@ async function main() {
           apiKey: required('MTN_MOMO_API_KEY'),
           targetEnvironment: process.env.MTN_MOMO_TARGET_ENVIRONMENT ?? 'sandbox',
           ...(process.env.MTN_MOMO_BASE_URL ? { baseUrl: process.env.MTN_MOMO_BASE_URL } : {}),
+          // Payouts go through the Disbursement product, which has its own key, user and API key.
+          ...(process.env.MTN_MOMO_DISBURSEMENT_SUBSCRIPTION_KEY
+            ? {
+                disbursement: {
+                  subscriptionKey: required('MTN_MOMO_DISBURSEMENT_SUBSCRIPTION_KEY'),
+                  apiUser: required('MTN_MOMO_DISBURSEMENT_API_USER'),
+                  apiKey: required('MTN_MOMO_DISBURSEMENT_API_KEY'),
+                },
+              }
+            : {}),
         }),
       );
     }

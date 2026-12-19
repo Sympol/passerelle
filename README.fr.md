@@ -156,7 +156,7 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Opérateur | API | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
 | Simulateur | intégré | tous | oui | oui | stable |
-| MTN MoMo | Collection | Cameroun, puis tous les marchés MTN | oui | prévu | expérimental · [guide](docs/connectors/mtn-momo.md) |
+| MTN MoMo | Collection, Disbursement | Cameroun, puis tous les marchés MTN | oui | oui | expérimental · [guide](docs/connectors/mtn-momo.md) |
 | Orange Money | Web Payment | Cameroun, Côte d'Ivoire, Sénégal, Mali... | oui | prévu | expérimental · [guide](docs/connectors/orange-money.md) |
 | Orange Money Sénégal | QR Code (application Max it), environnement de test gratuit | Sénégal | oui | prévu | expérimental · [guide](docs/connectors/orange-money-senegal.md) |
 | Wave | Checkout | Sénégal, Côte d'Ivoire | oui | prévu | expérimental · [guide](docs/connectors/wave.md) |

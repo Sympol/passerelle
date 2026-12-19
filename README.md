@@ -278,7 +278,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Operator | API | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
 | Simulator | built in | all | yes | yes | stable |
-| MTN MoMo | Collection (request to pay) | Cameroon, then all MTN markets | yes | planned | experimental · [guide](docs/connectors/mtn-momo.md) |
+| MTN MoMo | Collection (request to pay), Disbursement (transfer) | Cameroon, then all MTN markets | yes | yes | experimental · [guide](docs/connectors/mtn-momo.md) |
 | Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | yes | planned | experimental · [guide](docs/connectors/orange-money.md) |
 | Orange Money Senegal | QR Code (Max it app), free sandbox | Senegal | yes | planned | experimental · [guide](docs/connectors/orange-money-senegal.md) |
 | Wave | Checkout | Senegal, Côte d'Ivoire | yes | planned | experimental · [guide](docs/connectors/wave.md) |

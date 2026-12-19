@@ -393,6 +393,23 @@ payment = passerelle.create_payment(
 
 Preview, Python 3.11 and newer. Read [sdk/python](sdk/python/README.md) to add it to your backend.
 
+## Java
+
+A Java 11+ client with no runtime dependency, built on the JDK's own HTTP client, JSON codec and
+logging. Typed requests and answers, configurable retries, structured logs and signed webhook
+verification.
+
+```java
+Transaction payment = passerelle.createPayment(
+    TransactionRequest.builder(15000, "XAF", "+237670000000")
+        .reference("CMD-1042")
+        .idempotencyKey("CMD-1042-1")
+        .build());
+```
+
+Preview, Java 11 and newer. Read [sdk/java](sdk/java/README.md), or its French version
+[README.fr.md](sdk/java/README.fr.md), to add it to your backend.
+
 ## Repository layout
 
 | Package | Role |
@@ -413,6 +430,7 @@ Preview, Python 3.11 and newer. Read [sdk/python](sdk/python/README.md) to add i
 | [`sdk/php`](sdk/php) | PHP client, generated from the OpenAPI contract |
 | [`sdk/laravel`](sdk/laravel) | Laravel package: configured client, webhooks as events |
 | [`sdk/python`](sdk/python) | Python client, generated from the OpenAPI contract |
+| [`sdk/java`](sdk/java) | Java client, no runtime dependency |
 
 Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
 
@@ -441,7 +459,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Python client (preview)
 - [x] JavaScript and TypeScript client (preview)
 - [ ] .NET client
-- [ ] Java client
+- [x] Java client (preview)
 - [ ] Airtel Money and Moov Money connectors
 - [ ] French and English docs site with a first payment tutorial
 

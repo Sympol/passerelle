@@ -8,14 +8,10 @@ A ready made mobile money payment sheet for Flutter: operator choice with the op
 
 ## Install
 
-Not on pub.dev yet. Until then, add it from Git:
+From [pub.dev](https://pub.dev/packages/passerelle):
 
-```yaml
-dependencies:
-  passerelle:
-    git:
-      url: https://github.com/nativia-co/passerelle.git
-      path: sdk/flutter
+```bash
+flutter pub add passerelle
 ```
 
 Flutter 3.38 or newer. Android, iOS, web and desktop: the package has no platform code.

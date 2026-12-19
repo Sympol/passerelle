@@ -335,7 +335,11 @@ The same payment sheet for Flutter, pixel for pixel: Android, iOS, web and deskt
 
 ![The Flutter payment sheet](https://nativia-co.github.io/passerelle/readme/flutter-sheet.png)
 
-Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
+```bash
+flutter pub add passerelle
+```
+
+Preview, on [pub.dev](https://pub.dev/packages/passerelle). Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 
 ## React Native SDK
 

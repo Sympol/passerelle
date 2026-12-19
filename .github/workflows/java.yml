@@ -3,9 +3,9 @@ name: Java client
 on:
   push:
     branches: [main]
-    paths: ['spec/openapi.yaml', 'sdk/java/**', '.github/workflows/java.yml']
+    paths: ['spec/openapi.yaml', 'sdk/java/**', 'packages/core/**', 'packages/server/**', 'packages/simulator/**', '.github/workflows/java.yml']
   pull_request:
-    paths: ['spec/openapi.yaml', 'sdk/java/**', '.github/workflows/java.yml']
+    paths: ['spec/openapi.yaml', 'sdk/java/**', 'packages/core/**', 'packages/server/**', 'packages/simulator/**', '.github/workflows/java.yml']
   workflow_dispatch:
 
 permissions:

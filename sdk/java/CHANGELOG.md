@@ -9,8 +9,9 @@ First preview of the Java client for Passerelle: Java 11 or newer, no runtime de
 - Configurable retry policy: `RetryPolicy.none()` (the default), `standard()` (3 attempts,
   exponential backoff with jitter, on a lost connection, 5xx and 429), or your own.
 - Errors that say what happened: `ApiException` (status, type, param, category, parsed body),
-  `NetworkException` for a lost answer, `ErrorCategory` for authentication, validation, not found,
-  conflict, operator, server, client and unknown failures, each with its retry advice.
+  `NetworkException` for a lost answer (it also answers `category()`, always `NETWORK`, and
+  `retryable()`), `ErrorCategory` for authentication, validation, not found, conflict, operator,
+  server, client and unknown failures, each with its retry advice.
 - `Webhook.parse` verifies `Passerelle-Signature` in constant time and refuses a webhook that is
   too old; several secrets for rotation, and `Webhook.sign` for your own tests.
 - Structured logging through `PasserelleLogger` (`StructuredLogger` on `java.util.logging`):
@@ -20,5 +21,7 @@ First preview of the Java client for Passerelle: Java 11 or newer, no runtime de
   text (`EnumValue`), and a field it does not know stays in `raw()`.
 - Unit tests (fake transport), integration tests over real HTTP, and simulator scenarios enabled
   by `PASSERELLE_URL`; JaCoCo refuses to build under 80 % line coverage.
+- Javadoc: a description on every public member, checked by doclint (`all`) and failing the build
+  on a warning.
 - Documentation: installation, configuration, examples, error cases, webhooks, logging and a
   production checklist, in [README.md](README.md).

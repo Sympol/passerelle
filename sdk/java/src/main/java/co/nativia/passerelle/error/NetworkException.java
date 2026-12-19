@@ -30,4 +30,22 @@ public final class NetworkException extends PasserelleException {
     public NetworkException(String message, String idempotencyKey) {
         super(message, idempotencyKey);
     }
+
+    /**
+     * Returns the category of this failure: always {@link ErrorCategory#NETWORK}.
+     *
+     * @return {@link ErrorCategory#NETWORK}
+     */
+    public ErrorCategory category() {
+        return ErrorCategory.NETWORK;
+    }
+
+    /**
+     * Says whether trying the same call again, with the same key, can help: it can.
+     *
+     * @return always {@code true}
+     */
+    public boolean retryable() {
+        return category().retryable();
+    }
 }

@@ -322,11 +322,13 @@ try {
     }
 } catch (NetworkException cut) {
     // No answer: refused, cut or too slow. The call may exist. Same request, same key.
+    // cut.category() is ErrorCategory.NETWORK, and cut.retryable() is true.
 }
 ```
 
 `PasserelleException` is the checked parent of the two you will catch; it has
-`idempotencyKey()`. Other things can be thrown:
+`idempotencyKey()`. Both children also answer `category()` and `retryable()`: a network failure is
+in `ErrorCategory.NETWORK` and is retryable. Other things can be thrown:
 
 | Exception | When | What to do |
 | --- | --- | --- |
@@ -359,7 +361,7 @@ On an `ApiException`:
 | `SERVER` | 5xx, 429 | yes — Passerelle or a proxy failed; retry with the same key |
 | `CLIENT` | Another 4xx | no |
 | `UNKNOWN` | A 2xx that was not a JSON object, or a status the client cannot place | no |
-| `NETWORK` | Never comes from `ApiException`; network failures throw `NetworkException` | yes |
+| `NETWORK` | `NetworkException`: the server did not answer | yes — same request, same key |
 
 A refusal that did not come from Passerelle (a proxy's HTML 502, for instance) has an empty
 `type()` and keeps the HTTP status and body: `category()` still says `SERVER`, and the message is

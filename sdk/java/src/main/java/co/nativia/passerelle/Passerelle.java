@@ -61,9 +61,10 @@ import java.util.function.Function;
  * the call, and {@link NetworkException} when no answer came back. Both extend
  * {@link PasserelleException} and carry the idempotency key the call was sent with. When a call
  * failed on the network, send the same request and the same key again: nothing is paid twice.
- * {@link ApiException#category()} groups a refusal into network, authentication, validation,
- * operator, server and friends, each with its {@link co.nativia.passerelle.error.ErrorCategory#retryable()}
- * advice.
+ * Both expose {@code category()} and {@code retryable()}: an {@link ApiException} is grouped by
+ * its status and type into authentication, validation, operator, server and friends, and a
+ * {@link NetworkException} is always {@link co.nativia.passerelle.error.ErrorCategory#NETWORK}.
+ * Each category carries its {@link co.nativia.passerelle.error.ErrorCategory#retryable()} advice.
  *
  * <p>The client makes one idempotency key per call that creates something when you do not give one.
  * When such a call fails on the network, the key on the exception rebuilds the request:

@@ -156,6 +156,20 @@ class ErrorsAndResponseTest {
     }
 
     @Test
+    void aNetworkFailureReportsItsCategoryAndThatARetryCanHelp() {
+        NetworkException failure = new NetworkException("timed out", "key-1");
+        NetworkException withCause = new NetworkException("timed out", null, new java.io.IOException("cut"));
+
+        assertEquals(ErrorCategory.NETWORK, failure.category());
+        assertTrue(failure.retryable());
+        assertEquals(ErrorCategory.NETWORK.advice(), failure.category().advice());
+        assertTrue(failure.category().retryable());
+        assertEquals("key-1", failure.idempotencyKey());
+        assertEquals(ErrorCategory.NETWORK, withCause.category());
+        assertTrue(withCause.retryable());
+    }
+
+    @Test
     void readsAnObjectAnswerAndChecksItsStatus() throws Exception {
         Map<String, Object> answer = ResponseDecoder.object(Fixtures.json(200, Fixtures.payment()), LINE, null);
         assertEquals("pay_1", answer.get("id"));

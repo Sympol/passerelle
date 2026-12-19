@@ -8,7 +8,10 @@ package co.nativia.passerelle.error;
  */
 public enum ErrorCategory {
 
-    /** No answer, or not in time. The call may exist: try it again with the same key. */
+    /**
+     * No answer, or not in time. The call may exist: try it again with the same key. This is the
+     * category of every {@link NetworkException}.
+     */
     NETWORK("the server did not answer", true),
 
     /** The key is wrong, or missing. Fix the configuration, do not retry. */

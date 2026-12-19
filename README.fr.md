@@ -276,7 +276,7 @@ Transaction payment = passerelle.createPayment(
         .build());
 ```
 
-Version préliminaire, compatible avec Java 11 et versions ultérieures. Instructions d'intégration dans [sdk/java](sdk/java/README.md).
+Version préliminaire, compatible avec Java 11 et versions ultérieures. Instructions d'intégration dans [sdk/java/README.fr.md](sdk/java/README.fr.md), ou dans sa [version anglaise](sdk/java/README.md).
 
 ## API, webhooks et mise en production
 

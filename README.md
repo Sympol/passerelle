@@ -407,7 +407,8 @@ Transaction payment = passerelle.createPayment(
         .build());
 ```
 
-Preview, Java 11 and newer. Read [sdk/java](sdk/java/README.md) to add it to your backend.
+Preview, Java 11 and newer. Read [sdk/java](sdk/java/README.md), or its French version
+[README.fr.md](sdk/java/README.fr.md), to add it to your backend.
 
 ## Repository layout
 

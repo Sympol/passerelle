@@ -1,5 +1,7 @@
 # Passerelle for Java
 
+*Lire ce guide en français : [README.fr.md](README.fr.md).*
+
 The Java client for [Passerelle](https://github.com/nativia-co/passerelle), the open source API for
 mobile money in Africa: ask a customer to pay, send money, refund, and read signed webhooks.
 
@@ -566,7 +568,8 @@ live in `raw()`. Upgrade to get the new methods; the changelog is in [CHANGELOG.
   the client is a `final` class built from them.
 - Validation close to the caller: `IllegalArgumentException` with the argument name, before any
   network call.
-- Javadoc on every public type and method; `mvn verify` attaches a sources jar and a Javadoc jar.
+- Javadoc on every public type and method; doclint (all) checks it and fails the build on a
+  warning, and `mvn verify` attaches a sources jar and a Javadoc jar.
 
 ## Develop
 

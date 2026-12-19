@@ -24,4 +24,5 @@ First preview of the Java client for Passerelle: Java 11 or newer, no runtime de
 - Javadoc: a description on every public member, checked by doclint (`all`) and failing the build
   on a warning.
 - Documentation: installation, configuration, examples, error cases, webhooks, logging and a
-  production checklist, in [README.md](README.md).
+  production checklist, in [README.md](README.md) and its French translation
+  [README.fr.md](README.fr.md).

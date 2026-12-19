@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.png" alt="Passerelle: one API for mobile money in Africa. A payment of 15 000 FCFA received through MTN MoMo." width="100%">
+<img src="https://nativia-co.github.io/passerelle/readme/banner.png" alt="Passerelle: one API for mobile money in Africa. A payment of 15 000 FCFA received through MTN MoMo." width="100%">
 
 <br>
 
@@ -104,7 +104,7 @@ curl -s http://localhost:8787/v1/payments \
 Three seconds later the simulated customer confirms, the payment becomes `succeeded`, and Passerelle sends a `payment.succeeded` webhook.
 
 <p align="center">
-  <img src=".github/assets/dashboard.png" alt="The Passerelle simulator dashboard: test transactions in every state and signed webhook deliveries" width="88%">
+  <img src="https://nativia-co.github.io/passerelle/readme/dashboard.png" alt="The Passerelle simulator dashboard: test transactions in every state and signed webhook deliveries" width="88%">
 </p>
 
 To receive webhooks on your app:
@@ -112,6 +112,8 @@ To receive webhooks on your app:
 ```bash
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
+
+For a complete small backend that creates a payment for an order and marks it paid only from the signed webhook, see [`examples/shop-backend.mjs`](examples/shop-backend.mjs) (webhook verification alone is in [`examples/webhook-receiver.mjs`](examples/webhook-receiver.mjs)).
 
 With Docker, from GitHub Container Registry (`:latest` is the last release, `:edge` follows `main`):
 
@@ -162,7 +164,7 @@ The hard ones (`0010` to `0013`) are what production looks like on a bad day. A 
 
 `+237670000001` is an MTN Cameroon number that always fails for insufficient funds. Run `passerelle scenarios` to list them.
 
-<img align="right" src=".github/assets/checkout.png" alt="Simulated Wave customer page, in French: the amount, what to do on the phone, a countdown, and buttons to play the customer" width="260">
+<img align="right" src="https://nativia-co.github.io/passerelle/readme/checkout.png" alt="Simulated Wave customer page, in French: the amount, what to do on the phone, a countdown, and buttons to play the customer" width="260">
 
 **Redirect flows too.** Wave and Orange Money Web Payment send the customer to a payment page. In the simulator, those payments get a `next_action.url` that opens a simulated page, where you play the customer's phone. Your app handles the same flow as in production, offline.
 
@@ -319,7 +321,7 @@ Browse it at the [component gallery](https://nativia-co.github.io/passerelle/com
 
 A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice with the operators' own logos, phone number with country prefix, waiting, success and failure screens, French and English, light and dark. The app never holds your secret key: the sheet asks your backend to create the payment, then follows it through Passerelle's public checkout view.
 
-![The Android payment sheet](.github/assets/android-sheet.png)
+![The Android payment sheet](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
 implementation("co.nativia:passerelle-android:0.4.0")
@@ -331,7 +333,7 @@ Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android
 
 The same payment sheet for Flutter, pixel for pixel: Android, iOS, web and desktop from one package with no platform code. Built on the three-layer UI architecture, with ten public `Pas…` components you can reuse in your own screens.
 
-![The Flutter payment sheet](.github/assets/flutter-sheet.png)
+![The Flutter payment sheet](https://nativia-co.github.io/passerelle/readme/flutter-sheet.png)
 
 Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 
@@ -339,7 +341,7 @@ Preview. Read [sdk/flutter](sdk/flutter/README.md) to add it to your app.
 
 The same payment sheet for React Native, with or without Expo, in TypeScript with no native code of its own. The same three-layer architecture and the same ten `Pas…` components.
 
-![The React Native payment sheet](.github/assets/react-native-sheet.png)
+![The React Native payment sheet](https://nativia-co.github.io/passerelle/readme/react-native-sheet.png)
 
 Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
 

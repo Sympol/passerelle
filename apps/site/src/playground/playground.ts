@@ -4,7 +4,8 @@
  */
 import { Engine, OPERATORS, type PasserelleEvent, type Transaction } from '@nativia/passerelle-core';
 import { handleApiRequest } from '@nativia/passerelle-server/api';
-import { SCENARIOS, ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
+import { ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
+import { ENDINGS, endingLabel, fitRows, type PasChoice, type PasSheet } from '@nativia/passerelle-ui';
 
 const API_KEY = 'sk_test_playground';
 
@@ -36,21 +37,6 @@ function start() {
   let scenario = '0000';
   let last: Transaction | null = null;
 
-  // Scenario chips: the last four digits of the customer's number.
-  const chips = $('[data-scenarios]');
-  for (const s of SCENARIOS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.suffix = s.suffix;
-    b.title = s.description;
-    b.innerHTML = `<code>${s.suffix}</code><span>${s.name.replace(/_/g, ' ')}</span>`;
-    b.addEventListener('click', () => {
-      scenario = s.suffix;
-      preset('create');
-    });
-    chips.append(b);
-  }
-
   const PRESETS: Record<string, () => { m: 'GET' | 'POST'; p: string; b?: object; key?: boolean }> = {
     create: () => ({
       m: 'POST',
@@ -66,26 +52,73 @@ function start() {
     operators: () => ({ m: 'GET', p: '/v1/operators' }),
   };
 
+  // The test card, as in the simulator: the endpoint and the ending are tiles, never a menu.
+  const NAMES: Record<string, string> = { create: 'Create a payment', get: 'Get it', refresh: 'Refresh', checkout: 'Customer view', refund: 'Refund', list: 'List', operators: 'Operators' };
+  const presets = $<PasChoice>('[data-presets]');
+  // The 14 endings, one to a row with their names, in a list that scrolls inside the card. A phone has no room for
+  // fourteen: one line says the chosen ending and opens them all in a sheet from below.
+  const endings = $<PasChoice>('[data-scenarios]');
+  const sheetEndings = $<PasChoice>('[data-scenarios-sheet]');
+  const sheet = $<PasSheet>('[data-endings-sheet]');
+  const endingNow = $('[data-ending-now]');
+  const note = $('[data-scenario-note]');
+  const sendButton = $('[data-send]');
+  let chosen = 'create';
+  for (const list of [endings, sheetEndings]) {
+    list.innerHTML = Object.keys(ENDINGS).map((n) => `<pas-ending slot="${n}" suffix="${n}" named></pas-ending>`).join('');
+    list.addEventListener('pas-choose', (e) => {
+      scenario = (e as CustomEvent<{ value: string }>).detail.value;
+      preset('create');
+    });
+  }
+  presets.addEventListener('pas-choose', (e) => preset((e as CustomEvent<{ value: string }>).detail.value));
+  // Opened, the sheet puts the focus on the chosen ending (autofocus in the page), not on its close button.
+  endingNow.addEventListener('click', () => { sheet.open = true; });
+  // In the sheet the arrow keys move the choice without closing it: a tap (a click with a count) closes it once the
+  // ring has moved to the row (the fast duration, 130ms), and Enter closes it at once.
+  sheetEndings.addEventListener('click', (e) => { if (e.detail > 0) setTimeout(() => sheet.close(), 130); });
+  sheetEndings.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    sheet.close();
+  });
+  // The list fits the screen (fitRows): measured once laid out, and when the window changes.
+  const fit = () => fitRows(endings, $('.pg-bench'));
+  addEventListener('resize', fit);
+  requestAnimationFrame(fit);
+
   function preset(name: string) {
     const r = PRESETS[name]!();
+    chosen = name;
     method.value = r.m;
     path.value = r.p;
     body.value = r.b ? JSON.stringify(r.b, null, 2) : '';
     key.value = r.key ? `key-${Math.random().toString(36).slice(2, 10)}` : '';
-    for (const b of root.querySelectorAll<HTMLElement>('[data-preset]')) b.setAttribute('aria-pressed', String(b.dataset.preset === name));
-    for (const b of chips.querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(name === 'create' && b.dataset.suffix === scenario));
-    const s = SCENARIOS.find((x) => x.suffix === scenario)!;
-    $('[data-scenario-note]').textContent = `${s.suffix}: ${s.description}.`;
+    presets.model = { kind: 'named', label: 'Endpoint', value: name, corner: 'start', options: Object.entries(NAMES).map(([value, label]) => ({ value, label })) };
+    const model = { kind: 'icons', label: 'How it ends', value: scenario, corner: 'start', options: Object.keys(ENDINGS).map((value) => ({ value, label: endingLabel(value) })) } as const;
+    endings.model = model;
+    sheetEndings.model = model;
+    endingNow.querySelector('pas-ending')!.setAttribute('suffix', scenario);
+    endingNow.setAttribute('aria-label', `How it ends: ${endingLabel(scenario)} Choose one of the ${Object.keys(ENDINGS).length}.`);
+    const ending = ENDINGS[scenario]!;
+    note.dataset.tone = ending.tone;
+    const [text, event] = note.children;
+    text!.textContent = ending.text;
+    event!.textContent = ending.event;
     sync();
   }
 
+  /** The line above the tiles and the button say what the request does: its verb and path, the number it calls. */
   function sync() {
     bodyWrap.hidden = method.value !== 'POST';
     body.rows = Math.max(3, body.value.split('\n').length);
+    $('[data-endpoint]').textContent = `${method.value} ${path.value.split('?')[0]}`;
+    // As in the simulator, the last 4 digits stand apart: they are the ending chosen above.
+    sendButton.innerHTML = chosen === 'create' ? `Send to <span class="pg-number">+237 670 00 ${scenario}</span>` : 'Send request';
   }
 
-  for (const b of root.querySelectorAll<HTMLElement>('[data-preset]')) b.addEventListener('click', () => preset(b.dataset.preset!));
   method.addEventListener('change', sync);
+  path.addEventListener('input', sync);
   body.addEventListener('input', sync);
 
   async function send() {
@@ -105,16 +138,22 @@ function start() {
   }
 
   $('[data-send]').addEventListener('click', () => void send());
-  $('[data-curl]').addEventListener('click', async () => {
+  // "Copied" with a check stays 1.6s after the last click: a second click restarts the wait, it never cuts it short.
+  const curl = $('[data-curl]');
+  const COPY = curl.innerHTML;
+  let copied: ReturnType<typeof setTimeout> | undefined;
+  curl.addEventListener('click', async () => {
     const lines = [`curl -X ${method.value} http://localhost:8787${path.value.trim()}`, `  -H "Authorization: Bearer sk_test_passerelle"`];
     if (key.value.trim()) lines.push(`  -H "Idempotency-Key: ${key.value.trim()}"`);
     if (method.value === 'POST' && body.value.trim()) lines.push(`  -d '${JSON.stringify(JSON.parse(body.value))}'`);
-    await navigator.clipboard?.writeText(lines.join(' \\\n'));
-    const b = $('[data-curl]');
-    b.setAttribute('label', 'Copied');
-    b.textContent = 'Copied';
-    setTimeout(() => {
-      b.textContent = 'Copy as curl';
+    const ok = await navigator.clipboard?.writeText(lines.join(' \\\n')).then(
+      () => true,
+      () => false,
+    );
+    clearTimeout(copied);
+    curl.innerHTML = ok ? '<pas-icon slot="start" name="check"></pas-icon>Copied' : 'Copy failed';
+    copied = setTimeout(() => {
+      curl.innerHTML = COPY;
     }, 1_600);
   });
   root.addEventListener('keydown', (e) => {
@@ -148,7 +187,8 @@ function start() {
     events.querySelector('[data-empty]')?.remove();
     const li = document.createElement('li');
     const when = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    li.innerHTML = `<details><summary><time>${when}</time><b data-tone="${e.data.status}">${e.type}</b><code>${e.id}</code></summary><pre class="code">${highlight(JSON.stringify(e, null, 2))}</pre></details>`;
+    // A row as in the simulator: the event and its id, the status, the time. Open it for the signed body.
+    li.innerHTML = `<details><summary><span class="what"><code>${e.type}</code><span>${e.id}</span></span><span class="answer" data-tone="${e.data.status}">${e.data.status}</span><time>${when}</time></summary><pre class="code">${highlight(JSON.stringify(e, null, 2))}</pre></details>`;
     events.prepend(li);
   }
 

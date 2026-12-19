@@ -1,6 +1,8 @@
-// One ending per number of the simulator (packages/simulator/src/scenarios.ts). The build fails if the two lists differ.
+// One ending per number of the simulator (packages/simulator/src/scenarios.ts). The site build fails if the two lists differ.
+// The home page draws them big on its dial, the simulator small on its outcome tiles: the same line in both.
 export interface Ending {
   tone: 'success' | 'danger' | 'pending';
+  /** At most 16 characters: a name stays on one line beside its drawing and digits, even on a 360px phone. */
   title: string;
   text: string;
   /** What your server receives. */
@@ -14,10 +16,16 @@ export interface Ending {
   tall?: Pick<Ending, 'line' | 'stops'>;
 }
 
+/** How a screen reader says the outcome after the title: the shape and the colour are not read out. */
+const SAYS: Record<Ending['tone'], string> = { success: 'Paid.', danger: 'Fails.', pending: 'Waits.' };
+
+/** The name of an ending for its tile: "0007, The limit is reached. Fails." */
+export const endingLabel = (suffix: string) => `${suffix}, ${ENDINGS[suffix]!.title} ${SAYS[ENDINGS[suffix]!.tone]}`;
+
 export const ENDINGS: Readonly<Record<string, Ending>> = {
   '0000': {
     tone: 'success',
-    title: 'The customer pays.',
+    title: 'Customer pays.',
     text: 'It arrives after a few seconds.',
     event: 'payment.succeeded',
     line: ['M703 7H1131'],
@@ -33,7 +41,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0002': {
     tone: 'danger',
-    title: 'The customer says no.',
+    title: 'Customer says no.',
     text: 'They refuse, or type a wrong PIN.',
     event: 'payment.failed · rejected_by_user',
     line: ['M703 7H883A30 30 0 0 1 883 67H775'],
@@ -50,7 +58,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0004': {
     tone: 'success',
-    title: 'The operator fails twice.',
+    title: 'Fails, then pays.',
     text: 'Passerelle tries again, and the payment goes through.',
     event: 'payment.succeeded',
     line: ['M703 7H735C765 7 755 72 785 72S805 7 835 7H865C895 7 885 72 915 72S935 7 965 7H1131'],
@@ -59,7 +67,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0005': {
     tone: 'success',
-    title: 'The webhook comes twice.',
+    title: 'Webhook twice.',
     text: 'Check that you deliver the order only once.',
     event: 'payment.succeeded × 2',
     line: ['M703 7H1131', 'M703 7H837C910 7 890 61 963 61H1131'],
@@ -68,7 +76,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0006': {
     tone: 'danger',
-    title: 'This number has no wallet.',
+    title: 'No wallet.',
     text: 'It fails at once.',
     event: 'payment.failed · invalid_account',
     line: ['M703 7H735'],
@@ -77,7 +85,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0007': {
     tone: 'danger',
-    title: 'The limit is reached.',
+    title: 'Limit reached.',
     text: 'Per day, or per transaction.',
     event: 'payment.failed · limit_exceeded',
     line: ['M703 7H917', 'M917 7V41'],
@@ -85,7 +93,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0008': {
     tone: 'success',
-    title: 'The network is slow.',
+    title: 'Slow network.',
     text: 'It goes through, after a long wait.',
     event: 'payment.succeeded',
     line: ['M703 7C730 7 730 61 757 61S784 7 811 7S838 61 865 61S892 7 919 7S946 61 973 61S1000 7 1027 7S1054 61 1081 61S1104 7 1131 7'],
@@ -102,7 +110,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0010': {
     tone: 'success',
-    title: 'The answer is lost.',
+    title: 'Answer lost.',
     text: 'The operator got the request. Passerelle finds it again.',
     event: 'payment.succeeded',
     line: ['M703 7H855', 'M917 7H1131'],
@@ -111,16 +119,16 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0011': {
     tone: 'danger',
-    title: 'The operator is down.',
+    title: 'Operator down.',
     text: 'It cannot be reached, even after the retries.',
     event: '502 · operator_error',
     line: [],
+    // No arrival dot: the request never gets there, and a dot at the end would read as paid.
     unseen: ['M720 7H1120'],
-    stops: ['1131 7'],
   },
   '0012': {
     tone: 'success',
-    title: 'The status goes dark.',
+    title: 'Status goes dark.',
     text: 'For 8 seconds nobody knows. Then the payment is confirmed.',
     event: 'payment.succeeded',
     line: ['M703 7C770 7 757 75 824 75', 'M1010 75C1077 75 1064 7 1131 7'],
@@ -129,7 +137,7 @@ export const ENDINGS: Readonly<Record<string, Ending>> = {
   },
   '0013': {
     tone: 'success',
-    title: 'The webhook is late.',
+    title: 'Late webhook.',
     text: 'The payment is done. You hear about it 15 seconds later.',
     event: 'payment.succeeded',
     line: ['M703 7H1000A34 34 0 1 1 999.9 7H1131'],

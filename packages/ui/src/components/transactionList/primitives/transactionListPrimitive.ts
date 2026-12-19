@@ -5,7 +5,8 @@ export const transactionListLayout = css`
   /* One grid for the whole list: every row shares the same column tracks (subgrid),
      so an amount always sits in the amount column, whatever the width of a status. */
   ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; }
-  li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  li + li::before { content: ''; position: absolute; top: 0; height: 1px; }
   button {
     all: unset; box-sizing: border-box; cursor: pointer;
     grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;

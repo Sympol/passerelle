@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.png" alt="Passerelle : une seule API pour le mobile money en Afrique. Un paiement de 15 000 FCFA reçu par MTN MoMo." width="100%">
+<img src="https://nativia-co.github.io/passerelle/readme/banner.png" alt="Passerelle : une seule API pour le mobile money en Afrique. Un paiement de 15 000 FCFA reçu par MTN MoMo." width="100%">
 
 <br>
 
@@ -13,7 +13,7 @@ Une infrastructure open source que vous hébergez vous-même pour intégrer le m
 ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
 [![PRs bienvenues](https://img.shields.io/badge/PRs-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
 
-[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs-et-agrégateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md)
+[English](README.md) · [Démarrage](#démarrage-rapide) · [Simulateur](#le-simulateur) · [Opérateurs](#opérateurs-et-agrégateurs) · [Design system](#design-system) · [Architecture](ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md) · [Guide connecteur](docs/fr/ecrire-un-connecteur.md)
 
 </div>
 
@@ -85,7 +85,7 @@ curl -s http://localhost:8787/v1/payments \
 Le paiement est créé avec le statut `pending`. Trois secondes plus tard, le client simulé le confirme. Le paiement passe alors à `succeeded` et Passerelle envoie le webhook `payment.succeeded`.
 
 <p align="center">
-  <img src=".github/assets/dashboard.png" alt="Le tableau de bord du simulateur Passerelle" width="88%">
+  <img src="https://nativia-co.github.io/passerelle/readme/dashboard.png" alt="Le tableau de bord du simulateur Passerelle" width="88%">
 </p>
 
 Pour recevoir les webhooks dans votre application :
@@ -141,7 +141,7 @@ Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir
 
 Par exemple, `+237670000001` est un numéro MTN Cameroun qui provoque systématiquement un échec pour solde insuffisant.
 
-<img align="right" src=".github/assets/checkout.png" alt="Page client Wave simulée : le montant, les instructions à suivre sur le téléphone, un compte à rebours et deux boutons pour simuler les actions du client" width="240">
+<img align="right" src="https://nativia-co.github.io/passerelle/readme/checkout.png" alt="Page client Wave simulée : le montant, les instructions à suivre sur le téléphone, un compte à rebours et deux boutons pour simuler les actions du client" width="240">
 
 **Les parcours avec redirection sont également pris en charge.** Wave et Orange Money Web Payment redirigent le client vers une page de paiement. Dans le simulateur, ces paiements reçoivent un `next_action.url` qui mène à une page simulée où vous pouvez reproduire les actions du client sur son téléphone. Votre application suit ainsi le même parcours qu'en production, mais entièrement hors ligne.
 
@@ -190,7 +190,7 @@ Découvrez la galerie des composants sur [nativia-co.github.io/passerelle/compon
 
 Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'emploi : choix de l'opérateur avec son véritable logo, saisie du numéro avec l'indicatif du pays, écrans d'attente, de succès et d'échec, en français et en anglais, avec des thèmes clair et sombre. L'application ne détient jamais votre clé secrète : l'interface demande à votre serveur de créer le paiement, puis suit son statut grâce à la version publique du paiement fournie par Passerelle.
 
-![L'interface de paiement Android](.github/assets/android-sheet.png)
+![L'interface de paiement Android](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
 implementation("co.nativia:passerelle-android:0.4.0")
@@ -202,7 +202,7 @@ Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 
 
 La même interface de paiement pour Flutter, au pixel près : Android, iOS, web et ordinateur depuis un seul paquet, sans code natif. L'ensemble repose sur une architecture d'interface à trois couches et comprend dix composants publics `Pas…`, réutilisables dans vos propres écrans.
 
-![L'interface de paiement Flutter](.github/assets/flutter-sheet.png)
+![L'interface de paiement Flutter](https://nativia-co.github.io/passerelle/readme/flutter-sheet.png)
 
 Version préliminaire. Instructions d'intégration dans [sdk/flutter](sdk/flutter/README.md).
 
@@ -210,7 +210,7 @@ Version préliminaire. Instructions d'intégration dans [sdk/flutter](sdk/flutte
 
 La même interface de paiement pour React Native, avec ou sans Expo, en TypeScript et sans code natif spécifique. Elle repose sur la même architecture à trois couches et propose les mêmes dix composants `Pas…`.
 
-![L'interface de paiement React Native](.github/assets/react-native-sheet.png)
+![L'interface de paiement React Native](https://nativia-co.github.io/passerelle/readme/react-native-sheet.png)
 
 Version préliminaire. Instructions d'intégration dans [sdk/react-native](sdk/react-native/README.md).
 

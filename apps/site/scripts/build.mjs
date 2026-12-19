@@ -11,9 +11,9 @@ const out = join(root, 'dist');
 
 // The home page shows every ending of the simulator: a new one must get its stop and its words.
 const numbers = SCENARIOS.map((s) => s.suffix).join();
-for (const [file, pattern] of [['index.html', /name="dial" value="(\d{4})"/g], ['endings.ts', /^ {2}'(\d{4})':/gm]]) {
-  const shown = [...readFileSync(join(root, 'src', file), 'utf8').matchAll(pattern)].map((m) => m[1]).join();
-  if (shown !== numbers) throw new Error(`apps/site/src/${file} shows ${shown}, the simulator has ${numbers}`);
+for (const [file, pattern] of [['apps/site/src/index.html', /name="dial" value="(\d{4})"/g], ['packages/ui/src/endings.ts', /^ {2}'(\d{4})':/gm]]) {
+  const shown = [...readFileSync(join(root, '../..', file), 'utf8').matchAll(pattern)].map((m) => m[1]).join();
+  if (shown !== numbers) throw new Error(`${file} shows ${shown}, the simulator has ${numbers}`);
 }
 
 rmSync(out, { recursive: true, force: true });

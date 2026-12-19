@@ -1,6 +1,6 @@
 // The simulator's 14 endings. The last 4 digits of the number choose one, and the line draws it:
 // a detour, a dead end, two arrivals, a gap nobody can see through.
-import { ENDINGS, type Ending } from './endings.js';
+import { ENDINGS, type Ending } from '@nativia/passerelle-ui';
 
 /** What plays once when the section comes into view: one of each kind, then back to a payment that works. */
 const TOUR = ['0001', '0004', '0005', '0003', '0000'];

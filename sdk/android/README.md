@@ -2,7 +2,7 @@
 
 A Kotlin SDK and a ready made Jetpack Compose payment sheet for mobile money: operator choice, phone number with country prefix, waiting screen while the customer confirms on their phone, success and failure screens. French and English, light and dark, built from the same design system as the rest of Passerelle.
 
-![The payment sheet: operator choice, waiting, paid, dark theme](../../.github/assets/android-sheet.png)
+![The payment sheet: operator choice, waiting, paid, dark theme](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 > **Status: preview.** The API can still change before 1.0. Feedback is welcome on [issue #10](https://github.com/nativia-co/passerelle/issues/10).
 

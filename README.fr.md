@@ -104,7 +104,7 @@ Avec npm, sans avoir à cloner le dépôt : `npx @nativia/passerelle dev`.
 
 ### Conserver les transactions après un redémarrage
 
-Par défaut, les transactions sont stockées en mémoire. Indiquez à Passerelle un fichier SQLite pour les conserver après les redémarrages. Les paiements en attente sont de nouveau suivis au redémarrage du serveur. SQLite est inclus dans Node.js 22 : aucune installation supplémentaire n'est nécessaire.
+Par défaut, les transactions sont stockées en mémoire. Indiquez à Passerelle un fichier SQLite ou une URL PostgreSQL pour les conserver après les redémarrages. Les paiements en attente sont de nouveau suivis au redémarrage du serveur. SQLite est inclus dans Node.js 22 : aucune installation supplémentaire n'est nécessaire.
 
 ```bash
 npm run dev -- --db passerelle.db                       # simulateur
@@ -112,7 +112,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Plusieurs processus peuvent partager le même fichier : les clés d'idempotence et les statuts finaux sont traités de manière atomique. Un paiement n'est donc débité et notifié qu'une seule fois. La prise en charge de PostgreSQL est suivie dans [#9](https://github.com/nativia-co/passerelle/issues/9).
+Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité et notifié qu'une seule fois. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`.
 
 Les montants sont des entiers exprimés dans la plus petite unité de la devise, conformément à la norme ISO 4217 : le XAF et le XOF n'ont pas de décimales (`500` correspond à 500 FCFA), tandis que le KES en a deux (`50000` correspond à 500,00 KES).
 
@@ -193,7 +193,7 @@ Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'
 ![L'interface de paiement Android](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.4.0")
+implementation("co.nativia:passerelle-android:0.5.0")
 ```
 
 Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).
@@ -300,7 +300,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [x] API de remboursement (simulateur)
 - [ ] Remboursements et versements sur les connecteurs réels
 - [x] Stockage persistant avec SQLite
-- [ ] Stockage PostgreSQL
+- [x] Stockage PostgreSQL
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
 - [x] SDK Android (Kotlin) avec interface de paiement prête à l'emploi (version préliminaire)

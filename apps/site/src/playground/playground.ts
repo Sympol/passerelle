@@ -6,6 +6,7 @@ import { Engine, OPERATORS, type PasserelleEvent, type Transaction } from '@nati
 import { handleApiRequest } from '@nativia/passerelle-server/api';
 import { ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
 import { ENDINGS, endingLabel, fitRows, type PasChoice, type PasSheet } from '@nativia/passerelle-ui';
+import { fromHash, type SharedRequest, toCurl, toHash } from './share';
 
 const API_KEY = 'sk_test_playground';
 
@@ -36,6 +37,8 @@ function start() {
   const live = $('[data-live]');
   let scenario = '0000';
   let last: Transaction | null = null;
+  // The address follows the request only once a link has been read: the first sync must not replace it.
+  let ready = false;
 
   const PRESETS: Record<string, () => { m: 'GET' | 'POST'; p: string; b?: object; key?: boolean }> = {
     create: () => ({
@@ -115,11 +118,48 @@ function start() {
     $('[data-endpoint]').textContent = `${method.value} ${path.value.split('?')[0]}`;
     // As in the simulator, the last 4 digits stand apart: they are the ending chosen above.
     sendButton.innerHTML = chosen === 'create' ? `Send to <span class="pg-number">+237 670 00 ${scenario}</span>` : 'Send request';
+    if (ready) remember();
+  }
+
+  // A reload keeps the request: it lives in the address, without adding a step to the history. It is written once
+  // typing pauses: Safari refuses more than about a hundred address changes in a few seconds.
+  let writing: ReturnType<typeof setTimeout> | undefined;
+  function remember() {
+    clearTimeout(writing);
+    writing = setTimeout(() => {
+      try {
+        history.replaceState(history.state, '', `${location.pathname}${location.search}${toHash(shared())}`);
+      } catch {
+        // The address stays as it was; "Copy link" still gives the request.
+      }
+    }, 300);
   }
 
   method.addEventListener('change', sync);
   path.addEventListener('input', sync);
+  key.addEventListener('input', sync);
   body.addEventListener('input', sync);
+
+  /** The request as it stands in the editor, with the tiles chosen. */
+  function shared(): SharedRequest {
+    return { endpoint: chosen, scenario, method: method.value === 'POST' ? 'POST' : 'GET', path: path.value, key: key.value, body: body.value };
+  }
+
+  /** Opens the request of a link: its tiles first, then the editor as it was. A broken or old link changes nothing. */
+  function openLink(hash: string): boolean {
+    const r = fromHash(hash, Object.keys(PRESETS), Object.keys(ENDINGS));
+    if (!r) return false;
+    scenario = r.scenario;
+    preset(r.endpoint);
+    method.value = r.method;
+    path.value = r.path;
+    key.value = r.key;
+    body.value = r.body;
+    sync();
+    return true;
+  }
+  // A link pasted in a tab already open on the playground.
+  addEventListener('hashchange', () => openLink(location.hash));
 
   async function send() {
     const t0 = performance.now();
@@ -138,24 +178,9 @@ function start() {
   }
 
   $('[data-send]').addEventListener('click', () => void send());
-  // "Copied" with a check stays 1.6s after the last click: a second click restarts the wait, it never cuts it short.
-  const curl = $('[data-curl]');
-  const COPY = curl.innerHTML;
-  let copied: ReturnType<typeof setTimeout> | undefined;
-  curl.addEventListener('click', async () => {
-    const lines = [`curl -X ${method.value} http://localhost:8787${path.value.trim()}`, `  -H "Authorization: Bearer sk_test_passerelle"`];
-    if (key.value.trim()) lines.push(`  -H "Idempotency-Key: ${key.value.trim()}"`);
-    if (method.value === 'POST' && body.value.trim()) lines.push(`  -d '${JSON.stringify(JSON.parse(body.value))}'`);
-    const ok = await navigator.clipboard?.writeText(lines.join(' \\\n')).then(
-      () => true,
-      () => false,
-    );
-    clearTimeout(copied);
-    curl.innerHTML = ok ? '<pas-icon slot="start" name="check"></pas-icon>Copied' : 'Copy failed';
-    copied = setTimeout(() => {
-      curl.innerHTML = COPY;
-    }, 1_600);
-  });
+  copyButton($('[data-curl]'), () => toCurl(shared()));
+  // The link opens this request in another tab or on another phone, ready to send.
+  copyButton($('[data-share]'), () => `${location.origin}${location.pathname}${toHash(shared())}`);
   root.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send();
   });
@@ -193,6 +218,26 @@ function start() {
   }
 
   preset('create');
+  openLink(location.hash);
+  ready = true;
+  if (location.hash.startsWith('#req=')) sync();
+}
+
+/** "Copied" with a check stays 1.6s after the last click: a second click restarts the wait, it never cuts it short. */
+function copyButton(button: HTMLElement, text: () => string) {
+  const label = button.innerHTML;
+  let copied: ReturnType<typeof setTimeout> | undefined;
+  button.addEventListener('click', async () => {
+    const ok = await navigator.clipboard?.writeText(text()).then(
+      () => true,
+      () => false,
+    );
+    clearTimeout(copied);
+    button.innerHTML = ok ? '<pas-icon slot="start" name="check"></pas-icon>Copied' : 'Copy failed';
+    copied = setTimeout(() => {
+      button.innerHTML = label;
+    }, 1_600);
+  });
 }
 
 const REASONS: Record<number, string> = { 200: 'OK', 201: 'Created', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 409: 'Conflict', 502: 'Bad Gateway' };

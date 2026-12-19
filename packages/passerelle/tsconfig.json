@@ -23,6 +23,9 @@
     },
     {
       "path": "../dashboard"
+    },
+    {
+      "path": "../postgres"
     }
   ]
 }

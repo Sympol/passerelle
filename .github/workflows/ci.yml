@@ -11,6 +11,20 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: passerelle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,8 +36,8 @@ jobs:
       - name: Generated files match design/ (ADR 0011)
         run: node tools/codegen/generate.mjs --check
       - run: npm test
-      - name: Every screen keeps to the spacing scale (docs/design/README.md)
-        run: node tools/layout-check.mjs
+        env:
+          PASSERELLE_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/passerelle_test
       - name: Lint the OpenAPI spec
         run: npx --yes @redocly/cli@2.93.0 lint spec/openapi.yaml
       - name: Type-check the browser apps

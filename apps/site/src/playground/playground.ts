@@ -6,7 +6,7 @@ import { Engine, OPERATORS, type PasserelleEvent, type Transaction } from '@nati
 import { handleApiRequest } from '@nativia/passerelle-server/api';
 import { ScenarioWebhookPublisher, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
 import { ENDINGS, endingLabel, fitRows, type PasChoice, type PasSheet } from '@nativia/passerelle-ui';
-import { fromHash, type SharedRequest, toHash } from './share';
+import { fromHash, type SharedRequest, toCurl, toHash } from './share';
 
 const API_KEY = 'sk_test_playground';
 
@@ -178,12 +178,7 @@ function start() {
   }
 
   $('[data-send]').addEventListener('click', () => void send());
-  copyButton($('[data-curl]'), () => {
-    const lines = [`curl -X ${method.value} http://localhost:8787${path.value.trim()}`, `  -H "Authorization: Bearer sk_test_passerelle"`];
-    if (key.value.trim()) lines.push(`  -H "Idempotency-Key: ${key.value.trim()}"`);
-    if (method.value === 'POST' && body.value.trim()) lines.push(`  -d '${JSON.stringify(JSON.parse(body.value))}'`);
-    return lines.join(' \\\n');
-  });
+  copyButton($('[data-curl]'), () => toCurl(shared()));
   // The link opens this request in another tab or on another phone, ready to send.
   copyButton($('[data-share]'), () => `${location.origin}${location.pathname}${toHash(shared())}`);
   root.addEventListener('keydown', (e) => {

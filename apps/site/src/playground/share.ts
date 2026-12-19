@@ -53,6 +53,31 @@ export function fromHash(hash: string, endpoints: readonly string[], scenarios: 
   return { endpoint: e, scenario: s, method: m, path: p, key: k, body: b };
 }
 
+/**
+ * The request as a curl command for the local server. Every value goes in single quotes, as one
+ * shell word: a link can fill the path, the key and the body, and pasting the command must never
+ * run what they hold. A body that is valid JSON is sent compact, any other body as it was typed.
+ */
+export function toCurl(r: Pick<SharedRequest, 'method' | 'path' | 'key' | 'body'>): string {
+  const lines = [`curl -X ${r.method} ${sh(`http://localhost:8787${r.path.trim()}`)}`, `  -H 'Authorization: Bearer sk_test_passerelle'`];
+  if (r.key.trim()) lines.push(`  -H ${sh(`Idempotency-Key: ${r.key.trim()}`)}`);
+  if (r.method === 'POST' && r.body.trim()) lines.push(`  -d ${sh(compact(r.body))}`);
+  return lines.join(' \\\n');
+}
+
+/** One shell word: nothing inside single quotes is interpreted, and a ' is closed, escaped and reopened. */
+function sh(text: string): string {
+  return `'${text.replace(/'/g, `'\\''`)}'`;
+}
+
+function compact(body: string): string {
+  try {
+    return JSON.stringify(JSON.parse(body));
+  } catch {
+    return body;
+  }
+}
+
 /** UTF-8 first: a body can hold "é" or "₦", which btoa alone refuses. */
 function toBase64Url(text: string): string {
   let binary = '';

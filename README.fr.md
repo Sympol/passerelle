@@ -262,6 +262,22 @@ payment = passerelle.create_payment(
 
 Version préliminaire, compatible avec Python 3.11 et versions ultérieures. Instructions d'intégration dans [sdk/python](sdk/python/README.md).
 
+## Java
+
+Un client Java 11+ sans dépendance à l'exécution, bâti sur le client HTTP, le codec JSON et la
+journalisation du JDK. Requêtes et réponses typées, mécanisme de réessai configurable,
+journalisation structurée et vérification des webhooks signés.
+
+```java
+Transaction payment = passerelle.createPayment(
+    TransactionRequest.builder(15000, "XAF", "+237670000000")
+        .reference("CMD-1042")
+        .idempotencyKey("CMD-1042-1")
+        .build());
+```
+
+Version préliminaire, compatible avec Java 11 et versions ultérieures. Instructions d'intégration dans [sdk/java](sdk/java/README.md).
+
 ## API, webhooks et mise en production
 
 La documentation de référence complète (en anglais) se trouve dans le [README anglais](README.md#api), avec les schémas de fonctionnement, ainsi que dans [spec/openapi.yaml](spec/openapi.yaml). Chaque connecteur dispose de son guide de configuration dans [docs/connectors](docs/connectors).
@@ -295,7 +311,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [x] Client Python (version préliminaire)
 - [x] Client JavaScript et TypeScript (version préliminaire)
 - [ ] Client .NET
-- [ ] Client Java
+- [x] Client Java (version préliminaire)
 - [ ] Connecteurs Airtel Money et Moov Money
 - [ ] Documentation bilingue avec un tutoriel pour effectuer un premier paiement
 

@@ -22,6 +22,8 @@ public final class HttpRequest {
     private final Duration timeout;
 
     /**
+     * Creates an HTTP request from the given values.
+     *
      * @param method  the method, not {@code null}
      * @param uri     the full URI, not {@code null}
      * @param headers the headers, copied
@@ -37,6 +39,8 @@ public final class HttpRequest {
     }
 
     /**
+     * Returns the method.
+     *
      * @return the method
      */
     public HttpMethod method() {
@@ -44,6 +48,8 @@ public final class HttpRequest {
     }
 
     /**
+     * Returns the full URI.
+     *
      * @return the full URI
      */
     public URI uri() {
@@ -51,6 +57,8 @@ public final class HttpRequest {
     }
 
     /**
+     * Returns the headers.
+     *
      * @return the headers
      */
     public Map<String, String> headers() {
@@ -58,6 +66,8 @@ public final class HttpRequest {
     }
 
     /**
+     * Returns a copy of the body, or {@code null} when there is none.
+     *
      * @return a copy of the body, or {@code null} when there is none
      */
     public byte[] body() {
@@ -65,6 +75,8 @@ public final class HttpRequest {
     }
 
     /**
+     * Returns the timeout of the call.
+     *
      * @return the timeout of the call
      */
     public Duration timeout() {

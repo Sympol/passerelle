@@ -27,6 +27,8 @@ public final class Scenario {
     }
 
     /**
+     * Returns the scenario.
+     *
      * @param data the JSON object the API sent
      * @return the scenario
      * @throws co.nativia.passerelle.util.JsonException when a field the API always sends is missing
@@ -41,6 +43,8 @@ public final class Scenario {
     }
 
     /**
+     * Returns the last four digits that pick this scenario, e.g. {@code 0001}.
+     *
      * @return the last four digits that pick this scenario, e.g. {@code 0001}
      */
     public String suffix() {
@@ -48,6 +52,8 @@ public final class Scenario {
     }
 
     /**
+     * Returns the scenario name, e.g. {@code insufficient_funds}.
+     *
      * @return the scenario name, e.g. {@code insufficient_funds}
      */
     public String name() {
@@ -55,6 +61,8 @@ public final class Scenario {
     }
 
     /**
+     * Returns what the simulator will do.
+     *
      * @return what the simulator will do
      */
     public String description() {
@@ -62,6 +70,8 @@ public final class Scenario {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app.
+     *
      * @return the JSON Passerelle sent, to pass on to your app
      */
     public Map<String, Object> raw() {

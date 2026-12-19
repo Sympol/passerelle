@@ -38,6 +38,8 @@ public enum Status implements Identified {
     }
 
     /**
+     * Returns whether the transaction can still change status: {@code pending} or {@code unconfirmed}.
+     *
      * @return whether the transaction can still change status: {@code pending} or {@code unconfirmed}
      */
     public boolean isOpen() {

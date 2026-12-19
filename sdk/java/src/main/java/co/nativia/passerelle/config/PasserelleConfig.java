@@ -44,6 +44,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns a builder holding those two, everything else at its default.
+     *
      * @param url    your Passerelle server, e.g. {@code https://pay.myshop.cm}, not blank
      * @param apiKey its secret key, not blank
      * @return a builder holding those two, everything else at its default
@@ -53,6 +55,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns the base URL, without a trailing slash.
+     *
      * @return the base URL, without a trailing slash
      */
     public String baseUrl() {
@@ -60,6 +64,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns the base URL as a URI.
+     *
      * @return the base URL as a URI
      */
     public URI baseUri() {
@@ -67,6 +73,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns the secret key. Never log it, never send it to a browser.
+     *
      * @return the secret key. Never log it, never send it to a browser.
      */
     public String apiKey() {
@@ -74,6 +82,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns how long a connection may take to open.
+     *
      * @return how long a connection may take to open
      */
     public Duration connectTimeout() {
@@ -81,6 +91,9 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns how long a whole call may take. A payment waits for the operator, so this is generous by
+     * default.
+     *
      * @return how long a whole call may take. A payment waits for the operator, so this is generous
      *         by default.
      */
@@ -89,6 +102,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns the retry policy, {@link RetryPolicy#none()} by default.
+     *
      * @return the retry policy, {@link RetryPolicy#none()} by default
      */
     public RetryPolicy retryPolicy() {
@@ -96,6 +111,8 @@ public final class PasserelleConfig {
     }
 
     /**
+     * Returns where the client writes what it does, {@link NoopLogger#INSTANCE} by default.
+     *
      * @return where the client writes what it does, {@link NoopLogger#INSTANCE} by default
      */
     public PasserelleLogger logger() {
@@ -165,6 +182,8 @@ public final class PasserelleConfig {
         }
 
         /**
+         * Sets how long a connection may take to open.
+         *
          * @param connectTimeout how long a connection may take to open
          * @return this builder
          */
@@ -174,6 +193,8 @@ public final class PasserelleConfig {
         }
 
         /**
+         * Sets how long a whole call may take.
+         *
          * @param requestTimeout how long a whole call may take
          * @return this builder
          */
@@ -183,6 +204,8 @@ public final class PasserelleConfig {
         }
 
         /**
+         * Sets what to do when a call fails.
+         *
          * @param retryPolicy what to do when a call fails
          * @return this builder
          */
@@ -192,6 +215,8 @@ public final class PasserelleConfig {
         }
 
         /**
+         * Sets where to write what the client does.
+         *
          * @param logger where to write what the client does
          * @return this builder
          */
@@ -224,6 +249,8 @@ public final class PasserelleConfig {
         }
 
         /**
+         * Returns the configuration.
+         *
          * @return the configuration
          * @throws IllegalArgumentException when the URL or the key cannot be used
          */

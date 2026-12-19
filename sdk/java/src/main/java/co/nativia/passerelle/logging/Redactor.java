@@ -25,6 +25,8 @@ public final class Redactor {
     }
 
     /**
+     * Returns the value, or {@code ***} when the header carries a secret.
+     *
      * @param name  the header name
      * @param value the header value
      * @return the value, or {@code ***} when the header carries a secret
@@ -37,6 +39,8 @@ public final class Redactor {
     }
 
     /**
+     * Returns the same headers, with the sensitive values replaced.
+     *
      * @param headers the headers to copy
      * @return the same headers, with the sensitive values replaced
      */

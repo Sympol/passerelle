@@ -21,6 +21,8 @@ public final class IdempotencyKeys {
     }
 
     /**
+     * Returns whether the API would accept it.
+     *
      * @param key the key to check, or {@code null}
      * @return whether the API would accept it
      */
@@ -38,6 +40,8 @@ public final class IdempotencyKeys {
     }
 
     /**
+     * Returns {@code key}.
+     *
      * @param key the key to check
      * @return {@code key}
      * @throws IllegalArgumentException when the API would refuse it
@@ -51,6 +55,8 @@ public final class IdempotencyKeys {
     }
 
     /**
+     * Returns a fresh key, 32 hexadecimal characters, when you have none of your own.
+     *
      * @return a fresh key, 32 hexadecimal characters, when you have none of your own
      */
     public static String random() {

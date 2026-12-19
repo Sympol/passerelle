@@ -11,9 +11,12 @@ public class PasserelleException extends Exception {
 
     private static final long serialVersionUID = 1L;
 
+    /** The key the failed call was sent with, or {@code null} when it creates nothing. */
     private final String idempotencyKey;
 
     /**
+     * Creates the failure of a call that did not go through.
+     *
      * @param message        what happened. Never holds the secret key.
      * @param idempotencyKey the key the call was sent with, or {@code null}
      */
@@ -23,6 +26,8 @@ public class PasserelleException extends Exception {
     }
 
     /**
+     * Creates the failure of a call that did not go through, with its cause.
+     *
      * @param message        what happened. Never holds the secret key.
      * @param idempotencyKey the key the call was sent with, or {@code null}
      * @param cause          what the client was doing when it failed
@@ -33,6 +38,8 @@ public class PasserelleException extends Exception {
     }
 
     /**
+     * Returns the idempotency key the failed call was sent with.
+     *
      * @return the key the call was sent with, or {@code null} when the call creates nothing
      */
     public String idempotencyKey() {

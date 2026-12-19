@@ -23,6 +23,8 @@ public final class Retrier {
     private final Sleeper sleeper;
 
     /**
+     * Creates a retrier with a fresh Random and the real sleeper.
+     *
      * @param policy what to retry
      */
     public Retrier(RetryPolicy policy) {
@@ -30,6 +32,8 @@ public final class Retrier {
     }
 
     /**
+     * Creates a retrier with the given source of jitter and way of waiting.
+     *
      * @param policy  what to retry
      * @param random  the source of jitter
      * @param sleeper how the client waits, the real one outside a test

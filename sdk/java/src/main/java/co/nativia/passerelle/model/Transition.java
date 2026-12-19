@@ -50,6 +50,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the transition.
+     *
      * @param data the JSON object the API sent
      * @return the transition
      * @throws JsonException when a field the API always sends is missing
@@ -69,6 +71,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the transition id.
+     *
      * @return the transition id
      */
     public String id() {
@@ -76,6 +80,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the transaction this line belongs to.
+     *
      * @return the transaction this line belongs to
      */
     public String transactionId() {
@@ -83,6 +89,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the merchant account that owns the transaction.
+     *
      * @return the merchant account that owns the transaction
      */
     public String accountId() {
@@ -90,6 +98,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the status it moved from, empty on the creation line.
+     *
      * @return the status it moved from, empty on the creation line
      */
     public Optional<EnumValue<Status>> from() {
@@ -97,6 +107,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the status it moved to.
+     *
      * @return the status it moved to
      */
     public EnumValue<Status> to() {
@@ -104,6 +116,8 @@ public final class Transition {
     }
 
     /**
+     * Returns what caused the change.
+     *
      * @return what caused the change
      */
     public EnumValue<TransitionSource> source() {
@@ -111,6 +125,8 @@ public final class Transition {
     }
 
     /**
+     * Returns why it failed, empty when this line is not a failure.
+     *
      * @return why it failed, empty when this line is not a failure
      */
     public Optional<EnumValue<FailureCode>> failureCode() {
@@ -118,6 +134,8 @@ public final class Transition {
     }
 
     /**
+     * Returns when the change happened.
+     *
      * @return when the change happened
      */
     public Instant createdAt() {
@@ -125,6 +143,8 @@ public final class Transition {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app.
+     *
      * @return the JSON Passerelle sent, to pass on to your app
      */
     public Map<String, Object> raw() {

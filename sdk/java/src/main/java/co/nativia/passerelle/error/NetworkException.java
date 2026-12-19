@@ -11,6 +11,8 @@ public final class NetworkException extends PasserelleException {
     private static final long serialVersionUID = 1L;
 
     /**
+     * Creates the failure of a call that never got an answer, with its cause.
+     *
      * @param message        what the connection did
      * @param idempotencyKey the key the call was sent with, or {@code null}
      * @param cause          the underlying failure
@@ -20,6 +22,8 @@ public final class NetworkException extends PasserelleException {
     }
 
     /**
+     * Creates the failure of a call that never got an answer.
+     *
      * @param message        what the connection did
      * @param idempotencyKey the key the call was sent with, or {@code null}
      */

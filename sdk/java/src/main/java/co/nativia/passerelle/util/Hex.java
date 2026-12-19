@@ -9,6 +9,8 @@ public final class Hex {
     }
 
     /**
+     * Returns twice as many characters as there are bytes.
+     *
      * @param bytes the bytes to write, not {@code null}
      * @return twice as many characters as there are bytes
      */

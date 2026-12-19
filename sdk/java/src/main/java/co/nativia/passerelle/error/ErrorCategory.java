@@ -47,6 +47,8 @@ public enum ErrorCategory {
     }
 
     /**
+     * Returns a short line a human can read about this failure.
+     *
      * @return a short line a human can read about what happened
      */
     public String advice() {
@@ -54,6 +56,8 @@ public enum ErrorCategory {
     }
 
     /**
+     * Says whether trying the same call again can help.
+     *
      * @return whether trying the same call again, same key, can help
      */
     public boolean retryable() {
@@ -61,6 +65,8 @@ public enum ErrorCategory {
     }
 
     /**
+     * Groups a refusal by its type when the API named one, and by its HTTP status otherwise.
+     *
      * @param status the HTTP status
      * @param type   the type from the error body, or {@code null} when there is none
      * @return the category

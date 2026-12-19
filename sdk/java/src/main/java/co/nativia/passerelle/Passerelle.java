@@ -128,6 +128,8 @@ public final class Passerelle {
     }
 
     /**
+     * Returns the configuration this client was built with.
+     *
      * @return the configuration this client was built with
      */
     public PasserelleConfig config() {

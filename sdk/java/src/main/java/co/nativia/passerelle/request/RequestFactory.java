@@ -33,6 +33,8 @@ public final class RequestFactory {
     private final PasserelleConfig config;
 
     /**
+     * Creates the factory for one configuration.
+     *
      * @param config where the server is, the key, the timeout and the extra headers
      */
     public RequestFactory(PasserelleConfig config) {
@@ -40,6 +42,8 @@ public final class RequestFactory {
     }
 
     /**
+     * Returns the HTTP request, ready for a {@link co.nativia.passerelle.http.Transport}.
+     *
      * @param request the call to send
      * @return the HTTP request, ready for a {@link co.nativia.passerelle.http.Transport}
      */

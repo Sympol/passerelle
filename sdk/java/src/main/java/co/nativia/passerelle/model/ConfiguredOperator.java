@@ -43,6 +43,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns the configured operator.
+     *
      * @param data the JSON object the API sent
      * @return the configured operator
      * @throws JsonException when a field the API always sends is missing
@@ -72,6 +74,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns the operator.
+     *
      * @return the operator
      */
     public EnumValue<Operator> operator() {
@@ -79,6 +83,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns the operator's name, as a customer would read it.
+     *
      * @return the operator's name, as a customer would read it
      */
     public String name() {
@@ -86,6 +92,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns whether this server reaches the operator for real.
+     *
      * @return whether this server reaches the operator for real
      */
     public boolean livemode() {
@@ -93,6 +101,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns the currencies this server can use with the operator, e.g. {@code [XAF]}.
+     *
      * @return the currencies this server can use with the operator, e.g. {@code [XAF]}
      */
     public List<String> currencies() {
@@ -100,6 +110,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns whether payouts are set up.
+     *
      * @return whether payouts are set up
      */
     public boolean payouts() {
@@ -107,6 +119,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns whether refunds are set up.
+     *
      * @return whether refunds are set up
      */
     public boolean refunds() {
@@ -114,6 +128,8 @@ public final class ConfiguredOperator {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app.
+     *
      * @return the JSON Passerelle sent, to pass on to your app
      */
     public Map<String, Object> raw() {

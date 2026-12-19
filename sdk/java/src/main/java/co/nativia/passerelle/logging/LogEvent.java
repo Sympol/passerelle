@@ -27,6 +27,8 @@ public final class LogEvent {
     }
 
     /**
+     * Returns a new builder.
+     *
      * @param level   the level, not {@code null}
      * @param message the message, not {@code null}
      * @return a new builder
@@ -38,6 +40,8 @@ public final class LogEvent {
     }
 
     /**
+     * Returns the level, never {@code null}.
+     *
      * @return the level, never {@code null}
      */
     public LogLevel level() {
@@ -45,6 +49,8 @@ public final class LogEvent {
     }
 
     /**
+     * Returns the message, never {@code null}.
+     *
      * @return the message, never {@code null}
      */
     public String message() {
@@ -52,6 +58,8 @@ public final class LogEvent {
     }
 
     /**
+     * Returns the fields, in insertion order, never {@code null}.
+     *
      * @return the fields, in insertion order, never {@code null}
      */
     public Map<String, Object> fields() {
@@ -59,6 +67,8 @@ public final class LogEvent {
     }
 
     /**
+     * Returns the failure that came with the event, when there is one.
+     *
      * @return the failure that came with the event, when there is one
      */
     public Optional<Throwable> error() {
@@ -79,6 +89,8 @@ public final class LogEvent {
         }
 
         /**
+         * Adds one field to the event.
+         *
          * @param key   the field name, not {@code null}
          * @param value the field value, never a secret
          * @return this builder
@@ -89,6 +101,8 @@ public final class LogEvent {
         }
 
         /**
+         * Attaches the failure to the event.
+         *
          * @param throwable the failure to attach
          * @return this builder
          */
@@ -98,6 +112,8 @@ public final class LogEvent {
         }
 
         /**
+         * Returns the event.
+         *
          * @return the event
          */
         public LogEvent build() {

@@ -30,6 +30,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns a builder with no amount, which refunds what is left.
+     *
      * @return a builder with no amount, which refunds what is left
      */
     public static Builder builder() {
@@ -37,6 +39,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns the amount in the currency's minor unit, or empty to refund what is left.
+     *
      * @return the amount in the currency's minor unit, or empty to refund what is left
      */
     public OptionalLong amount() {
@@ -44,6 +48,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns the reason shown to the customer by some operators, when there is one.
+     *
      * @return the reason shown to the customer by some operators, when there is one
      */
     public Optional<String> reason() {
@@ -51,6 +57,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns the text values returned as is, never {@code null}.
+     *
      * @return the text values returned as is, never {@code null}
      */
     public Map<String, String> metadata() {
@@ -58,6 +66,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns the idempotency key the call will be sent with, or empty when the client makes one.
+     *
      * @return the idempotency key the call will be sent with, or empty when the client makes one
      */
     public Optional<String> idempotencyKey() {
@@ -85,6 +95,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns a builder holding the same values, to change one of them.
+     *
      * @return a builder holding the same values, to change one of them
      */
     public Builder toBuilder() {
@@ -92,6 +104,8 @@ public final class RefundRequest {
     }
 
     /**
+     * Returns a copy of this request with that key.
+     *
      * @param key the idempotency key to send the same call with, e.g. the one on a
      *            {@link co.nativia.passerelle.error.NetworkException}
      * @return a copy of this request with that key
@@ -145,6 +159,8 @@ public final class RefundRequest {
         }
 
         /**
+         * Sets the amount to refund in the currency's minor unit, at least 1.
+         *
          * @param amount the amount to refund in the currency's minor unit, at least 1
          * @return this builder
          * @throws IllegalArgumentException when the amount is not strictly positive
@@ -155,6 +171,8 @@ public final class RefundRequest {
         }
 
         /**
+         * Sets the reason shown to the customer by some operators; {@code null} removes it.
+         *
          * @param reason the reason shown to the customer by some operators; {@code null} removes it
          * @return this builder
          * @throws IllegalArgumentException when it is blank
@@ -165,6 +183,8 @@ public final class RefundRequest {
         }
 
         /**
+         * Sets the metadata returned as is; empty means none.
+         *
          * @param metadata text values returned as is, not {@code null}; empty means none
          * @return this builder
          * @throws IllegalArgumentException when a key is blank or a value is {@code null}
@@ -175,6 +195,8 @@ public final class RefundRequest {
         }
 
         /**
+         * Sets the key the call is sent with; {@code null} lets the client make a random one for each call.
+         *
          * @param idempotencyKey the key the call is sent with; {@code null} lets the client make a
          *                       random one for each call
          * @return this builder
@@ -186,6 +208,8 @@ public final class RefundRequest {
         }
 
         /**
+         * Returns the request.
+         *
          * @return the request
          */
         public RefundRequest build() {

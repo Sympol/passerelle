@@ -12,6 +12,8 @@ public final class Preconditions {
     }
 
     /**
+     * Returns {@code value}.
+     *
      * @param value the value to check, not {@code null}
      * @param name  the argument name used in the message
      * @param <T>   the value type
@@ -26,6 +28,8 @@ public final class Preconditions {
     }
 
     /**
+     * Returns {@code value}.
+     *
      * @param value the text to check
      * @param name  the argument name used in the message
      * @return {@code value}
@@ -39,6 +43,8 @@ public final class Preconditions {
     }
 
     /**
+     * Returns {@code value}.
+     *
      * @param value the number to check
      * @param name  the argument name used in the message
      * @return {@code value}
@@ -52,8 +58,11 @@ public final class Preconditions {
     }
 
     /**
-     * @param value the number to check
-     * @param name  the argument name used in the message
+     * Returns {@code value}.
+     *
+     * @param value   the number to check
+     * @param minimum the lowest value accepted
+     * @param name    the argument name used in the message
      * @return {@code value}
      * @throws IllegalArgumentException when {@code value} is below {@code minimum}
      */
@@ -65,6 +74,8 @@ public final class Preconditions {
     }
 
     /**
+     * Returns {@code value}.
+     *
      * @param value the duration to check
      * @param name  the argument name used in the message
      * @return {@code value}

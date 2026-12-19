@@ -90,6 +90,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the transaction.
+     *
      * @param data the JSON object the API sent
      * @return the transaction
      * @throws JsonException when a field the API always sends is missing
@@ -123,6 +125,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the transaction id.
+     *
      * @return the transaction id
      */
     public String id() {
@@ -130,6 +134,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns which way money goes: the API's {@code object}.
+     *
      * @return which way money goes: the API's {@code object}
      */
     public EnumValue<TransactionKind> kind() {
@@ -137,6 +143,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the merchant account that owns it. {@code acct_default} for a single merchant.
+     *
      * @return the merchant account that owns it. {@code acct_default} for a single merchant.
      */
     public String accountId() {
@@ -144,6 +152,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the amount, in the currency's minor unit.
+     *
      * @return the amount, in the currency's minor unit
      */
     public long amount() {
@@ -151,6 +161,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the ISO 4217 currency code, e.g. {@code XAF}.
+     *
      * @return the ISO 4217 currency code, e.g. {@code XAF}
      */
     public String currency() {
@@ -158,6 +170,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the operator, guessed from the number when it was not given.
+     *
      * @return the operator, guessed from the number when it was not given
      */
     public EnumValue<Operator> operator() {
@@ -165,6 +179,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the customer's phone number.
+     *
      * @return the customer's phone number
      */
     public String phone() {
@@ -172,6 +188,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns where the transaction is. {@link Status#isOpen()} says whether it can still change.
+     *
      * @return where the transaction is. {@link Status#isOpen()} says whether it can still change.
      */
     public EnumValue<Status> status() {
@@ -179,6 +197,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns why it failed, empty while it has not.
+     *
      * @return why it failed, empty while it has not
      */
     public Optional<EnumValue<FailureCode>> failureCode() {
@@ -186,6 +206,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the message the operator gave, when it gave one.
+     *
      * @return the message the operator gave, when it gave one
      */
     public Optional<String> failureMessage() {
@@ -193,6 +215,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns your order or invoice id, when you gave one.
+     *
      * @return your order or invoice id, when you gave one
      */
     public Optional<String> reference() {
@@ -200,6 +224,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the description shown to the customer, when there is one.
+     *
      * @return the description shown to the customer, when there is one
      */
     public Optional<String> description() {
@@ -207,6 +233,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the text values you sent, returned as is.
+     *
      * @return the text values you sent, returned as is
      */
     public Map<String, String> metadata() {
@@ -214,6 +242,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns the operator's own id for this transaction, when the operator gave one.
+     *
      * @return the operator's own id for this transaction, when the operator gave one
      */
     public Optional<String> operatorReference() {
@@ -221,6 +251,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns on a refund, the payment it gives money back for.
+     *
      * @return on a refund, the payment it gives money back for
      */
     public Optional<String> paymentId() {
@@ -228,6 +260,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns on a payment, the part refunded or being refunded, {@code 0} elsewhere.
+     *
      * @return on a payment, the part refunded or being refunded, {@code 0} elsewhere
      */
     public long amountRefunded() {
@@ -235,6 +269,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns what the customer must do next, when the operator needs a page or an app.
+     *
      * @return what the customer must do next, when the operator needs a page or an app
      */
     public Optional<NextAction> nextAction() {
@@ -242,6 +278,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns whether this is a real transaction, {@code false} on the simulator.
+     *
      * @return whether this is a real transaction, {@code false} on the simulator
      */
     public boolean livemode() {
@@ -249,6 +287,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns when the transaction was created.
+     *
      * @return when the transaction was created
      */
     public Instant createdAt() {
@@ -256,6 +296,8 @@ public final class Transaction {
     }
 
     /**
+     * Returns when it last changed.
+     *
      * @return when it last changed
      */
     public Instant updatedAt() {
@@ -263,6 +305,9 @@ public final class Transaction {
     }
 
     /**
+     * Returns the instant Passerelle asks the operator one last time, after which an open transaction
+     * becomes final or unconfirmed.
+     *
      * @return the instant Passerelle asks the operator one last time, after which an open
      *         transaction becomes final or unconfirmed
      */
@@ -271,6 +316,9 @@ public final class Transaction {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app. Holds any field newer than this version of
+     * the client.
+     *
      * @return the JSON Passerelle sent, to pass on to your app. Holds any field newer than this
      *         version of the client.
      */

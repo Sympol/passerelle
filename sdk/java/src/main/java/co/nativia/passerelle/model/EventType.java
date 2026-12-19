@@ -58,6 +58,9 @@ public enum EventType implements Identified {
     }
 
     /**
+     * Returns whether this is the final event for its transaction, rather than an {@code *.unconfirmed}
+     * one.
+     *
      * @return whether this is the final event for its transaction, rather than an
      *         {@code *.unconfirmed} one
      */

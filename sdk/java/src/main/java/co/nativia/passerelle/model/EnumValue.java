@@ -26,6 +26,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns the value.
+     *
      * @param value a constant this client knows, not {@code null}
      * @param <E>   the enum type
      * @return the value
@@ -36,6 +38,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns a value this client cannot tie to a constant.
+     *
      * @param id  the text the server sent, not blank
      * @param <E> the enum type
      * @return a value this client cannot tie to a constant
@@ -45,6 +49,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns the matching constant, or the text when this client does not know it.
+     *
      * @param type the enum type, not {@code null}
      * @param id   the text the server sent, not blank
      * @param <E>  the enum type
@@ -62,6 +68,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns the value, or {@code null} when {@code id} is {@code null}.
+     *
      * @param type the enum type, not {@code null}
      * @param id   the text the server sent, or {@code null}
      * @param <E>  the enum type
@@ -72,6 +80,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns the constant, or empty when the server sent a value this client does not know.
+     *
      * @return the constant, or empty when the server sent a value this client does not know
      */
     public Optional<E> known() {
@@ -79,6 +89,8 @@ public final class EnumValue<E extends Enum<E> & Identified> implements Identifi
     }
 
     /**
+     * Returns whether this value is that constant.
+     *
      * @param value a constant
      * @return whether this value is that constant
      */

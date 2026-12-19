@@ -11,6 +11,8 @@ public final class SignatureException extends Exception {
     private static final long serialVersionUID = 1L;
 
     /**
+     * Creates the failure of a webhook check.
+     *
      * @param message what is wrong with the signature
      */
     public SignatureException(String message) {

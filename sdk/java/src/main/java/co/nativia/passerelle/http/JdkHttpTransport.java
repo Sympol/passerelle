@@ -24,6 +24,8 @@ public final class JdkHttpTransport implements Transport {
     }
 
     /**
+     * Creates a transport whose client opens connections within the given timeout.
+     *
      * @param connectTimeout how long opening a connection may take
      */
     public JdkHttpTransport(Duration connectTimeout) {
@@ -34,9 +36,12 @@ public final class JdkHttpTransport implements Transport {
     }
 
     /**
+     * Creates a transport around a client you tuned yourself.
+     *
+     * <p>The client is used as it is: keep {@code Redirect.NEVER} on it, the way the other
+     * constructors do, unless you accept that a 3xx sends the secret key to another host.
+     *
      * @param client a client you tuned yourself, e.g. with your own executor or proxy
-     * @implNote the client is used as it is: keep {@code Redirect.NEVER} on it, the way the other
-     *           constructors do, unless you accept that a 3xx sends the secret key to another host
      */
     public JdkHttpTransport(HttpClient client) {
         this.client = Preconditions.requireNonNull(client, "client");

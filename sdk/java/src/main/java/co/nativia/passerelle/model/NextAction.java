@@ -27,6 +27,8 @@ public final class NextAction {
     }
 
     /**
+     * Returns the next action.
+     *
      * @param data the JSON object the API sent
      * @return the next action
      * @throws co.nativia.passerelle.util.JsonException when a field the API always sends is missing
@@ -40,6 +42,8 @@ public final class NextAction {
     }
 
     /**
+     * Returns how the customer acts, e.g. {@code redirect}.
+     *
      * @return how the customer acts, e.g. {@code redirect}
      */
     public String type() {
@@ -47,6 +51,8 @@ public final class NextAction {
     }
 
     /**
+     * Returns the page to send the customer to.
+     *
      * @return the page to send the customer to
      */
     public String url() {
@@ -54,6 +60,9 @@ public final class NextAction {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app. Holds any field newer than this version of
+     * the client.
+     *
      * @return the JSON Passerelle sent, to pass on to your app. Holds any field newer than this
      *         version of the client.
      */

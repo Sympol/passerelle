@@ -63,6 +63,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the checkout view.
+     *
      * @param data the JSON object the API sent
      * @return the checkout view
      * @throws JsonException when a field the API always sends is missing
@@ -87,6 +89,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the payment id.
+     *
      * @return the payment id
      */
     public String id() {
@@ -94,6 +98,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the amount, in the currency's minor unit.
+     *
      * @return the amount, in the currency's minor unit
      */
     public long amount() {
@@ -101,6 +107,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the ISO 4217 currency code.
+     *
      * @return the ISO 4217 currency code
      */
     public String currency() {
@@ -108,6 +116,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the operator.
+     *
      * @return the operator
      */
     public EnumValue<Operator> operator() {
@@ -115,6 +125,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the customer's phone number, masked.
+     *
      * @return the customer's phone number, masked
      */
     public String phone() {
@@ -122,6 +134,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns your order or invoice id, when you gave one.
+     *
      * @return your order or invoice id, when you gave one
      */
     public Optional<String> reference() {
@@ -129,6 +143,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the description shown to the customer, when there is one.
+     *
      * @return the description shown to the customer, when there is one
      */
     public Optional<String> description() {
@@ -136,6 +152,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns where the payment is.
+     *
      * @return where the payment is
      */
     public EnumValue<Status> status() {
@@ -143,6 +161,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns why it failed, empty while it has not.
+     *
      * @return why it failed, empty while it has not
      */
     public Optional<EnumValue<FailureCode>> failureCode() {
@@ -150,6 +170,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns what the customer must do next, when the operator needs a page or an app.
+     *
      * @return what the customer must do next, when the operator needs a page or an app
      */
     public Optional<NextAction> nextAction() {
@@ -157,6 +179,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns whether this is a real payment.
+     *
      * @return whether this is a real payment
      */
     public boolean livemode() {
@@ -164,6 +188,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the instant the payment's deadline passes.
+     *
      * @return the instant the payment's deadline passes
      */
     public Instant expiresAt() {
@@ -171,6 +197,8 @@ public final class Checkout {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app.
+     *
      * @return the JSON Passerelle sent, to pass on to your app
      */
     public Map<String, Object> raw() {

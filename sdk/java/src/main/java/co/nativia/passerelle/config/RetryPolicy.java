@@ -37,6 +37,8 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns a policy that never tries a call again: one attempt, then the failure is yours.
+     *
      * @return a policy that never tries a call again: one attempt, then the failure is yours
      */
     public static RetryPolicy none() {
@@ -44,6 +46,9 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns the standard policy: three attempts, an exponential backoff from 200 ms up to 5 s, a quarter
+     * of jitter, and a retry on a lost connection or on 5xx and 429.
+     *
      * @return three attempts, an exponential backoff from 200 ms up to 5 s, a quarter of jitter, and
      *         a retry on a lost connection or on 5xx and 429
      */
@@ -52,6 +57,8 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns a builder, already set to the {@link #standard()} values.
+     *
      * @return a builder, already set to the {@link #standard()} values
      */
     public static Builder builder() {
@@ -59,6 +66,8 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns how many times a call is tried at most, at least 1.
+     *
      * @return how many times a call is tried at most, at least 1
      */
     public int maxAttempts() {
@@ -66,6 +75,8 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns whether a connection that did not answer is tried again.
+     *
      * @return whether a connection that did not answer is tried again
      */
     public boolean retryOnNetwork() {
@@ -73,6 +84,8 @@ public final class RetryPolicy {
     }
 
     /**
+     * Returns whether a status is tried again.
+     *
      * @param status the HTTP status
      * @return whether a status is tried again
      */
@@ -112,6 +125,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets the total number of attempts, at least 1.
+         *
          * @param maxAttempts the total number of attempts, at least 1
          * @return this builder
          */
@@ -121,6 +136,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets the wait before the second attempt.
+         *
          * @param initialBackoff the wait before the second attempt
          * @return this builder
          */
@@ -130,6 +147,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets how much longer each wait gets.
+         *
          * @param multiplier how much longer each wait gets
          * @return this builder
          */
@@ -142,6 +161,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets the longest a wait can get.
+         *
          * @param maxBackoff the longest a wait can get
          * @return this builder
          */
@@ -151,6 +172,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets the share of the wait that is random, between 0 and 1.
+         *
          * @param jitter the share of the wait that is random, between 0 and 1
          * @return this builder
          */
@@ -163,6 +186,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets whether a connection that did not answer is tried again.
+         *
          * @param retryOnNetwork whether a connection that did not answer is tried again
          * @return this builder
          */
@@ -172,6 +197,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Sets which HTTP statuses are tried again.
+         *
          * @param retryOnStatus which HTTP statuses are tried again
          * @return this builder
          */
@@ -181,6 +208,8 @@ public final class RetryPolicy {
         }
 
         /**
+         * Returns the policy.
+         *
          * @return the policy
          */
         public RetryPolicy build() {

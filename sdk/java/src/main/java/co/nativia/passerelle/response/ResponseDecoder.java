@@ -64,6 +64,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the transaction.
+     *
      * @param body the parsed answer
      * @return the transaction
      */
@@ -72,6 +74,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the transactions, in the order the server sent them.
+     *
      * @param body the parsed answer, holding a {@code data} array
      * @return the transactions, in the order the server sent them
      */
@@ -85,6 +89,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the transitions, oldest first.
+     *
      * @param body the parsed answer, holding a {@code data} array
      * @return the transitions, oldest first
      */
@@ -98,6 +104,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the configured operators.
+     *
      * @param body the parsed answer, holding a {@code data} array
      * @return the configured operators
      */
@@ -111,6 +119,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the simulator scenarios.
+     *
      * @param body the parsed answer, holding a {@code data} array
      * @return the simulator scenarios
      */
@@ -124,6 +134,8 @@ public final class ResponseDecoder {
     }
 
     /**
+     * Returns the checkout view.
+     *
      * @param body the parsed answer
      * @return the checkout view
      */

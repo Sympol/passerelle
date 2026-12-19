@@ -42,6 +42,8 @@ public enum ErrorType implements Identified {
     }
 
     /**
+     * Reads the error type the API names.
+     *
      * @param id the text the API uses
      * @return the type, or empty when this client does not know that value
      */

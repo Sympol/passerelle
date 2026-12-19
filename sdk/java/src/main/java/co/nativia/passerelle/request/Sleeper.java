@@ -24,6 +24,8 @@ public interface Sleeper {
     };
 
     /**
+     * Waits between two attempts.
+     *
      * @param duration how long to wait, always positive
      * @throws NetworkException when the thread was interrupted while waiting; the interrupt flag
      *                          is set again before this is thrown

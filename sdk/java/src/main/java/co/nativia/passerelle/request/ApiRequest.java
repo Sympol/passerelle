@@ -23,6 +23,8 @@ public final class ApiRequest {
     private final String idempotencyKey;
 
     /**
+     * Creates one API call, before it is turned into an HTTP request.
+     *
      * @param method         the HTTP method, not {@code null}
      * @param path           the path, starting with {@code /}, not blank
      * @param query          the query parameters, copied, or {@code null} for none. A {@code null}
@@ -46,6 +48,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns an empty, mutable map to build a body with.
+     *
      * @return an empty, mutable map to build a body with
      */
     public static Map<String, Object> fields() {
@@ -65,6 +69,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns the method.
+     *
      * @return the method
      */
     public HttpMethod method() {
@@ -72,6 +78,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns the path, starting with {@code /}.
+     *
      * @return the path, starting with {@code /}
      */
     public String path() {
@@ -79,6 +87,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns the query parameters, never {@code null}.
+     *
      * @return the query parameters, never {@code null}
      */
     public Map<String, Object> query() {
@@ -86,6 +96,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns the body fields, or {@code null} when the call has no body.
+     *
      * @return the body fields, or {@code null} when the call has no body
      */
     public Map<String, Object> body() {
@@ -93,6 +105,8 @@ public final class ApiRequest {
     }
 
     /**
+     * Returns the idempotency key, or {@code null} when the call creates nothing.
+     *
      * @return the idempotency key, or {@code null} when the call creates nothing
      */
     public String idempotencyKey() {

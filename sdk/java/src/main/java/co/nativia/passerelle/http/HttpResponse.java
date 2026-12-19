@@ -19,6 +19,8 @@ public final class HttpResponse {
     private final byte[] body;
 
     /**
+     * Creates an HTTP answer from the given values.
+     *
      * @param status  the HTTP status
      * @param headers the headers
      * @param body    the body, or {@code null}
@@ -38,6 +40,8 @@ public final class HttpResponse {
     }
 
     /**
+     * Returns the HTTP status.
+     *
      * @return the HTTP status
      */
     public int status() {
@@ -45,6 +49,8 @@ public final class HttpResponse {
     }
 
     /**
+     * Returns the headers.
+     *
      * @return the headers
      */
     public Map<String, List<String>> headers() {
@@ -67,6 +73,8 @@ public final class HttpResponse {
     }
 
     /**
+     * Returns a copy of the body, empty when there was none.
+     *
      * @return a copy of the body, empty when there was none
      */
     public byte[] body() {

@@ -12,6 +12,8 @@ public final class Dates {
     }
 
     /**
+     * Returns the instant it points at.
+     *
      * @param text an ISO 8601 date-time, with an offset ({@code Z}) or none (read as UTC)
      * @return the instant it points at
      * @throws java.time.format.DateTimeParseException when the text is not an ISO 8601 instant
@@ -30,6 +32,8 @@ public final class Dates {
     }
 
     /**
+     * Returns the ISO 8601 text Passerelle reads and sends.
+     *
      * @param instant the instant to write, not {@code null}
      * @return the ISO 8601 text Passerelle reads and sends
      */

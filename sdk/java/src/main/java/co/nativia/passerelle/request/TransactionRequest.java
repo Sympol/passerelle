@@ -48,6 +48,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns a builder holding those three required values.
+     *
      * @param amount   the amount in the currency's minor unit, at least 1
      * @param currency a three-letter ISO 4217 code in capitals, e.g. {@code XAF}
      * @param phone    the customer's phone number, in international format
@@ -59,6 +61,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the amount, in the currency's minor unit.
+     *
      * @return the amount, in the currency's minor unit
      */
     public long amount() {
@@ -66,6 +70,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the ISO 4217 currency code.
+     *
      * @return the ISO 4217 currency code
      */
     public String currency() {
@@ -73,6 +79,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the customer's phone number.
+     *
      * @return the customer's phone number
      */
     public String phone() {
@@ -80,6 +88,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the operator, or empty when the server guesses it from the number.
+     *
      * @return the operator, or empty when the server guesses it from the number
      */
     public Optional<Operator> operator() {
@@ -87,6 +97,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns your order or invoice id, when you gave one.
+     *
      * @return your order or invoice id, when you gave one
      */
     public Optional<String> reference() {
@@ -94,6 +106,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the description shown to the customer, when there is one.
+     *
      * @return the description shown to the customer, when there is one
      */
     public Optional<String> description() {
@@ -101,6 +115,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the text values returned as is, never {@code null}.
+     *
      * @return the text values returned as is, never {@code null}
      */
     public Map<String, String> metadata() {
@@ -108,6 +124,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns the idempotency key the call will be sent with, or empty when the client makes one.
+     *
      * @return the idempotency key the call will be sent with, or empty when the client makes one
      */
     public Optional<String> idempotencyKey() {
@@ -140,6 +158,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns a builder holding the same values, to change one of them.
+     *
      * @return a builder holding the same values, to change one of them
      */
     public Builder toBuilder() {
@@ -147,6 +167,8 @@ public final class TransactionRequest {
     }
 
     /**
+     * Returns a copy of this request with that key.
+     *
      * @param key the idempotency key to send the same call with, e.g. the one on a
      *            {@link co.nativia.passerelle.error.NetworkException}
      * @return a copy of this request with that key
@@ -217,6 +239,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Sets the operator; {@code null} lets the server guess it from the number.
+         *
          * @param operator the operator; {@code null} lets the server guess it from the number
          * @return this builder
          */
@@ -226,6 +250,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Sets your order or invoice id; {@code null} removes it.
+         *
          * @param reference your order or invoice id; {@code null} removes it
          * @return this builder
          * @throws IllegalArgumentException when it is blank
@@ -236,6 +262,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Sets the text shown to the customer; {@code null} removes it.
+         *
          * @param description the text shown to the customer; {@code null} removes it
          * @return this builder
          * @throws IllegalArgumentException when it is blank
@@ -246,6 +274,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Sets the metadata returned as is; empty means none.
+         *
          * @param metadata text values returned as is, not {@code null}; empty means none
          * @return this builder
          * @throws IllegalArgumentException when a key is blank or a value is {@code null}
@@ -256,6 +286,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Sets the key the call is sent with; {@code null} lets the client make a random one for each call.
+         *
          * @param idempotencyKey the key the call is sent with; {@code null} lets the client make a
          *                       random one for each call
          * @return this builder
@@ -267,6 +299,8 @@ public final class TransactionRequest {
         }
 
         /**
+         * Returns the request.
+         *
          * @return the request
          */
         public TransactionRequest build() {

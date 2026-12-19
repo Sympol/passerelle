@@ -32,6 +32,8 @@ public final class Event {
     }
 
     /**
+     * Returns the event.
+     *
      * @param data the JSON object the API sent
      * @return the event
      * @throws JsonException when a field the API always sends is missing
@@ -51,6 +53,8 @@ public final class Event {
     }
 
     /**
+     * Returns the event id. Same id on redelivery: deduplicate on it.
+     *
      * @return the event id. Same id on redelivery: deduplicate on it.
      */
     public String id() {
@@ -58,6 +62,8 @@ public final class Event {
     }
 
     /**
+     * Returns what happened. {@link EventType#isFinal()} says whether another event will follow.
+     *
      * @return what happened. {@link EventType#isFinal()} says whether another event will follow.
      */
     public EnumValue<EventType> type() {
@@ -65,6 +71,8 @@ public final class Event {
     }
 
     /**
+     * Returns when the event was created.
+     *
      * @return when the event was created
      */
     public Instant createdAt() {
@@ -72,6 +80,8 @@ public final class Event {
     }
 
     /**
+     * Returns the transaction it is about.
+     *
      * @return the transaction it is about
      */
     public Transaction data() {
@@ -79,6 +89,9 @@ public final class Event {
     }
 
     /**
+     * Returns the JSON Passerelle sent, to pass on to your app. Holds any field newer than this version of
+     * the client.
+     *
      * @return the JSON Passerelle sent, to pass on to your app. Holds any field newer than this
      *         version of the client.
      */

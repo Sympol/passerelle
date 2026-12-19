@@ -18,6 +18,8 @@ public final class StructuredLogger implements PasserelleLogger {
     private final LogLevel minimum;
 
     /**
+     * Creates a logger that writes from INFO up.
+     *
      * @param name the logger name, not {@code null}
      */
     public StructuredLogger(String name) {
@@ -25,6 +27,8 @@ public final class StructuredLogger implements PasserelleLogger {
     }
 
     /**
+     * Creates a logger that writes from the given level up.
+     *
      * @param name    the logger name, not {@code null}
      * @param minimum the quietest level worth writing
      */

@@ -1,6 +1,6 @@
 # MTN MoMo connector
 
-Status: **experimental**. Collections (request to pay) only. Payouts (Disbursement API) are on the roadmap.
+Status: **experimental**. Payments through the Collection API (request to pay), payouts through the Disbursement API (transfer).
 
 ## Get free sandbox credentials
 
@@ -40,12 +40,31 @@ The sandbox only accepts the `EUR` currency. Any number succeeds, except [MTN's 
 | `+46733123462` | `failed` / `operator_unavailable` |
 | `+46733123463` | `failed` / `operator_error`. Often a customer who did not confirm in 5 minutes |
 
+## Payouts (Disbursement)
+
+MTN sells payouts as a separate product, **Disbursements**, with its own subscription key, API user and API key. Without them, the connector collects payments and `POST /v1/payouts` answers `operator_not_supported`.
+
+1. On the developer portal, subscribe to the **Disbursements** product too. Its primary key is `MTN_MOMO_DISBURSEMENT_SUBSCRIPTION_KEY`.
+2. Create a second API user and API key with the same provisioning calls as above, sent with this key: they are `MTN_MOMO_DISBURSEMENT_API_USER` and `MTN_MOMO_DISBURSEMENT_API_KEY`.
+3. Add the three variables to the ones above and restart Passerelle.
+
+A payout is an MTN transfer (`POST /disbursement/v1_0/transfer`) from your disbursement account to the customer's number. It works like a payment:
+
+- The `X-Reference-Id` is derived from the payout id, so a retried payout can never send the money twice: MTN refuses a second transfer with the same reference.
+- The `description` is what the customer reads in their MoMo history (MTN's payee note), cleaned like a payment's message. The payout id goes in the note on your side.
+- `insufficient_funds` on a payout means **your** disbursement balance is too low, not the customer's: the `failure_message` says "Your MTN disbursement balance is too low". Top up the disbursement account and send a new payout.
+
+In the sandbox, a transfer to any number succeeds, except [MTN's test numbers for transfers](https://momodeveloper.mtn.com/api-documentation/testing): `+46733123450` (failed), `+46733123451` (rejected), `+46733123452` (expired), `+46733123453` (ongoing), `+46733123454` (delayed), `+46733123455` (not enough funds), `+46733123456` (payer limit reached), `+46733123457` (payee not found) and the following numbers up to `+46733123463`.
+
+In production, MTN only accepts Disbursement calls from the public IP addresses you declared to your MTN account manager. Any other address gets HTTP 403.
+
 ## Production
 
 MTN gives you production credentials and a `X-Target-Environment` value (for example `mtncameroon`) after signing a merchant agreement in your country. Set `MTN_MOMO_TARGET_ENVIRONMENT` to that value; the connector then uses `https://proxy.momoapi.mtn.com` and accepts `XAF` by default.
 
 ## Known limits
 
-- Status is obtained by polling; MTN callbacks are not used yet.
+- Status is obtained by polling; MTN callbacks are not used yet. MTN sends a callback only once and recommends polling anyway.
 - MTN refuses a `description` with quotes, `!`, `?`, `(`, `)`, `&`, `°`, `€` or emoji. Passerelle replaces them with a space in the message the customer sees; letters with accents are kept.
-- Verified on 2026-12-16 against MTN's sandbox: every case above, the same reference sent twice, wrong keys. Not tested in production yet.
+- Payments verified on 2026-12-16 against MTN's sandbox: every case in the table, the same reference sent twice, wrong keys. Payouts are tested with a mocked `fetch` only, not against the sandbox yet. Nothing is tested in production yet.
+- Refunds are not supported yet.

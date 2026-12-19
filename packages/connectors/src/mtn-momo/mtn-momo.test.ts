@@ -113,3 +113,130 @@ describe('MTN MoMo connector', () => {
     await assert.rejects(c.initiate(request), (e: ConnectorError) => !e.retryable);
   });
 });
+
+describe('MTN MoMo connector, payouts (Disbursement)', () => {
+  const payout: ConnectorRequest = { ...request, id: 'po_TEST', kind: 'payout', description: "Salaire d'octobre" };
+  const disbursement = { subscriptionKey: 'dsub', apiUser: 'du', apiKey: 'dk' };
+  const config = { subscriptionKey: 'csub', apiUser: 'cu', apiKey: 'ck', targetEnvironment: 'sandbox', disbursement };
+
+  it('supports payouts only when Disbursement is configured, and refuses one otherwise', async () => {
+    const { fn, calls } = mockFetch({});
+    const collectOnly = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    assert.equal(collectOnly.supportsPayouts, false);
+    await assert.rejects(collectOnly.initiate(payout), (e: ConnectorError) => !e.retryable && /Disbursement is not configured/.test(e.message));
+    await assert.rejects(collectOnly.initiate({ ...request, kind: 'refund' }), (e: ConnectorError) => !e.retryable);
+    assert.equal(calls.length, 0, 'nothing is sent to MTN');
+    assert.equal(new MtnMomoConnector({ ...config, fetch: fn }).supportsPayouts, true);
+  });
+
+  it('sends a transfer with the Disbursement token, key and a deterministic reference', async () => {
+    const { fn, calls } = mockFetch({
+      'POST /disbursement/token/': () => Response.json({ access_token: 'dtok', token_type: 'access_token', expires_in: 3600 }),
+      'POST /disbursement/v1_0/transfer': () => new Response(null, { status: 202 }),
+    });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    const r = await c.initiate(payout);
+    assert.deepEqual(r, { operatorReference: uuidFrom('po_TEST'), status: 'pending' });
+
+    const tokenHeaders = calls[0]!.init.headers as Record<string, string>;
+    assert.equal(tokenHeaders.Authorization, `Basic ${Buffer.from('du:dk').toString('base64')}`);
+    assert.equal(tokenHeaders['Ocp-Apim-Subscription-Key'], 'dsub');
+
+    const transfer = calls[1]!;
+    const headers = transfer.init.headers as Record<string, string>;
+    assert.equal(headers.Authorization, 'Bearer dtok');
+    assert.equal(headers['Ocp-Apim-Subscription-Key'], 'dsub');
+    assert.equal(headers['X-Reference-Id'], uuidFrom('po_TEST'));
+    assert.equal(headers['X-Target-Environment'], 'sandbox');
+    assert.deepEqual(JSON.parse(String(transfer.init.body)), {
+      amount: '5.00',
+      currency: 'EUR',
+      externalId: 'po_TEST',
+      payee: { partyIdType: 'MSISDN', partyId: '46733123453' },
+      payerMessage: 'po_TEST',
+      payeeNote: 'Salaire d octobre',
+    });
+  });
+
+  it('keeps the collection and disbursement tokens apart', async () => {
+    const { fn, calls } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /disbursement/token/': () => Response.json({ access_token: 'dtok', token_type: 'access_token', expires_in: 3600 }),
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 202 }),
+      'POST /disbursement/v1_0/transfer': () => new Response(null, { status: 202 }),
+    });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    await c.initiate(request);
+    await c.initiate(payout);
+    await c.initiate({ ...request, id: 'pay_TWO' });
+    await c.initiate({ ...payout, id: 'po_TWO' });
+    const paths = calls.map((call) => `${call.init.method} ${new URL(call.url).pathname}`);
+    assert.deepEqual(paths, [
+      'POST /collection/token/',
+      'POST /collection/v1_0/requesttopay',
+      'POST /disbursement/token/',
+      'POST /disbursement/v1_0/transfer',
+      'POST /collection/v1_0/requesttopay',
+      'POST /disbursement/v1_0/transfer',
+    ]);
+    const auth = (i: number) => (calls[i]!.init.headers as Record<string, string>).Authorization;
+    assert.equal(auth(1), 'Bearer tok');
+    assert.equal(auth(3), 'Bearer dtok');
+    assert.equal((calls[1]!.init.headers as Record<string, string>)['Ocp-Apim-Subscription-Key'], 'csub');
+  });
+
+  it('treats a 409 as a transfer MTN already has: the same reference cannot pay twice', async () => {
+    const { fn } = mockFetch({
+      'POST /disbursement/token/': token,
+      'POST /disbursement/v1_0/transfer': () => new Response('{"code":"RESOURCE_ALREADY_EXIST"}', { status: 409 }),
+    });
+    const r = await new MtnMomoConnector({ ...config, fetch: fn }).initiate(payout);
+    assert.deepEqual(r, { operatorReference: uuidFrom('po_TEST'), status: 'pending' });
+  });
+
+  it('reads the status of a transfer, and says whose balance is too low', async () => {
+    let answer: unknown = {};
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': token, 'GET /disbursement/v1_0/transfer/': () => Response.json(answer) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    answer = { status: 'SUCCESSFUL' };
+    assert.equal((await c.getStatus(payout, 'ref')).status, 'succeeded');
+    assert.equal(new URL(calls.at(-1)!.url).pathname, '/disbursement/v1_0/transfer/ref');
+    answer = { status: 'PENDING' };
+    assert.equal((await c.getStatus(payout, 'ref')).status, 'pending');
+    answer = { status: 'FAILED', reason: 'NOT_ENOUGH_FUNDS' };
+    assert.deepEqual(await c.getStatus(payout, 'ref'), {
+      operatorReference: 'ref',
+      status: 'failed',
+      failureCode: 'insufficient_funds',
+      failureMessage: 'Your MTN disbursement balance is too low',
+    });
+    answer = { status: 'FAILED', reason: 'PAYEE_NOT_FOUND' };
+    assert.equal((await c.getStatus(payout, 'ref')).failureCode, 'invalid_account');
+  });
+
+  it('keeps the customer side message for a payment that lacks funds', async () => {
+    const { fn } = mockFetch({ 'POST /collection/token/': token, 'GET /collection/v1_0/requesttopay/': () => Response.json({ status: 'FAILED', reason: 'NOT_ENOUGH_FUNDS' }) });
+    const r = await new MtnMomoConnector({ ...config, fetch: fn }).getStatus(request, 'ref');
+    assert.equal(r.failureCode, 'insufficient_funds');
+    assert.equal(r.failureMessage, 'NOT_ENOUGH_FUNDS');
+  });
+
+  it('finds a transfer whose answer was lost by our id', async () => {
+    let found = false;
+    const { fn, calls } = mockFetch({
+      'POST /disbursement/token/': token,
+      'GET /disbursement/v1_0/transfer/': () => (found ? Response.json({ status: 'SUCCESSFUL' }) : new Response(null, { status: 404 })),
+    });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    assert.equal(await c.findByRequestId(payout), null);
+    found = true;
+    assert.deepEqual(await c.findByRequestId(payout), { operatorReference: uuidFrom('po_TEST'), status: 'succeeded' });
+    assert.equal(new URL(calls.at(-1)!.url).pathname, `/disbursement/v1_0/transfer/${uuidFrom('po_TEST')}`);
+  });
+
+  it('writes "Payout" when the description leaves nothing to show', async () => {
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': token, 'POST /disbursement/v1_0/transfer': () => new Response(null, { status: 202 }) });
+    await new MtnMomoConnector({ ...config, fetch: fn }).initiate({ ...payout, description: null });
+    assert.equal(JSON.parse(String(calls.at(-1)!.init.body)).payeeNote, 'Payout');
+  });
+});

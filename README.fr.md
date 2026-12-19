@@ -193,7 +193,7 @@ Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'
 ![L'interface de paiement Android](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.0")
+implementation("co.nativia:passerelle-android:0.5.1")
 ```
 
 Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).
@@ -216,7 +216,7 @@ La même interface de paiement pour React Native, avec ou sans Expo, en TypeScri
 
 ![L'interface de paiement React Native](https://nativia-co.github.io/passerelle/readme/react-native-sheet.png)
 
-Version préliminaire. Instructions d'intégration dans [sdk/react-native](sdk/react-native/README.md).
+Version préliminaire disponible sur [npm](https://www.npmjs.com/package/@nativia/passerelle-react-native). Instructions d'intégration dans [sdk/react-native](sdk/react-native/README.md).
 
 ## JavaScript et TypeScript
 
@@ -264,7 +264,7 @@ payment = passerelle.create_payment(
 )
 ```
 
-Version préliminaire, compatible avec Python 3.11 et versions ultérieures. Instructions d'intégration dans [sdk/python](sdk/python/README.md).
+Version préliminaire, compatible avec Python 3.11 et versions ultérieures, disponible sur [PyPI](https://pypi.org/project/nativia-passerelle/). Instructions d'intégration dans [sdk/python](sdk/python/README.md).
 
 ## Java
 
@@ -280,7 +280,7 @@ Transaction payment = passerelle.createPayment(
         .build());
 ```
 
-Version préliminaire, compatible avec Java 11 et versions ultérieures. Instructions d'intégration dans [sdk/java/README.fr.md](sdk/java/README.fr.md), ou dans sa [version anglaise](sdk/java/README.md).
+Version préliminaire, compatible avec Java 11 et versions ultérieures, disponible sur [Maven Central](https://central.sonatype.com/artifact/co.nativia/passerelle). Instructions d'intégration dans [sdk/java/README.fr.md](sdk/java/README.fr.md), ou dans sa [version anglaise](sdk/java/README.md).
 
 ## API, webhooks et mise en production
 

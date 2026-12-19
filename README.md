@@ -324,7 +324,7 @@ A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice wi
 ![The Android payment sheet](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.0")
+implementation("co.nativia:passerelle-android:0.5.1")
 ```
 
 Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.
@@ -347,7 +347,7 @@ The same payment sheet for React Native, with or without Expo, in TypeScript wit
 
 ![The React Native payment sheet](https://nativia-co.github.io/passerelle/readme/react-native-sheet.png)
 
-Preview. Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
+Preview, on [npm](https://www.npmjs.com/package/@nativia/passerelle-react-native). Read [sdk/react-native](sdk/react-native/README.md) to add it to your app.
 
 ## JavaScript and TypeScript
 
@@ -395,7 +395,7 @@ payment = passerelle.create_payment(
 )
 ```
 
-Preview, Python 3.11 and newer. Read [sdk/python](sdk/python/README.md) to add it to your backend.
+Preview, Python 3.11 and newer, on [PyPI](https://pypi.org/project/nativia-passerelle/). Read [sdk/python](sdk/python/README.md) to add it to your backend.
 
 ## Java
 
@@ -411,7 +411,7 @@ Transaction payment = passerelle.createPayment(
         .build());
 ```
 
-Preview, Java 11 and newer. Read [sdk/java](sdk/java/README.md), or its French version
+Preview, Java 11 and newer, on [Maven Central](https://central.sonatype.com/artifact/co.nativia/passerelle). Read [sdk/java](sdk/java/README.md), or its French version
 [README.fr.md](sdk/java/README.fr.md), to add it to your backend.
 
 ## Repository layout

@@ -1,4 +1,4 @@
-import type { IdempotencyRecord, Store, Transaction, TransactionStatus } from '@nativia/passerelle-core';
+import { DEFAULT_ACCOUNT, type IdempotencyRecord, type Store, type Transaction, type TransactionStatus, type Transition } from '@nativia/passerelle-core';
 import pg from 'pg';
 
 const RESERVED = '';
@@ -6,7 +6,7 @@ const RESERVED = '';
 export interface PostgresStoreOptions {
   /** A `postgres://` URL, or your own `pg.Pool` (the store then leaves it open on `close()`). */
   connection: string | pg.Pool;
-  /** Prefix of the two tables, to share a database with your app. Default `passerelle_`. */
+  /** Prefix of the tables, to share a database with your app. Default `passerelle_`. */
   tablePrefix?: string;
   /** Pool size when the store creates the pool. Default 10. */
   max?: number;
@@ -25,6 +25,7 @@ export class PostgresStore implements Store {
   private readonly ownsPool: boolean;
   private readonly tx: string;
   private readonly keys: string;
+  private readonly transitions: string;
   private ready: Promise<void> | undefined;
 
   constructor(options: PostgresStoreOptions | string) {
@@ -33,6 +34,7 @@ export class PostgresStore implements Store {
     if (!/^[a-z_][a-z0-9_]*$/.test(prefix)) throw new Error(`tablePrefix must be lowercase letters, digits and _: ${prefix}`);
     this.tx = `${prefix}transactions`;
     this.keys = `${prefix}idempotency_keys`;
+    this.transitions = `${prefix}transitions`;
     if (typeof o.connection === 'string') {
       this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10 });
       this.ownsPool = true;
@@ -42,7 +44,7 @@ export class PostgresStore implements Store {
     }
   }
 
-  /** Creates the tables if needed. Called before the first query; call it yourself to fail fast at startup. */
+  /** Creates or upgrades the tables if needed. Called before the first query; call it yourself to fail fast at startup. */
   migrate(): Promise<void> {
     this.ready ??= this.createTables().catch((err) => {
       this.ready = undefined;
@@ -61,17 +63,55 @@ export class PostgresStore implements Store {
           id text PRIMARY KEY,
           object text NOT NULL,
           status text NOT NULL,
+          account_id text NOT NULL DEFAULT '${DEFAULT_ACCOUNT}',
           payment_id text,
           data jsonb NOT NULL
         );
-        CREATE INDEX IF NOT EXISTS ${this.tx}_object_id ON ${this.tx} (object, id DESC);
-        CREATE INDEX IF NOT EXISTS ${this.tx}_pending ON ${this.tx} (status) WHERE status = 'pending';
+        ALTER TABLE ${this.tx} ADD COLUMN IF NOT EXISTS account_id text NOT NULL DEFAULT '${DEFAULT_ACCOUNT}';
+        UPDATE ${this.tx} SET data = jsonb_set(data, '{account_id}', to_jsonb(account_id)) WHERE data->>'account_id' IS NULL;
+        DROP INDEX IF EXISTS ${this.tx}_object_id;
+        DROP INDEX IF EXISTS ${this.tx}_pending;
+        CREATE INDEX IF NOT EXISTS ${this.tx}_account_object_id ON ${this.tx} (account_id, object, id DESC);
+        CREATE INDEX IF NOT EXISTS ${this.tx}_open ON ${this.tx} (status) WHERE status IN ('pending', 'unconfirmed');
         CREATE INDEX IF NOT EXISTS ${this.tx}_refunds ON ${this.tx} (payment_id, id DESC) WHERE object = 'refund';
+
         CREATE TABLE IF NOT EXISTS ${this.keys} (
-          key text PRIMARY KEY,
+          account_id text NOT NULL DEFAULT '${DEFAULT_ACCOUNT}',
+          key text NOT NULL,
           fingerprint text NOT NULL,
-          transaction_id text NOT NULL
+          transaction_id text NOT NULL,
+          PRIMARY KEY (account_id, key)
         );
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = current_schema() AND table_name = '${this.keys}' AND column_name = 'account_id'
+          ) THEN
+            ALTER TABLE ${this.keys} ADD COLUMN account_id text NOT NULL DEFAULT '${DEFAULT_ACCOUNT}';
+            ALTER TABLE ${this.keys} DROP CONSTRAINT IF EXISTS ${this.keys}_pkey;
+            ALTER TABLE ${this.keys} ADD PRIMARY KEY (account_id, key);
+          END IF;
+        END $$;
+
+        CREATE TABLE IF NOT EXISTS ${this.transitions} (
+          seq bigserial PRIMARY KEY,
+          id text NOT NULL UNIQUE,
+          transaction_id text NOT NULL,
+          data jsonb NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ${this.transitions}_transaction ON ${this.transitions} (transaction_id, seq);
+        CREATE OR REPLACE FUNCTION ${this.transitions}_append_only() RETURNS trigger AS $$
+        BEGIN
+          RAISE EXCEPTION 'transitions are append only';
+        END;
+        $$ LANGUAGE plpgsql;
+        DROP TRIGGER IF EXISTS ${this.transitions}_no_update ON ${this.transitions};
+        CREATE TRIGGER ${this.transitions}_no_update BEFORE UPDATE ON ${this.transitions}
+          FOR EACH ROW EXECUTE FUNCTION ${this.transitions}_append_only();
+        DROP TRIGGER IF EXISTS ${this.transitions}_no_delete ON ${this.transitions};
+        CREATE TRIGGER ${this.transitions}_no_delete BEFORE DELETE ON ${this.transitions}
+          FOR EACH ROW EXECUTE FUNCTION ${this.transitions}_append_only();
       `);
       await client.query('COMMIT');
     } catch (err) {
@@ -87,23 +127,52 @@ export class PostgresStore implements Store {
     return this.pool.query<R>(text, values);
   }
 
-  async save(t: Transaction) {
+  async save(t: Transaction, transition?: Transition) {
+    const json = JSON.stringify(t);
+    if (!transition) {
+      await this.query(
+        `INSERT INTO ${this.tx} (id, object, status, account_id, payment_id, data) VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO UPDATE SET object = excluded.object, status = excluded.status,
+           account_id = excluded.account_id, payment_id = excluded.payment_id, data = excluded.data`,
+        [t.id, t.object, t.status, t.account_id, t.payment_id, json],
+      );
+      return;
+    }
     await this.query(
-      `INSERT INTO ${this.tx} (id, object, status, payment_id, data) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (id) DO UPDATE SET object = excluded.object, status = excluded.status,
-         payment_id = excluded.payment_id, data = excluded.data`,
-      [t.id, t.object, t.status, t.payment_id, JSON.stringify(t)],
+      `WITH saved AS (
+         INSERT INTO ${this.tx} (id, object, status, account_id, payment_id, data) VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO UPDATE SET object = excluded.object, status = excluded.status,
+           account_id = excluded.account_id, payment_id = excluded.payment_id, data = excluded.data
+         RETURNING 1
+       )
+       INSERT INTO ${this.transitions} (id, transaction_id, data)
+       SELECT $7, $8, $9 FROM saved`,
+      [t.id, t.object, t.status, t.account_id, t.payment_id, json, transition.id, transition.transaction_id, JSON.stringify(transition)],
     );
   }
 
-  async saveIfStatus(t: Transaction, expected: TransactionStatus) {
-    const r = await this.query(`UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4`, [
-      t.status,
-      JSON.stringify(t),
-      t.id,
-      expected,
-    ]);
-    return r.rowCount === 1;
+  async saveIfStatus(t: Transaction, expected: TransactionStatus, transition?: Transition) {
+    const json = JSON.stringify(t);
+    if (!transition) {
+      const r = await this.query(`UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4`, [
+        t.status,
+        json,
+        t.id,
+        expected,
+      ]);
+      return r.rowCount === 1;
+    }
+    const r = await this.query<{ n: number }>(
+      `WITH updated AS (
+         UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4 RETURNING 1
+       ), ins AS (
+         INSERT INTO ${this.transitions} (id, transaction_id, data)
+         SELECT $5, $6, $7 FROM updated
+       )
+       SELECT count(*)::int AS n FROM updated`,
+      [t.status, json, t.id, expected, transition.id, transition.transaction_id, JSON.stringify(transition)],
+    );
+    return r.rows[0]?.n === 1;
   }
 
   async get(id: string) {
@@ -111,46 +180,58 @@ export class PostgresStore implements Store {
     return r.rows[0] ? parse(r.rows[0].data) : null;
   }
 
-  async list(kind: Transaction['object'], limit: number) {
-    const r = await this.query<{ data: Transaction }>(`SELECT data FROM ${this.tx} WHERE object = $1 ORDER BY id DESC LIMIT $2`, [
-      kind,
-      limit,
-    ]);
+  async list(account: string, kind: Transaction['object'], limit: number) {
+    const r = await this.query<{ data: Transaction }>(
+      `SELECT data FROM ${this.tx} WHERE account_id = $1 AND object = $2 ORDER BY id DESC LIMIT $3`,
+      [account, kind, limit],
+    );
     return r.rows.map((row) => parse(row.data));
   }
 
-  async listPending() {
-    const r = await this.query<{ data: Transaction }>(`SELECT data FROM ${this.tx} WHERE status = 'pending'`, []);
+  async listOpen() {
+    const r = await this.query<{ data: Transaction }>(
+      `SELECT data FROM ${this.tx} WHERE status IN ('pending', 'unconfirmed')`,
+      [],
+    );
     return r.rows.map((row) => parse(row.data));
   }
 
-  async getIdempotency(key: string) {
+  async listTransitions(transactionId: string) {
+    const r = await this.query<{ data: Transition }>(
+      `SELECT data FROM ${this.transitions} WHERE transaction_id = $1 ORDER BY seq`,
+      [transactionId],
+    );
+    return r.rows.map((row) => structuredClone(row.data));
+  }
+
+  async getIdempotency(account: string, key: string) {
     const r = await this.query<{ fingerprint: string; transaction_id: string }>(
-      `SELECT fingerprint, transaction_id FROM ${this.keys} WHERE key = $1`,
-      [key],
+      `SELECT fingerprint, transaction_id FROM ${this.keys} WHERE account_id = $1 AND key = $2`,
+      [account, key],
     );
     const row = r.rows[0];
     return row ? { fingerprint: row.fingerprint, transactionId: row.transaction_id } : null;
   }
 
-  async reserveIdempotency(key: string, fingerprint: string) {
+  async reserveIdempotency(account: string, key: string, fingerprint: string) {
     const r = await this.query(
-      `INSERT INTO ${this.keys} (key, fingerprint, transaction_id) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING`,
-      [key, fingerprint, RESERVED],
+      `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (account_id, key) DO NOTHING`,
+      [account, key, fingerprint, RESERVED],
     );
     return r.rowCount === 1;
   }
 
-  async completeIdempotency(key: string, record: IdempotencyRecord) {
+  async completeIdempotency(account: string, key: string, record: IdempotencyRecord) {
     await this.query(
-      `INSERT INTO ${this.keys} (key, fingerprint, transaction_id) VALUES ($1, $2, $3)
-       ON CONFLICT (key) DO UPDATE SET fingerprint = excluded.fingerprint, transaction_id = excluded.transaction_id`,
-      [key, record.fingerprint, record.transactionId],
+      `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (account_id, key) DO UPDATE SET fingerprint = excluded.fingerprint, transaction_id = excluded.transaction_id`,
+      [account, key, record.fingerprint, record.transactionId],
     );
   }
 
-  async releaseIdempotency(key: string) {
-    await this.query(`DELETE FROM ${this.keys} WHERE key = $1`, [key]);
+  async releaseIdempotency(account: string, key: string) {
+    await this.query(`DELETE FROM ${this.keys} WHERE account_id = $1 AND key = $2`, [account, key]);
   }
 
   async adjustRefunded(paymentId: string, delta: number) {
@@ -178,6 +259,12 @@ export class PostgresStore implements Store {
   }
 }
 
+/** Rows written by older versions lack newer fields: fill them in. */
 function parse(tx: Partial<Transaction>): Transaction {
-  return { ...tx, payment_id: tx.payment_id ?? null, amount_refunded: tx.amount_refunded ?? 0 } as Transaction;
+  return structuredClone({
+    ...tx,
+    account_id: tx.account_id ?? DEFAULT_ACCOUNT,
+    payment_id: tx.payment_id ?? null,
+    amount_refunded: tx.amount_refunded ?? 0,
+  }) as Transaction;
 }

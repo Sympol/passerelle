@@ -1,0 +1,6 @@
+# Every text file is checked out with LF, whatever core.autocrlf says, so a
+# Windows checkout matches the generated files and Biome sees what CI sees.
+* text=auto eol=lf
+
+# Windows batch files keep CRLF, as Gradle's own .gitattributes does.
+*.bat text eol=crlf

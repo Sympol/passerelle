@@ -54,6 +54,23 @@ jobs:
               npm publish -w "packages/$d"
             fi
           done
+      # The React Native SDK lives outside the workspaces, with its own dependencies.
+      - name: Publish the React Native SDK
+        working-directory: sdk/react-native
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$(node -p "!!require('./package.json').private")" = "true" ]; then
+            echo "$name is private at $TAG, skipping"
+          elif [ "$version" != "${TAG#v}" ]; then
+            echo "::error::sdk/react-native/package.json is $version, tag is ${TAG#v}"; exit 1
+          elif npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already published"
+          else
+            npm ci && npm test && npm publish
+          fi
 
   # The Android SDK goes to Maven Central (co.nativia:passerelle-android) with the same version.
   # Needs four secrets: MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD (a user token from

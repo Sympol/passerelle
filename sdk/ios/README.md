@@ -8,11 +8,13 @@ A ready made mobile money payment sheet in SwiftUI: operator choice with the ope
 
 ## Install
 
-Swift Package Manager. In Xcode: File > Add Package Dependencies, then `https://github.com/nativia-co/passerelle`. In a `Package.swift`:
+Swift Package Manager. In Xcode: File > Add Package Dependencies, then `https://github.com/nativia-co/passerelle`, with "Up to Next Major Version" from `0.5.0`. In a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/nativia-co/passerelle", branch: "main"),
+.package(url: "https://github.com/nativia-co/passerelle", from: "0.5.0"),
 ```
+
+Every Passerelle release tag (`v0.5.0`...) is a version of the package.
 
 iOS 16 or newer (macOS 14 for previews and tests). No dependency.
 

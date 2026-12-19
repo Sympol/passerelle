@@ -324,7 +324,7 @@ A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice wi
 ![The Android payment sheet](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.1")
+implementation("co.nativia:passerelle-android:0.5.2")
 ```
 
 Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.
@@ -379,7 +379,7 @@ $payment = $passerelle->createPayment(
 );
 ```
 
-Preview, PHP 8.2 and newer, Laravel 12 and 13. Read [sdk/php](sdk/php/README.md) or [sdk/laravel](sdk/laravel/README.md) to add it to your backend.
+Preview, PHP 8.2 and newer, Laravel 12 and 13, on [Packagist](https://packagist.org/packages/nativia/passerelle). Read [sdk/php](sdk/php/README.md) or [sdk/laravel](sdk/laravel/README.md) to add it to your backend.
 
 ## Python
 

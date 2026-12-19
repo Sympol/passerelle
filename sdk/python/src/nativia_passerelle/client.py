@@ -12,7 +12,7 @@ from ._operations import Operations
 from .errors import ApiError, NetworkError
 from .models import ErrorType, _enum
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 
 Transport = Callable[[str, str, dict[str, str], bytes | None], tuple[int, bytes]]
 """Sends a request (method, URL, headers, body) and returns the status and the body, or raises."""

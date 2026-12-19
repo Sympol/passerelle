@@ -1,3 +1,7 @@
+## 0.5.2
+
+- No change in the SDK: published with Passerelle 0.5.2.
+
 ## 0.5.1
 
 - First version on Maven Central: `co.nativia:passerelle:0.5.1`. From now on the Java client has the same version as the rest of Passerelle and is published with it.

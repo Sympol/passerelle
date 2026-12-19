@@ -1,3 +1,7 @@
+## 0.5.2
+
+- No change in the SDK: published with Passerelle 0.5.2.
+
 ## 0.5.1
 
 - First version on PyPI: `pip install nativia-passerelle`. From now on the Python client has the same version as the rest of Passerelle and is published with it.

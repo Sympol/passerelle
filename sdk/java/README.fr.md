@@ -1,4 +1,4 @@
-# Passerelle pour Java
+# Passerelle 4 Java
 
 Le client Java pour [Passerelle](https://github.com/nativia-co/passerelle), l'API open source du
 mobile money en Afrique : demander un paiement à un client, envoyer de l'argent, rembourser et
@@ -89,20 +89,35 @@ try {
 }
 ```
 
-Les montants sont des entiers dans l'unité mineure de la devise : `15000` vaut 15 000 FCFA,
-`50000` vaut 500,00 KES. `createPayment(15000, "XAF", "+237670000000")` est un raccourci quand vous
-n'avez rien de facultatif à envoyer. `createPayout(...)` a la même forme.
+Les montants doivent être exprimés sous forme d'entiers, dans la plus petite unité de la devise utilisée. Par exemple, `15000` correspond à **15 000 FCFA** et `50000` à **500,00 KES**.
 
-`createPayment` répond le plus souvent `pending`. Ensuite :
+Si vous n'avez pas besoin de renseigner d'autres paramètres, vous pouvez utiliser directement les méthodes `createPayment(15000, "XAF", "+237670000000")` pour initier un paiement ou `createPayout(...)` pour effectuer un transfert. **Ces méthodes sont des raccourcis qui permettent de créer une transaction sans avoir à construire un objet de requête complet.**
 
-- `pending` : le client n'a pas encore confirmé.
-- `unconfirmed` : l'opérateur n'a pas dit si l'argent a bougé. **Ne livrez pas et n'annulez pas** :
-  attendez le webhook final ou rappelez `getPayment(id)` plus tard.
-- `succeeded`, `failed`, `expired` : statuts définitifs. `payment.failureCode()` dit pourquoi en
-  cas d'échec.
+## Suivi du statut d'un paiement
 
-Une transaction qui demande une page ou une application porte un `nextAction()` : envoyez le
-client à son URL, puis attendez le webhook. Une page que le client a fermée ne prouve rien.
+La méthode `createPayment` renvoie généralement une transaction dont le statut initial est `pending`.
+
+Voici les différents statuts possibles et leur signification :
+
+`pending` : Le paiement est en attente. Le client n'a pas encore confirmé la transaction sur son téléphone.
+
+`unconfirmed` : Le statut du paiement n'a pas encore pu être confirmé par l'opérateur. On ne sait pas encore si l'argent a été transféré ou non. **Ne livrez pas la commande et n'annulez pas la transaction. Attendez de recevoir le webhook indiquant le statut définitif ou interrogez à nouveau la transaction avec getPayment(id).**
+
+`succeeded` : Le paiement a été effectué avec succès. Il s'agit d'un statut définitif.
+
+`failed` : Le paiement a échoué. Il s'agit d'un statut définitif. Le champ `failureCode()` permet de connaître la cause de l'échec, lorsqu'elle est disponible.
+
+`expired` : Le paiement a expiré. Il s'agit également d'un statut définitif.
+
+## Redirection du client
+
+Certaines transactions nécessitent que le client passe par une page de paiement ou une application pour confirmer l'opération.
+
+Dans ce cas, la transaction contient un objet `nextAction` qui fournit l'URL vers laquelle rediriger le client.
+
+*Une fois le client redirigé, attendez la notification webhook pour connaître le résultat de la transaction*.
+
+Attention : **le fait que le client ferme la page de paiement ne signifie pas que la transaction a échoué ou qu'elle a été annulée. Seul le statut final communiqué par Passerelle permet de déterminer son résultat.**
 
 ## Configurer le client
 
@@ -125,54 +140,71 @@ PasserelleConfig config = PasserelleConfig.builder("https://pay.myshop.cm", apiK
 Passerelle passerelle = new Passerelle(config);
 ```
 
-| Réglage | Défaut | Ce qu'il fait |
-| --- | --- | --- |
-| `connectTimeout` | 5 s | Temps maximum pour ouvrir une connexion |
-| `requestTimeout` | 30 s | Temps maximum pour l'appel complet, réponse comprise |
-| `retryPolicy` | `RetryPolicy.none()` | Si et comment un appel échoué est retenté |
-| `logger` | `NoopLogger.INSTANCE` | Où les événements structurés sont écrits |
-| `header(name, value)` | aucun | Un en-tête à ajouter à chaque appel |
+| Réglage               | Défaut                | Ce qu'il fait                                        |
+| --------------------- | --------------------- | ---------------------------------------------------- |
+| `connectTimeout`      | 5 s                   | Temps maximum pour ouvrir une connexion              |
+| `requestTimeout`      | 30 s                  | Temps maximum pour l'appel complet, réponse comprise |
+| `retryPolicy`         | `RetryPolicy.none()`  | Si et comment un appel échoué est retenté            |
+| `logger`              | `NoopLogger.INSTANCE` | Où les événements structurés sont écrits             |
+| `header(name, value)` | aucun                 | Un en-tête à ajouter à chaque appel                  |
 
-Les en-têtes `Authorization`, `Content-Type`, `Accept`, `User-Agent`, `Idempotency-Key` et ceux
-que gère le client HTTP du JDK (`Host`, `Connection`, `Content-Length`, `Expect`, `Upgrade`) ne
-peuvent pas être remplacés par `header(...)` : ils appartiennent au client.
+<br />
 
-`new Passerelle(url, apiKey)` utilise les valeurs par défaut ci-dessus. Le constructeur à deux
-arguments `new Passerelle(config, transport)` prend votre propre `Transport` (votre pile HTTP, ou
-un faux dans un test) à la place du `JdkHttpTransport` du JDK. Un `java.net.http.HttpClient` réglé
-(TLS, proxy, exécuteur) s'injecte par `new JdkHttpTransport(httpClient)` ; gardez-y
-`Redirect.NEVER`, comme le font les constructeurs du transport eux-mêmes.
+Les en-têtes HTTP suivants ne peuvent pas être modifiés à l'aide de la méthode `header(...)` :
 
-Un même client peut être partagé entre threads et réutilise son pool de connexions. Créez-le une
-fois au démarrage ; n'en créez pas un par requête.
+- Les en-têtes gérés directement par le client Passerelle : `Authorization`, `Content-Type`, `Accept`, `User-Agent` et `Idempotency-Key`.
+- Les en-têtes réservés ou automatiquement gérés par le client HTTP du JDK : `Host`, `Connection`, `Content-Length`, `Expect` et `Upgrade`.
+
+Ces en-têtes sont sous le contrôle du client HTTP et ne peuvent donc pas être remplacés par des valeurs personnalisées.
+
+Le constructeur `new Passerelle(url, apiKey)` initialise le client avec les paramètres par défaut présentés précédemment.
+
+Si vous souhaitez personnaliser le transport HTTP, vous pouvez utiliser le constructeur `new Passerelle(config, transport)` en lui fournissant votre propre implémentation de `Transport`. Cela vous permet notamment d'utiliser votre propre infrastructure HTTP ou un transport simulé pour vos tests, à la place de l'implémentation standard `JdkHttpTransport`.
+
+Vous pouvez également personnaliser le client HTTP du JDK (`java.net.http.HttpClient`) afin de configurer certains paramètres, comme les certificats TLS, le proxy ou l'exécuteur de tâches (executor). Pour cela, transmettez votre instance de `HttpClient` au constructeur `new JdkHttpTransport(httpClient)`.
+
+**Important :** veillez à conserver le paramètre `Redirect.NEVER` dans la configuration de votre `HttpClient`, comme c'est déjà le cas dans les constructeurs fournis par défaut. Cela empêche le suivi automatique des redirections HTTP.
+
+Enfin, une même instance de `Passerelle` peut être utilisée simultanément par plusieurs threads. Elle est conçue pour être thread-safe et réutilise automatiquement son pool de connexions HTTP.
+
+Il est donc recommandé de créer une seule instance au démarrage de votre application et de la partager entre vos différents traitements, plutôt que d'en créer une nouvelle pour chaque requête.
 
 ### Les timeouts en pratique
 
-`requestTimeout` s'applique à chaque tentative. Un paiement mobile money attend l'opérateur et
-peut prendre plusieurs secondes : gardez un délai généreux pour `createPayment` / `createPayout`
-et un délai de connexion court. Un délai dépassé est une `NetworkException`, pas une
-`ApiException` : le paiement a peut-être été créé, retentez donc avec la même clé d'idempotence.
+Le paramètre `requestTimeout` définit le délai d'attente maximal pour chaque tentative de requête, et non pour l'ensemble des tentatives.
+
+Dans le cas d'un paiement Mobile Money, le traitement peut prendre plusieurs secondes, car il dépend notamment du temps de réponse de l'opérateur. Il est donc recommandé de prévoir un délai d'exécution suffisamment long pour les méthodes `createPayment` et `createPayout`, tout en conservant un délai de connexion (`connectTimeout`) relativement court.
+
+**Attention :** si le délai d'attente est dépassé, le client lève une exception `NetworkException` et non une `ApiException`.
+
+Cela ne signifie pas nécessairement que l'opération a échoué : le paiement ou le transfert a peut-être déjà été créé, même si le client n'a pas reçu de réponse.
+
+Dans ce cas, si vous souhaitez réessayer la requête, utilisez impérativement **la même clé d'idempotence** afin d'éviter la création d'une transaction en double.
 
 ## Chaque appel
 
 Chaque méthode renvoie un objet typé ou une `List` de ces objets, et lève `PasserelleException` en
-cas d'échec (détails plus bas).
+cas d'échec (détails plus bas) ; `health()` ne renvoie rien.
 
-| Ressource | Méthodes |
-| --- | --- |
-| Paiements | `createPayment(...)`, `listPayments()`, `listPayments(limit)`, `getPayment(id)`, `refreshPayment(id)`, `listPaymentTransitions(id)`, `listPaymentRefunds(id)` |
-| Versements | `createPayout(...)`, `listPayouts()`, `listPayouts(limit)`, `getPayout(id)`, `refreshPayout(id)`, `listPayoutTransitions(id)` |
-| Remboursements | `createRefund(paymentId)`, `createRefund(paymentId, RefundRequest)`, `listRefunds()`, `listRefunds(limit)`, `getRefund(id)`, `refreshRefund(id)`, `listRefundTransitions(id)` |
-| Opérateurs | `listOperators()` |
-| Page client | `getCheckout(id)` — public, aucune clé secrète envoyée |
-| Simulateur (dev uniquement) | `listScenarios()`, `approveSimulated(id)`, `declineSimulated(id)` |
-| Santé | `health()` — public, aucune clé secrète envoyée |
+| Ressource                   | Méthodes                                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Paiements                   | `createPayment(...)`, `listPayments()`, `listPayments(limit)`, `getPayment(id)`, `refreshPayment(id)`, `listPaymentTransitions(id)`, `listPaymentRefunds(id)`                 |
+| Versements                  | `createPayout(...)`, `listPayouts()`, `listPayouts(limit)`, `getPayout(id)`, `refreshPayout(id)`, `listPayoutTransitions(id)`                                                 |
+| Remboursements              | `createRefund(paymentId)`, `createRefund(paymentId, RefundRequest)`, `listRefunds()`, `listRefunds(limit)`, `getRefund(id)`, `refreshRefund(id)`, `listRefundTransitions(id)` |
+| Opérateurs                  | `listOperators()`                                                                                                                                                             |
+| Page client                 | `getCheckout(id)` — public, aucune clé secrète envoyée                                                                                                                        |
+| Simulateur (dev uniquement) | `listScenarios()`, `approveSimulated(id)`, `declineSimulated(id)`                                                                                                             |
+| Santé                       | `health()` — public, aucune clé secrète envoyée                                                                                                                               |
 
-`limit` va de 1 à 100 ; la valeur par défaut est 20. Les identifiants sont encodés en pourcentage
-avant d'entrer dans un chemin : un identifiant contenant `/` ou `?` ne peut pas changer la route.
-`refreshX(id)` demande tout de suite à l'opérateur le dernier statut.
+Le paramètre `limit` permet de définir le nombre de résultats à récupérer. Sa valeur doit être comprise entre 1 et 100. Par défaut, il est fixé à 20.
 
-La marche à suivre est la même, quel que soit l'appel :
+Les identifiants sont automatiquement encodés au format URL avant d'être intégrés au chemin de la requête. Ainsi, même si un identifiant contient des caractères spéciaux comme `/` ou `?`, ceux-ci ne risquent pas de modifier le chemin de l'URL ni de rediriger la requête vers une autre route.
+
+Les méthodes `refreshPayment(id)`, `refreshPayout(id)` et `refreshRefund(id)` permettent de demander immédiatement à l'opérateur une mise à jour du statut de la transaction concernée.
+
+### Exemple : consulter un paiement et effectuer un remboursement
+
+Le fonctionnement reste le même, quelle que soit la ressource manipulée. Voici un exemple qui montre comment récupérer un paiement, consulter son historique et effectuer un remboursement :
 
 ```java
 Transaction payment = passerelle.getPayment(paymentId);
@@ -185,11 +217,17 @@ Transaction refund = passerelle.createRefund(paymentId, RefundRequest.builder()
         .build());
 ```
 
-`RefundRequest.builder().build()` envoie `{}` : tout ce qu'il reste est remboursé. Un
-remboursement est une `Transaction` dont `kind()` vaut `refund` ; `paymentId()` désigne le paiement
-dont il dépend, et `amountRefunded()` du paiement augmente à mesure que les remboursements
-réussissent. Le simulateur gère déjà les remboursements ; les connecteurs réels les ajoutent un
-par un.
+Si vous utilisez `RefundRequest.builder().build()`, le client envoie une requête vide (`{}`). Dans ce cas, Passerelle rembourse automatiquement la totalité du montant encore disponible au remboursement.
+
+Un remboursement est également représenté par un objet `Transaction`.
+
+Vous pouvez notamment :
+
+- Utiliser `kind()` pour identifier le type de transaction, dont la valeur est `refund` pour un remboursement.
+- Utiliser `paymentId()` pour retrouver l'identifiant du paiement auquel le remboursement est associé.
+- Consulter `amountRefunded()` sur le paiement d'origine pour connaître le montant total déjà remboursé. Cette valeur est mise à jour à mesure que les remboursements aboutissent.
+
+**Prise en charge des remboursements :** le simulateur Passerelle prend déjà en charge les remboursements. Pour les opérateurs réels, cette fonctionnalité est intégrée progressivement, connecteur par connecteur.
 
 ### Les objets de requête
 
@@ -210,14 +248,14 @@ Tous les objets du modèle sont immuables, leurs listes et maps sont en lecture 
 `raw()` : l'objet JSON envoyé par Passerelle. Gardez-le pour le transmettre à votre application,
 ou pour lire un champ plus récent que cette version du client.
 
-| Type | Ce que c'est |
-| --- | --- |
-| `Transaction` | Un paiement, un versement ou un remboursement. `amount()`, `currency()`, `operator()`, `phone()`, `status()`, `failureCode()`, `failureMessage()`, `reference()`, `description()`, `metadata()`, `amountRefunded()`, `nextAction()`, `livemode()`, dates |
-| `Transition` | Une ligne de l'historique d'une transaction : `from()`, `to()`, `source()`, `failureCode()`, `createdAt()` |
-| `Checkout` | La vue publique qu'une page client peut montrer : sans metadata ni référence opérateur, téléphone masqué |
-| `ConfiguredOperator` | Un opérateur que ce serveur atteint : `currencies()`, `payouts()`, `refunds()`, `livemode()` |
-| `Scenario` | Un scénario du simulateur : `suffix()`, `name()`, `description()` |
-| `Event` | Un webhook : `id()`, `type()`, `createdAt()`, `data()` (une `Transaction`) |
+| Type                 | Ce que c'est                                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Transaction`        | Un paiement, un versement ou un remboursement. `amount()`, `currency()`, `operator()`, `phone()`, `status()`, `failureCode()`, `failureMessage()`, `reference()`, `description()`, `metadata()`, `amountRefunded()`, `nextAction()`, `livemode()`, dates |
+| `Transition`         | Une ligne de l'historique d'une transaction : `from()`, `to()`, `source()`, `failureCode()`, `createdAt()`                                                                                                                                               |
+| `Checkout`           | La vue publique qu'une page client peut montrer : sans metadata ni référence opérateur, téléphone masqué                                                                                                                                                 |
+| `ConfiguredOperator` | Un opérateur que ce serveur atteint : `currencies()`, `payouts()`, `refunds()`, `livemode()`                                                                                                                                                             |
+| `Scenario`           | Un scénario du simulateur : `suffix()`, `name()`, `description()`                                                                                                                                                                                        |
+| `Event`              | Un webhook : `id()`, `type()`, `createdAt()`, `data()` (une `Transaction`)                                                                                                                                                                               |
 
 Les propriétés facultatives renvoient un `Optional` : `payment.failureCode()`,
 `payment.reference()`, `payment.nextAction()`, `transition.from()`, … Les montants sont des
@@ -341,38 +379,38 @@ try {
 défaillance réseau est dans `ErrorCategory.NETWORK` et se retente. D'autres exceptions peuvent
 être levées :
 
-| Exception | Quand | Que faire |
-| --- | --- | --- |
-| `IllegalArgumentException` | Un argument que le client peut vérifier lui-même est inutilisable : identifiant vide, `limit` hors de 1..100, montant, devise, téléphone, en-tête, timeout, URL ou clé invalide | Corriger l'appel ; rien n'a été envoyé |
-| `ApiException` | Passerelle, ou un intermédiaire devant elle, a répondu avec un statut non 2xx, ou avec un corps 2xx qui n'est pas un objet JSON | Lire `status()`, `type()`, `param()`, `category()`, `retryable()` |
-| `NetworkException` | Pas de réponse : connexion refusée, coupée, délai dépassé, thread interrompu | Retenter la même demande avec la même clé |
-| `JsonException` (non vérifiée) | Un objet JSON 2xx n'avait pas les champs attendus par le modèle, ou un texte n'est pas du JSON | Le serveur a rompu son contrat : journaliser `raw` et regarder la réponse. Non retentable |
-| `SignatureException` | La signature d'un webhook manque, est fausse ou est trop ancienne | Répondre 400 et ignorer le corps |
-| `PasserelleException` | Le parent vérifié ; l'intercepter en dernier | |
+| Exception                      | Quand                                                                                                                                                                           | Que faire                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `IllegalArgumentException`     | Un argument que le client peut vérifier lui-même est inutilisable : identifiant vide, `limit` hors de 1..100, montant, devise, téléphone, en-tête, timeout, URL ou clé invalide | Corriger l'appel ; rien n'a été envoyé                                                    |
+| `ApiException`                 | Passerelle, ou un intermédiaire devant elle, a répondu avec un statut non 2xx, ou avec un corps 2xx qui n'est pas un objet JSON                                                 | Lire `status()`, `type()`, `param()`, `category()`, `retryable()`                         |
+| `NetworkException`             | Pas de réponse : connexion refusée, coupée, délai dépassé, thread interrompu                                                                                                    | Retenter la même demande avec la même clé                                                 |
+| `JsonException` (non vérifiée) | Un objet JSON 2xx n'avait pas les champs attendus par le modèle, ou un texte n'est pas du JSON                                                                                  | Le serveur a rompu son contrat : journaliser `raw` et regarder la réponse. Non retentable |
+| `SignatureException`           | La signature d'un webhook manque, est fausse ou est trop ancienne                                                                                                               | Répondre 400 et ignorer le corps                                                          |
+| `PasserelleException`          | Le parent vérifié ; l'intercepter en dernier                                                                                                                                    |                                                                                           |
 
 Sur une `ApiException` :
 
-| Accesseur | Signification |
-| --- | --- |
-| `status()` | Le statut HTTP |
+| Accesseur             | Signification                                                                     |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `status()`            | Le statut HTTP                                                                    |
 | `type()` / `typeId()` | L'`ErrorType` quand il est connu (`Optional`), et le texte brut dans tous les cas |
-| `param()` | L'argument en cause, quand l'API en désigne un |
-| `category()` | Le groupe ci-dessous |
-| `retryable()` | Si retenter le même appel peut aider |
-| `body()` | L'objet `error` analysé, en lecture seule |
-| `idempotencyKey()` | La clé de l'appel, ou `null` pour un appel qui ne crée rien |
+| `param()`             | L'argument en cause, quand l'API en désigne un                                    |
+| `category()`          | Le groupe ci-dessous                                                              |
+| `retryable()`         | Si retenter le même appel peut aider                                              |
+| `body()`              | L'objet `error` analysé, en lecture seule                                         |
+| `idempotencyKey()`    | La clé de l'appel, ou `null` pour un appel qui ne crée rien                       |
 
-| Catégorie | En général | `retryable()` |
-| --- | --- | --- |
-| `AUTHENTICATION` | 401, 403, `authentication_error` | non — corrigez la clé |
-| `VALIDATION` | 400, 422, `invalid_request`, `operator_not_supported` | non — corrigez l'argument (`param()`) |
-| `NOT_FOUND` | 404, `not_found` | non |
-| `CONFLICT` | 409, `idempotency_conflict` | non — attendez, puis relisez ou rappelez à l'identique |
-| `OPERATOR` | 502, `operator_error` | oui — l'opérateur a échoué ; rien n'a été créé |
-| `SERVER` | 5xx, 429 | oui — Passerelle ou un proxy a échoué ; même clé |
-| `CLIENT` | Un autre 4xx | non |
-| `UNKNOWN` | Un 2xx qui n'était pas un objet JSON, ou un statut que le client ne sait pas classer | non |
-| `NETWORK` | `NetworkException` : le serveur n'a pas répondu | oui — même demande, même clé |
+| Catégorie        | En général                                                                           | `retryable()`                                          |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `AUTHENTICATION` | 401, 403, `authentication_error`                                                     | non — corrigez la clé                                  |
+| `VALIDATION`     | 400, 422, `invalid_request`, `operator_not_supported`                                | non — corrigez l'argument (`param()`)                  |
+| `NOT_FOUND`      | 404, `not_found`                                                                     | non                                                    |
+| `CONFLICT`       | 409, `idempotency_conflict`                                                          | non — attendez, puis relisez ou rappelez à l'identique |
+| `OPERATOR`       | 502, `operator_error`                                                                | oui — l'opérateur a échoué ; rien n'a été créé         |
+| `SERVER`         | 5xx, 429                                                                             | oui — Passerelle ou un proxy a échoué ; même clé       |
+| `CLIENT`         | Un autre 4xx                                                                         | non                                                    |
+| `UNKNOWN`        | Un 2xx qui n'était pas un objet JSON, ou un statut que le client ne sait pas classer | non                                                    |
+| `NETWORK`        | `NetworkException` : le serveur n'a pas répondu                                      | oui — même demande, même clé                           |
 
 Un refus qui ne vient pas de Passerelle (la page HTML 502 d'un proxy, par exemple) a un `type()`
 vide et conserve le statut HTTP et le corps : `category()` vaut quand même `SERVER`, et le message
@@ -382,7 +420,9 @@ est `POST https://…/v1/payments: HTTP 502, not an answer from Passerelle`.
 
 Un webhook porte `Passerelle-Signature: t=<secondes unix>,v1=<hex HMAC-SHA256 de "t.body">`.
 `Webhook.parse` vérifie cette signature, refuse un webhook plus vieux (ou plus dans le futur) que
-cinq minutes, puis lit l'`Event`. Vérifiez les **octets bruts** avant qu'une bibliothèque JSON ne
+cinq minutes, puis lit l'`Event`.
+
+Vérifiez les **octets bruts** avant qu'une bibliothèque JSON ne
 les lise : un corps décodé puis ré-encodé n'est plus le corps signé par le serveur.
 
 Avec le serveur HTTP du JDK (rien à ajouter) :
@@ -439,13 +479,13 @@ passerelle response method=POST path=/v1/payments status=201 duration_ms=142 res
 passerelle api error method=POST path=/v1/payments status=400 error_type=invalid_request error_category=VALIDATION param=amount duration_ms=21 ...
 ```
 
-| Niveau | Événement | Champs |
-| --- | --- | --- |
-| `DEBUG` | `request` | méthode, chemin, authentifié, clé d'idempotence, en-têtes **masqués**, taille du corps, timeout |
-| `INFO` | `response` | méthode, chemin, statut, durée, taille de la réponse, replayed, clé d'idempotence |
-| `WARN` | `api_error` | méthode, chemin, statut, type d'erreur, catégorie, param, durée, taille de la réponse, clé d'idempotence, l'exception |
-| `WARN` | `network_error` | méthode, chemin, durée, clé d'idempotence, l'exception |
-| `ERROR` | `invalid_response` | méthode, chemin, l'échec JSON |
+| Niveau  | Événement          | Champs                                                                                                                |
+| ------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `DEBUG` | `request`          | méthode, chemin, authentifié, clé d'idempotence, en-têtes **masqués**, taille du corps, timeout                       |
+| `INFO`  | `response`         | méthode, chemin, statut, durée, taille de la réponse, replayed, clé d'idempotence                                     |
+| `WARN`  | `api_error`        | méthode, chemin, statut, type d'erreur, catégorie, param, durée, taille de la réponse, clé d'idempotence, l'exception |
+| `WARN`  | `network_error`    | méthode, chemin, durée, clé d'idempotence, l'exception                                                                |
+| `ERROR` | `invalid_response` | méthode, chemin, l'échec JSON                                                                                         |
 
 Ce qui n'est **jamais** journalisé : la clé d'API, `Authorization` (et les autres en-têtes
 d'identification : ils sont remplacés par `***` si les en-têtes sont montrés), les corps de requête
@@ -478,10 +518,15 @@ mvn test      # tests unitaires : aucun réseau, un Transport simulé
 mvn verify    # tests unitaires, tests d'intégration HTTP réels, couverture, javadoc
 ```
 
-`mvn verify` démarre un serveur HTTP local dans la JVM pour les tests d'intégration : vrai
-transport du JDK, vraies sockets, vrai JSON. Le build échoue sous **80 % de couverture de lignes**
-(JaCoCo) ; la suite actuelle est à environ 99 % des lignes et 98 % des branches. Le rapport est
-dans `target/site/jacoco/index.html`.
+La commande `mvn verify` lance un serveur HTTP local directement dans la JVM afin d'exécuter les tests d'intégration. Ces tests utilisent le véritable transport HTTP du JDK, de vraies connexions réseau (sockets) et le traitement réel des données JSON.
+
+Le processus de compilation et de vérification échoue si le taux de couverture du code par les tests est inférieur à **80 %**, selon JaCoCo.
+
+La suite de tests actuelle atteint environ **99 % de couverture des lignes de code** et **98 % de couverture des branches**.
+
+Le rapport détaillé de couverture est disponible ici :
+
+`target/site/jacoco/index.html`
 
 Contre le vrai simulateur Passerelle, démarrez-le dans un terminal :
 
@@ -515,66 +560,130 @@ Dans vos propres tests :
 - `Webhook.sign(body, secret)` fabrique un webhook que votre récepteur accepte.
 - `approveSimulated` / `declineSimulated` jouent le client contre le simulateur.
 
-## Liste de contrôle pour la production
+## Bonnes pratiques avant la mise en production
 
-**Gardez le secret sur le serveur.** Ce client est fait pour un backend. La clé d'API ne doit
-jamais atteindre un navigateur, une application, un journal ou une page client. Lisez-la depuis
-l'environnement ou un gestionnaire de secrets ; une clé par environnement, changée sans coupure.
-Pour une page client, appelez `getCheckout(id)` depuis votre backend : aucun secret n'est envoyé
-et seules les informations qu'un client peut voir sont renvoyées. Parlez à Passerelle en HTTPS ;
-le magasin de certificats par défaut du JDK s'applique, et un `HttpClient` personnalisé permet une
-autorité privée. Les redirections ne sont jamais suivies : un 3xx ne peut pas envoyer la clé
-ailleurs.
+### Sécurisation de la clé API
 
-**Partagez un seul client.** `Passerelle` est immuable et thread-safe ; une instance par
-processus serveur garde un pool de connexions. `close()` n'existe pas sur `HttpClient` en
-Java 11 : lâchez la référence du client à l'arrêt, laissez finir les appels en cours, et si vous
-avez fourni votre propre `HttpClient` avec un exécuteur, arrêtez cet exécuteur vous-même. Le
-client est synchrone : appelez-le depuis un thread de travail, jamais depuis un thread de boucle
-d'événements.
+**Conservez toujours votre clé API côté serveur.** Ce SDK est destiné à être utilisé dans un environnement backend. Votre clé API ne doit jamais être exposée dans un navigateur, une application mobile, des journaux ou une page accessible aux clients.
 
-**Choisissez les deux timeouts.** `connectTimeout` court (quelques secondes) ; `requestTimeout`
-plus grand que la plus lente réponse d'opérateur que vous acceptez (les 30 s par défaut sont un
-bon point de départ pour un paiement). Un délai dépassé est une `NetworkException`, pas un refus :
-retentez avec la même clé.
+Stockez-la dans une variable d'environnement ou dans un gestionnaire de secrets. Utilisez une clé distincte pour chaque environnement (développement, test et production) et prévoyez de pouvoir la renouveler sans interrompre le service.
 
-**Activez les réessais en production.** `RetryPolicy.standard()` (3 tentatives, backoff
-exponentiel, jitter, réseau/5xx/429 seulement) est sûr parce que la même requête, clé comprise,
-est renvoyée. Ne retentez pas quand `retryable() == false` ; corrigez l'appel. Ne retentez pas un
-`409` : attendez et relisez la ressource, ou renvoyez le même corps avec la même clé. Votre
-propre boucle de réessai doit être bornée et respecter le 429.
+Si vous devez afficher des informations de paiement sur une page destinée au client, appelez `getCheckout(id)` depuis votre backend. Cette méthode ne transmet aucune clé API et ne renvoie que les informations autorisées à être consultées par le client.
 
-**L'idempotence est votre affaire.** La clé appartient à l'action métier, pas à l'appel HTTP.
-Choisissez-la avant le premier appel, enregistrez-la avec la commande avant l'envoi, et
-réutilisez-la après tout délai dépassé ou 5xx. Une nouvelle tentative après un échec ou avec un
-autre numéro demande une nouvelle clé. Ne régénérez jamais une clé parce que la tentative
-précédente s'est perdue.
+Toutes les communications avec Passerelle doivent utiliser HTTPS. Par défaut, le client s'appuie sur le magasin de certificats de confiance du JDK. Si votre infrastructure utilise une autorité de certification privée, vous pouvez configurer un `HttpClient` personnalisé pour la prendre en charge.
 
-**Traitez les webhooks comme « au moins une fois ».** Vérifiez le corps brut, enregistrez
-l'événement durablement, dédupliquez sur `event.id()`, puis répondez vite en 2xx. Ne placez pas
-de travail lent avant le 2xx. Tolérez un événement `unconfirmed` avant l'événement final et un
-final en retard ; ne livrez pas et n'annulez pas sur `unconfirmed`. Faites tourner le secret avec
-les deux valeurs, gardez l'âge accepté à cinq minutes (ou moins) et l'horloge de l'hôte à l'heure
-via NTP.
+Enfin, les redirections HTTP ne sont jamais suivies automatiquement. Ainsi, une réponse de type 3xx ne peut pas rediriger la requête vers un autre serveur et exposer votre clé API.
 
-**Journalisez à un niveau que vous assumez.** `INFO` : une ligne par appel avec statut et durée.
-`DEBUG` ajoute les en-têtes de la requête (masqués), uniquement pour déboguer : toujours une
-ligne par appel, mais plus de données. N'attachez jamais vous-même les corps de requête ou de
-réponse à votre journal : ils contiennent des numéros de téléphone et des metadata. Utilisez
-l'en-tête supplémentaire pour un identifiant de trace. Routez `java.util.logging` vers la sortie
-standard dans les conteneurs et collectez-la.
+### Gestion de l'instance du client
 
-**Mémoire et débit.** Un `HttpClient` du JDK garde ses connexions ouvertes et multiplexe HTTP/2
-quand le serveur le propose. Les réponses sont tamponnées en mémoire : parfait pour les petites
-réponses JSON de l'API, pas pour diffuser un fichier (l'API n'en propose pas). Ne gardez pas les
-maps `raw()` quand vous n'avez plus besoin de l'objet typé, et ne créez pas un client par
-requête. Le client lui-même ne garde aucun état qui croît.
+**Créez une seule instance de `Passerelle` et partagez-la entre vos différents traitements.**
 
-**Déployez.** Le jar est du Java 11 ordinaire, sans bibliothèque native ni dépendance : tout
-conteneur JVM convient. La vérification de santé est `passerelle.health()` (public, sans clé). Une
-nouvelle version du serveur peut ajouter des champs et des valeurs d'enum sans casser ce client :
-les valeurs inconnues restent du texte et vivent dans `raw()`. Mettez à jour pour obtenir les
-nouvelles méthodes ; le changelog est dans [CHANGELOG.md](CHANGELOG.md).
+La classe `Passerelle` est immuable et thread-safe (compatible avec une utilisation simultanée par plusieurs threads). Une seule instance par processus serveur suffit : elle réutilise automatiquement le même pool de connexions HTTP.
+
+En Java 11, `HttpClient` ne dispose pas de méthode `close()`. Lors de l'arrêt de votre application, il suffit donc de libérer la référence à votre instance et de laisser les requêtes en cours se terminer.
+
+Si vous avez fourni votre propre `HttpClient` avec un exécuteur de tâches (`Executor`), vous devez également gérer vous-même l'arrêt de cet exécuteur.
+
+**À noter :** le client Passerelle fonctionne de manière synchrone. Utilisez-le depuis un thread de travail et évitez de l'appeler directement depuis un thread de boucle d'événements (event loop ou reactor), afin de ne pas bloquer le traitement des autres opérations.
+
+### Configuration des délais d'attente
+
+**Configurez soigneusement les deux délais d'attente :**
+
+- `connectTimeout` : privilégiez un délai court, de quelques secondes, pour établir la connexion.
+- `requestTimeout` : prévoyez un délai suffisamment long pour couvrir le temps de réponse des opérateurs, notamment les plus lents. La valeur par défaut de 30 secondes constitue un bon point de départ pour les paiements.
+
+Si un délai d'attente est dépassé, le client lève une exception `NetworkException`. Cela ne signifie pas que l'opération a échoué : le paiement ou le transfert a peut-être déjà été créé.
+
+En cas de nouvelle tentative, réutilisez impérativement la même clé d'idempotence.
+
+### Activation des nouvelles tentatives automatiques
+
+**Il est recommandé d'activer une politique de nouvelles tentatives en production.**
+
+`RetryPolicy.standard()` constitue une configuration adaptée à la plupart des cas. Elle autorise jusqu'à trois tentatives, avec un délai d'attente progressif entre chacune (backoff exponentiel) et une légère variation aléatoire des délais (jitter).
+
+Les nouvelles tentatives sont limitées aux erreurs réseau, aux réponses HTTP 5xx et au code HTTP 429 (trop de requêtes).
+
+Cette politique est sûre, car chaque tentative renvoie exactement la même requête, avec la même clé d'idempotence. Elle évite ainsi de créer plusieurs transactions pour une seule opération métier.
+
+Quelques règles à respecter :
+
+- Si `retryable()` renvoie `false`, ne relancez pas la requête : corrigez d'abord le problème à l'origine de l'erreur.
+- En cas de réponse HTTP `409`, ne relancez pas immédiatement la requête. Attendez, puis consultez l'état de la ressource ou renvoyez exactement la même requête avec la même clé.
+- Si vous implémentez votre propre mécanisme de nouvelles tentatives, limitez le nombre d'essais et respectez les réponses HTTP 429.
+
+### Gestion des clés d'idempotence
+
+**La clé d'idempotence doit être associée à votre opération métier, et non simplement à une requête HTTP.**
+
+Générez cette clé avant le premier appel à l'API et enregistrez-la avec la commande ou l'opération concernée avant d'envoyer la requête.
+
+Réutilisez ensuite cette même clé en cas de délai d'attente dépassé ou d'erreur HTTP 5xx.
+
+En revanche, si le paiement a échoué et que le client souhaite effectuer une nouvelle tentative, notamment avec un autre numéro de téléphone, générez une nouvelle clé d'idempotence.
+
+Ne générez jamais une nouvelle clé simplement parce que la réponse de la tentative précédente n'a pas été reçue. La transaction initiale a peut-être déjà été créée.
+
+### Traitement des webhooks
+
+**Considérez les webhooks comme des notifications susceptibles d'être envoyées plusieurs fois.**
+
+Passerelle garantit une livraison de type « au moins une fois » : un même événement peut donc être reçu à plusieurs reprises.
+
+Pour traiter correctement ces notifications, respectez les étapes suivantes :
+
+1. Vérifiez la signature du webhook à partir du corps brut de la requête.
+2. Enregistrez durablement l'événement dans votre système.
+3. Vérifiez son identifiant `event.id()` afin d'éviter de traiter plusieurs fois le même événement.
+4. Renvoyez rapidement une réponse HTTP 2xx pour confirmer sa réception.
+
+Évitez d'effectuer des traitements longs avant de renvoyer cette réponse. Les opérations plus lourdes peuvent être confiées à un traitement asynchrone.
+
+Votre application doit également prendre en compte les particularités des statuts de transaction :
+
+- Un événement `unconfirmed` peut être reçu avant l'événement final.
+- L'événement final peut arriver avec un certain retard.
+- Un statut `unconfirmed` ne signifie ni que le paiement a échoué ni qu'il doit être annulé. Ne livrez pas la commande et ne procédez pas à son annulation sur la base de ce seul statut.
+
+Lors du renouvellement de votre secret webhook, configurez temporairement les deux secrets (ancien et nouveau) afin de permettre une transition sans interruption de service.
+
+Conservez une fenêtre de validité des signatures de cinq minutes maximum et veillez à synchroniser l'horloge de votre serveur avec un service NTP.
+
+### Configuration des journaux
+
+**Choisissez un niveau de journalisation adapté à votre environnement.**
+
+- `INFO` : enregistre une ligne par appel, avec notamment le statut HTTP et la durée d'exécution. C'est le niveau recommandé pour la production.
+- `DEBUG` : ajoute les en-têtes des requêtes, après masquage des informations sensibles. Utilisez ce niveau uniquement lorsque vous devez diagnostiquer un problème.
+
+Ne transmettez jamais vous-même les corps des requêtes ou des réponses à votre système de journalisation. Ils peuvent contenir des numéros de téléphone et des métadonnées sensibles.
+
+Pour faciliter le suivi des opérations, vous pouvez ajouter un identifiant de trace personnalisé à chaque requête à l'aide d'un en-tête HTTP supplémentaire.
+
+Dans un environnement conteneurisé, configurez `java.util.logging` pour envoyer les journaux vers la sortie standard (`stdout`), afin qu'ils puissent être récupérés par votre système centralisé de collecte des logs.
+
+### Gestion de la mémoire et des performances
+
+Le `HttpClient` du JDK réutilise les connexions HTTP et prend en charge le multiplexage HTTP/2 lorsque le serveur le permet.
+
+Les réponses de l'API sont entièrement chargées en mémoire avant d'être traitées. Cette approche convient aux petites réponses JSON renvoyées par Passerelle, mais n'est pas destinée au transfert de fichiers volumineux ou au traitement de flux continus (l'API ne propose pas ce type de contenu).
+
+Évitez de conserver inutilement les objets `raw()` lorsque vous n'avez plus besoin des données JSON d'origine. Privilégiez les objets typés du SDK pour manipuler les informations de vos transactions.
+
+De même, ne créez pas une nouvelle instance du client pour chaque requête. Une instance partagée permet de réutiliser les connexions et de limiter la consommation de ressources.
+
+Le client ne conserve par ailleurs aucun état interne dont la taille augmente au fil des requêtes.
+
+### Déploiement
+
+Le SDK est entièrement compatible avec Java 11 et les versions ultérieures. Il ne nécessite aucune bibliothèque native ni dépendance externe à l'exécution. Il peut donc être intégré à n'importe quel environnement d'exécution JVM.
+
+Pour vérifier la disponibilité de Passerelle, utilisez `passerelle.health()`. Cette méthode est publique et ne nécessite aucune clé API.
+
+Le serveur Passerelle peut également évoluer sans rendre votre client incompatible. De nouveaux champs ou de nouvelles valeurs d'énumération peuvent être ajoutés sans nécessiter immédiatement une mise à jour du SDK. Les valeurs inconnues sont conservées sous forme de texte et restent accessibles dans `raw()`.
+
+Pour bénéficier des nouvelles méthodes et fonctionnalités introduites dans les versions ultérieures, pensez à mettre à jour votre SDK. L'historique des modifications est disponible dans CHANGELOG.md.
 
 ## Compatibilité et conception
 
@@ -601,21 +710,23 @@ mvn javadoc:javadoc           # Javadoc HTML dans target/reports/apidocs
 
 Organisation sous `src/main/java/co/nativia/passerelle` :
 
-| Paquet | Rôle |
-| --- | --- |
-| `co.nativia.passerelle` | `Passerelle` (le client), `Webhook` |
-| `config` | `PasserelleConfig`, `RetryPolicy` |
-| `http` | `Transport`, `JdkHttpTransport`, `HttpRequest`, `HttpResponse`, `HttpMethod` |
-| `request` | `ApiRequest`, `RequestFactory`, `Retrier`, `IdempotencyKeys`, `TransactionRequest`, `RefundRequest` |
-| `response` | `ResponseDecoder` (contrôle du statut, lecture JSON, modèles typés) |
-| `error` | `PasserelleException`, `ApiException`, `NetworkException`, `SignatureException`, `ErrorCategory`, `ErrorType` |
-| `model` | `Transaction`, `Transition`, `Checkout`, `Event`, `ConfiguredOperator`, `Scenario`, `EnumValue` et les enums |
-| `logging` | `PasserelleLogger`, `StructuredLogger`, `NoopLogger`, `LogEvent`, `LogLevel`, `Redactor` |
-| `util` | `Json`, `Dates`, `Urls`, `Hex`, `Preconditions` |
+| Paquet                  | Rôle                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `co.nativia.passerelle` | `Passerelle` (le client), `Webhook`                                                                           |
+| `config`                | `PasserelleConfig`, `RetryPolicy`                                                                             |
+| `http`                  | `Transport`, `JdkHttpTransport`, `HttpRequest`, `HttpResponse`, `HttpMethod`                                  |
+| `request`               | `ApiRequest`, `RequestFactory`, `Retrier`, `IdempotencyKeys`, `TransactionRequest`, `RefundRequest`           |
+| `response`              | `ResponseDecoder` (contrôle du statut, lecture JSON, modèles typés)                                           |
+| `error`                 | `PasserelleException`, `ApiException`, `NetworkException`, `SignatureException`, `ErrorCategory`, `ErrorType` |
+| `model`                 | `Transaction`, `Transition`, `Checkout`, `Event`, `ConfiguredOperator`, `Scenario`, `EnumValue` et les enums  |
+| `logging`               | `PasserelleLogger`, `StructuredLogger`, `NoopLogger`, `LogEvent`, `LogLevel`, `Redactor`                      |
+| `util`                  | `Json`, `Dates`, `Urls`, `Hex`, `Preconditions`                                                               |
 
-Le contrat de l'API est [spec/openapi.yaml](../../spec/openapi.yaml) ; les clients Python, JavaScript
-et PHP en génèrent leurs opérations. Celui-ci est écrit à la main pour exposer des builders, des
-`Optional`, des `EnumValue` et de la Javadoc, et pour tourner sans aucune dépendance.
+Le contrat de l'API est défini dans le fichier spec/openapi.yaml. Les SDK Python, JavaScript et PHP s'appuient sur ce fichier pour générer les opérations disponibles.
+
+Contrairement à ces SDK, le client Java est développé manuellement. Ce choix permet de proposer une API adaptée aux spécificités du langage Java, notamment des *builders* pour construire les requêtes, des objets `Optional` pour gérer les valeurs facultatives, des `EnumValue` pour prendre en charge les valeurs d'énumération inconnues, ainsi qu'une documentation Javadoc complète.
+
+Cette implémentation permet également de garantir que le client fonctionne sans aucune dépendance externe à l'exécution.
 
 ## Licence
 

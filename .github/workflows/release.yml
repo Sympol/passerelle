@@ -113,3 +113,38 @@ jobs:
         if: env.HAS_CENTRAL != 'true'
         working-directory: .
         run: echo "Maven Central secrets are not set, skipping the Android SDK."
+
+  # The Flutter SDK goes to pub.dev (package passerelle) with the same version. No secret: pub.dev
+  # trusts this repository's tags through GitHub's OIDC token, once "Automated publishing" is
+  # enabled on pub.dev/packages/passerelle/admin with the repository nativia-co/passerelle and the
+  # tag pattern v{{version}}. pub.dev refuses a run that was not started by a tag, so a manual
+  # run skips this job.
+  pub-dev:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      FLUTTER_VERSION: 3.50.3 # same as flutter.yml
+    defaults:
+      run:
+        working-directory: sdk/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the Flutter SDK version
+        run: |
+          v=$(sed -n 's/^version: *//p' pubspec.yaml)
+          [ "$v" = "${TAG#v}" ] || { echo "::error::sdk/flutter/pubspec.yaml is $v, tag is ${TAG#v}"; exit 1; }
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" | tar xJ
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      # Asks GitHub for the OIDC token and hands it to pub, which flutter pub shares.
+      - uses: dart-lang/setup-dart@v1
+      - run: flutter --disable-analytics && flutter pub get
+      - name: Publish to pub.dev
+        run: |
+          if curl -sf "https://pub.dev/api/packages/passerelle/versions/${TAG#v}" > /dev/null; then
+            echo "passerelle ${TAG#v} is already on pub.dev"
+          else
+            flutter pub publish --force
+          fi

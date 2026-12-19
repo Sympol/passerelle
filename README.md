@@ -127,7 +127,7 @@ npx @nativia/passerelle dev
 
 ### Keep transactions across restarts
 
-By default transactions live in memory. Point Passerelle to a SQLite file and they survive restarts; pending payments are polled again when the server comes back. SQLite comes with Node.js 22, so there is nothing to install.
+By default transactions live in memory. Point Passerelle to a SQLite file or a PostgreSQL URL and they survive restarts; pending payments are polled again when the server comes back. SQLite comes with Node.js 22, so there is nothing to install.
 
 ```bash
 npm run dev -- --db passerelle.db                       # simulator
@@ -135,7 +135,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Several processes can share the file: idempotency keys and final statuses are atomic, so a payment is still charged and notified once. PostgreSQL support is tracked in [#9](https://github.com/nativia-co/passerelle/issues/9).
+Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged and notified once. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`.
 
 ## The simulator
 
@@ -428,7 +428,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Refunds API (simulator)
 - [ ] Refunds and payouts on real connectors
 - [x] Persistent storage with SQLite
-- [ ] PostgreSQL storage
+- [x] PostgreSQL storage
 - [x] Docker image on GitHub Container Registry and npm release workflow
 - [x] First release on npm (`@nativia/passerelle`)
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)

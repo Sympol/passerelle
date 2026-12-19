@@ -25,7 +25,7 @@ Options for dev:
   -f, --forward-to <url>       Send signed webhooks to this URL (repeatable)
       --webhook-secret <s>     Secret used to sign webhooks (default whsec_test_passerelle)
       --delay <ms>             Time before the simulated customer confirms (default 3000)
-      --db <file>              Keep transactions in this SQLite file (default: memory)
+      --db <target>            Keep transactions in a SQLite file or postgres:// URL (default: memory)
   -h, --help                   Show this help
   -v, --version                Show the version
 `;
@@ -67,7 +67,8 @@ async function main() {
     const secret = values['webhook-secret'] ?? process.env.PASSERELLE_WEBHOOK_SECRET ?? 'whsec_test_passerelle';
     const endpoints = (values['forward-to'] ?? []).map((url) => ({ url, secret }));
     const webhooks = new WebhookDispatcher({ endpoints, retryDelaysMs: [1_000, 3_000, 10_000], logger: consoleLogger });
-    const store = await openStore(values.db ?? process.env.PASSERELLE_DATABASE);
+    const dbSpec = values.db ?? process.env.PASSERELLE_DATABASE;
+    const store = await openStore(dbSpec);
     const engine = new Engine({
       connectors: network.connectors(OPERATORS),
       ...(store ? { store } : {}),
@@ -89,7 +90,7 @@ async function main() {
   Dashboard   http://localhost:${port}
   API         http://localhost:${port}/v1
   API key     ${apiKey}
-  Storage     ${store ? (values.db ?? process.env.PASSERELLE_DATABASE) : 'memory (add --db passerelle.db to keep transactions)'}
+  Storage     ${dbSpec ? formatDbTarget(dbSpec) : 'memory (add --db passerelle.db to keep transactions)'}
   Webhooks    ${endpoints.length ? `${endpoints.map((e) => e.url).join(', ')} (secret: ${secret})` : 'none (add --forward-to http://localhost:3000/webhooks)'}
 
   Try it:
@@ -235,6 +236,17 @@ async function main() {
   console.error(`Unknown command "${command}".\n`);
   console.log(HELP);
   process.exit(1);
+}
+
+function formatDbTarget(spec: string): string {
+  if (!/^postgres(ql)?:\/\//.test(spec)) return spec;
+  try {
+    const url = new URL(spec);
+    if (url.password) url.password = '***';
+    return url.toString();
+  } catch {
+    return 'postgres://***';
+  }
 }
 
 /**

@@ -193,7 +193,7 @@ Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'
 ![L'interface de paiement Android](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.1")
+implementation("co.nativia:passerelle-android:0.5.2")
 ```
 
 Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).
@@ -248,7 +248,7 @@ $payment = $passerelle->createPayment(
 );
 ```
 
-Version préliminaire, compatible avec PHP 8.2 et versions ultérieures, ainsi qu'avec Laravel 12 et 13. Instructions d'intégration dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
+Version préliminaire, compatible avec PHP 8.2 et versions ultérieures, ainsi qu'avec Laravel 12 et 13, disponible sur [Packagist](https://packagist.org/packages/nativia/passerelle). Instructions d'intégration dans [sdk/php](sdk/php/README.md) et [sdk/laravel](sdk/laravel/README.md).
 
 ## Python
 

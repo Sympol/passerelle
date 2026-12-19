@@ -12,7 +12,12 @@ import { MemoryStore } from './memory-store.js';
 import { SqliteStore } from './sqlite-store.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'passerelle-store-'));
-after(() => rmSync(dir, { recursive: true, force: true }));
+// Windows refuses to delete a file that is still open: the contract's file stores are closed before the folder goes.
+const opened: SqliteStore[] = [];
+after(() => {
+  for (const store of opened) store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 function tx(over: Partial<Transaction> = {}): Transaction {
   const now = new Date().toISOString();
@@ -46,7 +51,14 @@ function tx(over: Partial<Transaction> = {}): Transaction {
 const stores: [string, () => Store][] = [
   ['MemoryStore', () => new MemoryStore()],
   ['SqliteStore (:memory:)', () => new SqliteStore(':memory:')],
-  ['SqliteStore (file)', () => new SqliteStore(join(dir, `${newId('db')}.db`))],
+  [
+    'SqliteStore (file)',
+    () => {
+      const store = new SqliteStore(join(dir, `${newId('db')}.db`));
+      opened.push(store);
+      return store;
+    },
+  ],
 ];
 
 for (const [name, make] of stores) {

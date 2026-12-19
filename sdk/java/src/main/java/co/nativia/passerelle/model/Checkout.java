@@ -1,0 +1,194 @@
+package co.nativia.passerelle.model;
+
+import co.nativia.passerelle.util.Dates;
+import co.nativia.passerelle.util.Json;
+import co.nativia.passerelle.util.JsonException;
+import co.nativia.passerelle.util.Preconditions;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * What a customer may see of a payment, for a customer page.
+ *
+ * <p>No secret key needed. Immutable. Holds no metadata and no operator reference, and the phone
+ * number is masked.
+ */
+public final class Checkout {
+
+    private final String id;
+    private final long amount;
+    private final String currency;
+    private final EnumValue<Operator> operator;
+    private final String phone;
+    private final String reference;
+    private final String description;
+    private final EnumValue<Status> status;
+    private final EnumValue<FailureCode> failureCode;
+    private final NextAction nextAction;
+    private final boolean livemode;
+    private final Instant expiresAt;
+    private final Map<String, Object> raw;
+
+    private Checkout(
+            String id,
+            long amount,
+            String currency,
+            EnumValue<Operator> operator,
+            String phone,
+            String reference,
+            String description,
+            EnumValue<Status> status,
+            EnumValue<FailureCode> failureCode,
+            NextAction nextAction,
+            boolean livemode,
+            Instant expiresAt,
+            Map<String, Object> raw) {
+        this.id = id;
+        this.amount = amount;
+        this.currency = currency;
+        this.operator = operator;
+        this.phone = phone;
+        this.reference = reference;
+        this.description = description;
+        this.status = status;
+        this.failureCode = failureCode;
+        this.nextAction = nextAction;
+        this.livemode = livemode;
+        this.expiresAt = expiresAt;
+        this.raw = Collections.unmodifiableMap(new LinkedHashMap<>(raw));
+    }
+
+    /**
+     * @param data the JSON object the API sent
+     * @return the checkout view
+     * @throws JsonException when a field the API always sends is missing
+     */
+    public static Checkout fromMap(Map<String, Object> data) {
+        Preconditions.requireNonNull(data, "data");
+        Map<String, Object> nextAction = Json.object(data, "next_action");
+        return new Checkout(
+                Json.requireString(data, "id"),
+                Json.number(data, "amount"),
+                Json.requireString(data, "currency"),
+                EnumValue.parse(Operator.class, Json.requireString(data, "operator")),
+                Json.requireString(data, "phone"),
+                Json.str(data, "reference"),
+                Json.str(data, "description"),
+                EnumValue.parse(Status.class, Json.requireString(data, "status")),
+                EnumValue.parseOrNull(FailureCode.class, Json.str(data, "failure_code")),
+                nextAction == null ? null : NextAction.fromMap(nextAction),
+                Json.bool(data, "livemode"),
+                Dates.parse(Json.requireString(data, "expires_at")),
+                data);
+    }
+
+    /**
+     * @return the payment id
+     */
+    public String id() {
+        return id;
+    }
+
+    /**
+     * @return the amount, in the currency's minor unit
+     */
+    public long amount() {
+        return amount;
+    }
+
+    /**
+     * @return the ISO 4217 currency code
+     */
+    public String currency() {
+        return currency;
+    }
+
+    /**
+     * @return the operator
+     */
+    public EnumValue<Operator> operator() {
+        return operator;
+    }
+
+    /**
+     * @return the customer's phone number, masked
+     */
+    public String phone() {
+        return phone;
+    }
+
+    /**
+     * @return your order or invoice id, when you gave one
+     */
+    public Optional<String> reference() {
+        return Optional.ofNullable(reference);
+    }
+
+    /**
+     * @return the description shown to the customer, when there is one
+     */
+    public Optional<String> description() {
+        return Optional.ofNullable(description);
+    }
+
+    /**
+     * @return where the payment is
+     */
+    public EnumValue<Status> status() {
+        return status;
+    }
+
+    /**
+     * @return why it failed, empty while it has not
+     */
+    public Optional<EnumValue<FailureCode>> failureCode() {
+        return Optional.ofNullable(failureCode);
+    }
+
+    /**
+     * @return what the customer must do next, when the operator needs a page or an app
+     */
+    public Optional<NextAction> nextAction() {
+        return Optional.ofNullable(nextAction);
+    }
+
+    /**
+     * @return whether this is a real payment
+     */
+    public boolean livemode() {
+        return livemode;
+    }
+
+    /**
+     * @return the instant the payment's deadline passes
+     */
+    public Instant expiresAt() {
+        return expiresAt;
+    }
+
+    /**
+     * @return the JSON Passerelle sent, to pass on to your app
+     */
+    public Map<String, Object> raw() {
+        return raw;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Checkout && raw.equals(((Checkout) other).raw);
+    }
+
+    @Override
+    public int hashCode() {
+        return raw.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Checkout" + raw;
+    }
+}

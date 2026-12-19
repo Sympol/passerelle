@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>co.nativia</groupId>
+  <artifactId>passerelle</artifactId>
+  <version>0.2.0</version>
+  <packaging>jar</packaging>
+
+  <name>Passerelle</name>
+  <description>Java client for Passerelle, the open source API for mobile money in Africa: MTN MoMo, Orange Money, Wave, M-Pesa and more.</description>
+  <url>https://github.com/nativia-co/passerelle</url>
+  <inceptionYear>2026</inceptionYear>
+
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <name>Nativia</name>
+      <organizationUrl>https://github.com/nativia-co</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <url>https://github.com/nativia-co/passerelle</url>
+    <connection>scm:git:https://github.com/nativia-co/passerelle.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/nativia-co/passerelle.git</developerConnection>
+  </scm>
+
+  <properties>
+    <maven.compiler.release>11</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <junit.version>5.13.4</junit.version>
+  </properties>
+
+  <!--
+    The client runs on the JDK's own HTTP client and its own JSON codec: no runtime dependency at
+    all, so it never fights with the dependencies of the project that pulls it in. The only
+    dependency is the test framework.
+  -->
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

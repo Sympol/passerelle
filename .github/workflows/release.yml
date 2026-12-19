@@ -131,6 +131,31 @@ jobs:
         working-directory: .
         run: echo "Maven Central secrets are not set, skipping the Android SDK."
 
+  # The Python client goes to PyPI (nativia-passerelle) with the same version. No secret: PyPI
+  # trusts this workflow once it is declared as a "trusted publisher" of the project on pypi.org
+  # (owner nativia-co, repository passerelle, workflow release.yml). Tag pushes only, like pub.dev.
+  pypi:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Check that the tag matches the Python client version
+        run: |
+          v=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' src/nativia_passerelle/client.py)
+          [ "$v" = "${TAG#v}" ] || { echo "::error::sdk/python is $v, tag is ${TAG#v}"; exit 1; }
+      - name: Build
+        run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: sdk/python/dist
+          skip-existing: true
+
   # The Flutter SDK goes to pub.dev (package passerelle) with the same version. No secret: pub.dev
   # trusts this repository's tags through GitHub's OIDC token, once "Automated publishing" is
   # enabled on pub.dev/packages/passerelle/admin with the repository nativia-co/passerelle and the

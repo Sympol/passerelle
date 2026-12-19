@@ -118,7 +118,7 @@ Read-only dataclasses: `Transaction` for payments, payouts and refunds, `Event`,
 
 Passerelle can add an operator or a failure code without a new version of the API. A value this client does not know stays a string instead of an enum, so `payment.status == Status.SUCCEEDED` is always safe. Fields it does not know are in `payment.raw`.
 
-Every call is in [`_operations.py`](src/nativia_passerelle/_operations.py), with the same names as in [spec/openapi.yaml](../../spec/openapi.yaml), in snake case.
+Every call is in [`_operations.py`](https://github.com/nativia-co/passerelle/blob/main/sdk/python/src/nativia_passerelle/_operations.py), with the same names as in [spec/openapi.yaml](https://github.com/nativia-co/passerelle/blob/main/spec/openapi.yaml), in snake case.
 
 ## Test your integration
 

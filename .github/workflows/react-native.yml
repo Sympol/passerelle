@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - name: Types, logic tests and render tests
         run: npm test
+      - name: What npm would publish
+        run: npm pack --dry-run
       - name: Example app, bundled for iOS and Android
         working-directory: sdk/react-native/example
         run: |

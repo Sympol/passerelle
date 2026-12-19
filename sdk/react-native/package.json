@@ -1,7 +1,6 @@
 {
   "name": "@nativia/passerelle-react-native",
   "version": "0.2.0",
-  "private": true,
   "description": "Mobile money payment sheet for React Native (MTN MoMo, Orange Money, Wave, M-Pesa), backed by the open source Passerelle server and its local simulator.",
   "license": "Apache-2.0",
   "type": "module",
@@ -47,5 +46,9 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-web": "~0.21.4",
     "typescript": "^5.7.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

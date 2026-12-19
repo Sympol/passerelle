@@ -8,13 +8,8 @@ A ready made mobile money payment sheet for React Native: operator choice with t
 
 ## Install
 
-Not on npm yet. Until then, build the package from this repository and add the file it writes to your app:
-
 ```bash
-cd sdk/react-native
-npm install && npm run build && npm pack
-cd ~/my-app
-npm install ~/passerelle/sdk/react-native/nativia-passerelle-react-native-0.2.0.tgz react-native-safe-area-context
+npm install @nativia/passerelle-react-native react-native-safe-area-context
 ```
 
 React Native 0.76 or newer (tested with 0.88), with or without Expo. TypeScript and JavaScript only: no native code to link, apart from `react-native-safe-area-context`, which most apps already have.

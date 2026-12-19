@@ -1,3 +1,7 @@
+## 0.5.1
+
+- First version on Maven Central: `co.nativia:passerelle:0.5.1`. From now on the Java client has the same version as the rest of Passerelle and is published with it.
+
 ## 0.2.0 (preview)
 
 First preview of the Java client for Passerelle: Java 11 or newer, no runtime dependency.

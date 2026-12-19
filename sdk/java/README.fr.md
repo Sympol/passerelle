@@ -15,35 +15,24 @@ lire les webhooks signés.
 - Objets valeur immuables, interfaces pour le transport et le journal, et Javadoc sur toute l'API
   publique.
 
-> **Statut : aperçu (0.2.0).** L'API peut encore changer avant la 1.0. Le client n'est pas encore
-> sur Maven Central : installez-le depuis ce dépôt pour le moment (voir ci-dessous).
+> **Statut : aperçu.** L'API peut encore changer avant la 1.0.
 
 ## Installation
 
-Compilez et installez le client dans votre dépôt Maven local :
-
-```bash
-git clone https://github.com/nativia-co/passerelle.git
-cd passerelle/sdk/java
-mvn install
-```
-
-Puis déclarez la dépendance.
-
-Avec Maven :
+Le client est disponible sur Maven Central. Avec Maven :
 
 ```xml
 <dependency>
   <groupId>co.nativia</groupId>
   <artifactId>passerelle</artifactId>
-  <version>0.2.0</version>
+  <version>0.5.1</version>
 </dependency>
 ```
 
 Avec Gradle :
 
 ```kotlin
-implementation("co.nativia:passerelle:0.2.0")
+implementation("co.nativia:passerelle:0.5.1")
 ```
 
 Rien d'autre n'est nécessaire à l'exécution : le jar n'a aucune dépendance. `junit-jupiter` est

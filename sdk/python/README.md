@@ -6,10 +6,8 @@ The Python client for [Passerelle](https://github.com/nativia-co/passerelle), th
 
 ## Install
 
-Not on PyPI yet. Until then, install it from this repository:
-
 ```bash
-pip install "nativia-passerelle @ git+https://github.com/nativia-co/passerelle.git#subdirectory=sdk/python"
+pip install nativia-passerelle
 ```
 
 ## Ask a customer to pay

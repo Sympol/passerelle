@@ -15,7 +15,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  intl: any
+  intl: ^0.20.2 # Flutter 3.38 pins 0.20.2
   http: ^1.6.0
 
 dev_dependencies:

@@ -204,7 +204,11 @@ La même interface de paiement pour Flutter, au pixel près : Android, iOS, web 
 
 ![L'interface de paiement Flutter](https://nativia-co.github.io/passerelle/readme/flutter-sheet.png)
 
-Version préliminaire. Instructions d'intégration dans [sdk/flutter](sdk/flutter/README.md).
+```bash
+flutter pub add passerelle
+```
+
+Version préliminaire disponible sur [pub.dev](https://pub.dev/packages/passerelle). Instructions d'intégration dans [sdk/flutter](sdk/flutter/README.md).
 
 ## SDK React Native
 

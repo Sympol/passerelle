@@ -1,0 +1,60 @@
+name: PHP and Laravel mirrors
+
+# Packagist reads a package from the root of a repository, so sdk/php and sdk/laravel are copied,
+# with their history, to two read-only mirrors that Packagist follows: nativia-co/passerelle-php
+# and nativia-co/passerelle-laravel. A push to main updates their main branch; a v* tag tags them,
+# which is a new version on Packagist. Work happens here, never in the mirrors.
+#
+# Each mirror has a deploy key with write access; its private half is the secret PHP_MIRROR_KEY or
+# LARAVEL_MIRROR_KEY. Without the secret, the job says so and does nothing.
+
+on:
+  push:
+    branches: [main]
+    # Path filters are not applied to tags: every v* tag runs.
+    tags: ['v*']
+    paths: ['sdk/php/**', 'sdk/laravel/**', '.github/workflows/mirrors.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirrors
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { prefix: sdk/php, repo: nativia-co/passerelle-php, secret: PHP_MIRROR_KEY }
+          - { prefix: sdk/laravel, repo: nativia-co/passerelle-laravel, secret: LARAVEL_MIRROR_KEY }
+    name: ${{ matrix.repo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that the tag matches the PHP versions
+        if: github.ref_type == 'tag'
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for f in sdk/php/composer.json sdk/laravel/composer.json; do
+            grep -q "\"version\": \"$v\"" "$f" || { echo "::error::$f is not version $v"; exit 1; }
+          done
+          grep -q "VERSION = '$v'" sdk/php/src/Passerelle.php || { echo "::error::Passerelle::VERSION is not $v"; exit 1; }
+          grep -q "\"nativia/passerelle\": \"^${v%.*}\"" sdk/laravel/composer.json \
+            || { echo "::error::sdk/laravel must require nativia/passerelle ^${v%.*}"; exit 1; }
+      - name: Push ${{ matrix.prefix }}
+        env:
+          KEY: ${{ secrets[matrix.secret] }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning::${{ matrix.secret }} is not set, skipping ${{ matrix.repo }}"; exit 0; fi
+          install -m 600 /dev/null "$RUNNER_TEMP/key" && printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          # The same history always splits into the same commits, so the mirror only moves forward.
+          sha=$(git subtree split --prefix=${{ matrix.prefix }} HEAD 2>/dev/null)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then ref="refs/tags/$GITHUB_REF_NAME"; else ref="refs/heads/main"; fi
+          git push "git@github.com:${{ matrix.repo }}.git" "$sha:$ref"

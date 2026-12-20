@@ -27,7 +27,7 @@ a cycle between core and the feature.
 **Consequences.** The core bundle and the generated declarations no longer carry matching
 or statement parsing logic. Consumers that used the reconciliation exports from core import
 them from `@nativia/passerelle-reconciliation`; the domain types and `ReconciliationStore`
-remain exported from core. Both packages are versioned together today (`0.5.0`). A future
+remain exported from core. Both packages are versioned together with Passerelle. A future
 step could move operator-specific formats to connector-owned adapters, or extract the
 transaction engine as well, but neither is needed to remove the current coupling. This
 decision is part of the same proposal: it still requires the prior evaluation of ADR 0017.

@@ -30,7 +30,8 @@
     "directory": "packages/server"
   },
   "dependencies": {
-    "@nativia/passerelle-core": "0.5.2"
+    "@nativia/passerelle-core": "0.5.2",
+    "@nativia/passerelle-reconciliation": "0.5.2"
   },
   "devDependencies": {
     "@nativia/passerelle-simulator": "0.5.2"

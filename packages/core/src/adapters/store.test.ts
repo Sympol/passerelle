@@ -194,14 +194,14 @@ describe('SqliteStore on disk', () => {
     old.close();
 
     const store = new SqliteStore(file);
-    assert.equal(store.schemaVersion, 1);
+    assert.equal(store.schemaVersion, 2);
     assert.equal((await store.get(v0.id))!.account_id, 'acct_default');
     assert.deepEqual((await store.list('acct_default', 'payment', 10)).map((t) => t.id), [v0.id]);
     assert.deepEqual(await store.getIdempotency('acct_default', 'CMD-1'), { fingerprint: 'f', transactionId: v0.id });
     assert.equal((await store.listOpen()).length, 1);
     store.close();
     const again = new SqliteStore(file);
-    assert.equal(again.schemaVersion, 1, 'opening twice migrates once');
+    assert.equal(again.schemaVersion, 2, 'opening twice migrates once');
     again.close();
   });
 

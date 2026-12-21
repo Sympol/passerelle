@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { MtnMomoConnector, uuidFrom } from './index.js';
-import type { ConnectorRequest } from '@nativia/passerelle-core';
+import { Engine, silentLogger, type ConnectorRequest } from '@nativia/passerelle-core';
 import type { ConnectorError } from '@nativia/passerelle-core';
 
 const request: ConnectorRequest = { id: 'pay_TEST', kind: 'payment', amount: 500, currency: 'EUR', phone: '+46733123453', description: 'Order 42', reference: null };
@@ -108,9 +108,37 @@ describe('MTN MoMo connector', () => {
     let code = 503;
     const { fn } = mockFetch({ 'POST /collection/token/': token, 'POST /collection/v1_0/requesttopay': () => new Response('x', { status: code }) });
     const c = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
-    await assert.rejects(c.initiate(request), (e: ConnectorError) => e.retryable);
+    await assert.rejects(c.initiate(request), (e: ConnectorError) => e.retryable && e.maybeReceived);
     code = 400;
-    await assert.rejects(c.initiate(request), (e: ConnectorError) => !e.retryable);
+    await assert.rejects(c.initiate(request), (e: ConnectorError) => !e.retryable && !e.maybeReceived);
+  });
+
+  it('does not mark a token error as maybe received: the request was never sent', async () => {
+    const { fn, calls } = mockFetch({ 'POST /collection/token/': () => new Response('x', { status: 503 }) });
+    const c = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    await assert.rejects(c.initiate(request), (e: ConnectorError) => e.retryable && !e.maybeReceived);
+    assert.equal(calls.length, 1, 'only the token was asked for');
+  });
+
+  it('keeps a payment that got a 502 after it was sent, and finds it by our id', async () => {
+    const { fn } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /collection/v1_0/requesttopay': () => new Response('Bad Gateway', { status: 502 }),
+      'GET /collection/v1_0/requesttopay/': () => Response.json({ status: 'SUCCESSFUL', financialTransactionId: '1' }),
+    });
+    const connector = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', currencies: ['EUR'], fetch: fn });
+    const engine = new Engine({ connectors: [connector], logger: silentLogger, initiateRetries: 0, pollIntervalMs: 5, maxPollIntervalMs: 10 });
+    const { transaction } = await engine.execute('payment', { amount: 500, currency: 'EUR', phone: '+46733123453', operator: 'mtn_momo' });
+    assert.equal(transaction.operator_reference, null, 'kept although the answer was a 502');
+    const deadline = Date.now() + 2000;
+    let tx = transaction;
+    while (tx.status === 'pending' && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+      tx = await engine.get(transaction.id);
+    }
+    engine.close();
+    assert.equal(tx.status, 'succeeded');
+    assert.equal(tx.operator_reference, uuidFrom(transaction.id));
   });
 });
 
@@ -127,6 +155,15 @@ describe('MTN MoMo connector, payouts (Disbursement)', () => {
     await assert.rejects(collectOnly.initiate({ ...request, kind: 'refund' }), (e: ConnectorError) => !e.retryable);
     assert.equal(calls.length, 0, 'nothing is sent to MTN');
     assert.equal(new MtnMomoConnector({ ...config, fetch: fn }).supportsPayouts, true);
+  });
+
+  it('marks a 5xx answer to a transfer as maybe received', async () => {
+    const { fn } = mockFetch({
+      'POST /disbursement/token/': () => Response.json({ access_token: 'dtok', token_type: 'access_token', expires_in: 3600 }),
+      'POST /disbursement/v1_0/transfer': () => new Response('Gateway Timeout', { status: 504 }),
+    });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    await assert.rejects(c.initiate(payout), (e: ConnectorError) => e.retryable && e.maybeReceived);
   });
 
   it('sends a transfer with the Disbursement token, key and a deterministic reference', async () => {

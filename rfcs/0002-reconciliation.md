@@ -1,6 +1,6 @@
 # RFC 0002: Reconciliation of transactions with operator statements
 
-**Status:** in discussion · **Revised:** 2026-12-21, after the review in [#92](https://github.com/nativia-co/passerelle/pull/92): the trust boundary of statements, the spend-reservation rule of RFC 0001 rev 3, and the refund route opened by an imported statement · **Discussed in:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Reference implementation:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Comments until:** 2027-01-04
+**Status:** in discussion · **Revised:** 2026-12-21, after the review in [#92](https://github.com/nativia-co/passerelle/pull/92): the trust boundary of statements, the spend-reservation rule of RFC 0001 rev 3, the refund route opened by an imported statement, and two further open questions · **Discussed in:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Reference implementation:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Comments until:** 2027-01-04
 
 ## Summary
 
@@ -177,10 +177,11 @@ The automatic step can be turned off inside an enabled deployment:
 `autoResolve` option) leaves import, matching, cases and reports working while every status
 change waits for a person.
 
-A payment whose `succeeded` comes from automatic reconciliation stays refundable like any other
-succeeded payment. We do not assume that an operator would refuse to refund a payment it never
-completed. The controls are the scopes and the limits: a key that can import statements is a
-money-moving key, and one that also holds `refunds` is comparable to a payout key.
+We weighed refusing a refund on a payment whose `succeeded` comes from automatic reconciliation.
+We do not propose that guard: the feature exists to recover these payments, and the controls
+are the money-moving `reconciliation` scope, RFC 0001's spending limits and the optional
+`PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false`. We do not rely on an operator refusing to refund
+a payment it never completed. Whether to add a stricter guard is still open (question 6).
 
 Discrepancy types and default severities:
 
@@ -327,6 +328,9 @@ adapter with a fixture test, owned with the connector it belongs to.
   payment refundable. This RFC treats reconciliation as a money-moving scope like `payouts`;
   until RFC 0001 scopes exist the key is the full account key and can already send payouts and
   refunds, so the feature adds no power beyond it.
+  Open question 9 asks whether these labels should be bound to the key or to a named reviewer,
+  and whether an operator signature or a fetch-back from the operator's API is worth adding
+  later; neither is promised for the first version.
 - **Refunds are money out.** A payment made `succeeded` by automatic reconciliation stays
   refundable: the point of the feature is to recover a payment the operator confirms before
   the customer can be refunded. The `reconciliation` scope, RFC 0001's spending limits and the
@@ -341,6 +345,9 @@ adapter with a fixture test, owned with the connector it belongs to.
   `missing_in_passerelle` entry has no reservation. This integration belongs to the core
   contracts PR and to the engine PR in the rollout; the reference implementation has no
   spending limits yet, so it arrives with RFC 0001.
+  Open question 10 tracks the remaining details: the reservation columns and indexes, and the
+  audit entry for a manual final-to-final correction. They do not change the one-way rule and
+  are settled with RFC 0001's contract PR.
 - **Money-changing decisions are narrow and reviewable.** Automatic changes need an explicit
   identifier proof, equal amount and currency, no ambiguity and no conflicting notification or
   duplicate. Everything else is a case with evidence and an actor. Dismissal requires a reason;
@@ -376,6 +383,9 @@ adapter with a fixture test, owned with the connector it belongs to.
   every SDK. Kept separate until the RFC is decided.
 - **Always on.** Simpler for a demo; a server that never reconciles would still get tables,
   scheduler and routes. The RFC chooses opt-in and leaves the switch details open.
+- **Sign or publish report digests.** Rejected for the first version: it needs a key-management
+  story Passerelle does not have yet. The RFC states the digest limit instead and leaves the
+  question open (question 4).
 
 ## Open questions
 
@@ -407,6 +417,15 @@ adapter with a fixture test, owned with the connector it belongs to.
    loads all transactions of one account/operator.
 8. **SDK surface.** After acceptance, should these routes be generated in the SDKs, or remain a
    server-only API because a merchant backend reconciles its own data?
+9. **Authenticated audit labels.** `actor`, `imported_by` and notes are caller-supplied today.
+   Should Passerelle bind them to the key, to a named reviewer, or later to an operator-signed
+   statement or a fetch-back from the operator's API? Does a first release need more than the
+   caller-supplied label and the key that made the call?
+10. **Spending-limit integration details (with RFC 0001 rev 3).** The one-way rule is adopted,
+    but the reservation columns and indexes, and the audit entry for a manual final-to-final
+    correction, remain to be settled with RFC 0001's contract PR. Should a manual
+    `operator_status` correction that turns a final `succeeded` into `failed` write its own
+    audit event on the reservation, or is the case audit enough?
 
 ## Rollout
 
@@ -422,6 +441,10 @@ the reference implementation meanwhile. ADR 0017 and ADR 0018 move to Accepted w
 3. **Engine, cases, sealed reports and scheduler** — reconciliation engine, case lifecycle,
    atomic `commitCase` (with the spend reservation when RFC 0001 is accepted), report sealing,
    retries and leases.
+   Tests also pin the refund policy: a payment whose success came from automatic reconciliation
+   stays refundable; an open refund never moves to `failed` or `expired` automatically; and
+   `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` leaves every reconciliation finding open until
+   a person resolves it.
 4. **Server API** — `/v1/reconciliation` routes and `spec/reconciliation.openapi.yaml`.
 5. **Console and operations** — `/reconciliation` page, CLI scheduling, environment reference,
    `docs/reconciliation.md`, README entries and ADRs.

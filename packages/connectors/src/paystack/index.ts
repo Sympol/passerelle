@@ -143,7 +143,7 @@ export class PaystackConnector implements Connector {
       // Paystack documents this refusal as a 400 on /transaction/initialize; the charge path may answer it the same way.
       const text = await res.clone().text();
       if (isDuplicateReference(text)) throw this.duplicate(text);
-      throw await unexpected('Paystack', res, 'charge');
+      throw await unexpected('Paystack', res, 'charge', { movesMoney: true });
     }
     const body = (await res.json()) as PsEnvelope<PsTransaction> & { code?: string };
     if (!body.status) {
@@ -194,14 +194,18 @@ export class PaystackConnector implements Connector {
     }
   }
 
-  /** Check the amount and currency before reporting success: a mismatch is not a payment. */
+  /**
+   * Check the currency and the amount before reporting success: a mismatch is not a payment. Both amounts
+   * are minor units; a higher amount still succeeds, a lower or missing one does not.
+   */
   private checkAmount(request: ConnectorRequest, operatorReference: string, tx: PsTransaction): ConnectorResult {
-    if (tx.currency !== request.currency || tx.amount !== request.amount) {
+    if (tx.currency !== request.currency || typeof tx.amount !== 'number' || tx.amount < request.amount) {
+      const paid = typeof tx.amount === 'number' ? `${toMajorString(tx.amount, tx.currency ?? request.currency)} ${tx.currency ?? 'no currency'}` : 'no amount';
       return {
         operatorReference,
         status: 'failed',
         failureCode: 'operator_error',
-        failureMessage: `Paystack reports ${tx.amount} ${tx.currency}, expected ${toMajorString(request.amount, request.currency)} ${request.currency}`,
+        failureMessage: `Paystack reports ${paid}, expected ${toMajorString(request.amount, request.currency)} ${request.currency}`,
       };
     }
     return { operatorReference, status: 'succeeded' };

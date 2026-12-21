@@ -20,7 +20,7 @@ This table comes from [`design/connectors/connectors.json`](../../design/connect
 1. `POST /v1/payments` with the operator, as usual (`"operator": "mtn_momo"`).
 2. Passerelle sends a charge to Paystack. Our id is sent as Paystack's `reference` with each `_` replaced by `-` (Paystack only allows letters, digits, `-`, `.` and `=`): `pay_01J...` becomes `pay-01J...`.
 3. The customer confirms the prompt on their phone.
-4. Passerelle asks Paystack for the status by that reference until it is final. It checks that the **amount and currency** match what you asked before it reports success, then sends your signed webhook.
+4. Passerelle asks Paystack for the status by that reference until it is final. Before it reports success, it checks that the **currency** is the one you asked and that the **amount** is at least the amount you asked; a lower amount or another currency is reported as `failed`. Then it sends your signed webhook.
 
 If Paystack's answer to the charge is lost (timeout, cut connection), Passerelle looks the transaction up by reference instead of reporting a failure that may be false ([ADR 0014](../adr/0014-state-machine-v2.md)). A reused reference is refused by Paystack (`duplicate_reference`). The connector treats that refusal as a lost answer, not a failure: the engine looks the transaction up by reference. The connector does not set `idempotentInitiate`, because Paystack does not document that refusal for `/charge`, and Passerelle never retries a charge on its own.
 

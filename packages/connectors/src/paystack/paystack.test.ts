@@ -112,10 +112,17 @@ describe('Paystack connector (aggregator, mobile money)', () => {
     const c = new PaystackConnector({ ...config, operator: 'mtn_momo', country: 'GH', fetch: fn });
     assert.deepEqual(await c.findByRequestId(req()), { operatorReference: '4084084', status: 'succeeded' });
 
+    answer = verified({ status: 'success', amount: 2000 });
+    assert.deepEqual(await c.findByRequestId(req()), { operatorReference: '4084084', status: 'succeeded' }, 'a higher amount still succeeds');
+
     answer = verified({ status: 'success', amount: 1000 });
     const short = await c.findByRequestId(req());
-    assert.equal(short?.status, 'failed', 'a different amount is not a payment');
-    assert.match(short?.failureMessage ?? '', /1000 GHS, expected 15.50 GHS/);
+    assert.equal(short?.status, 'failed', 'a lower amount is not a payment');
+    assert.equal(short?.failureCode, 'operator_error');
+    assert.match(short?.failureMessage ?? '', /10\.00 GHS, expected 15\.50 GHS/);
+
+    answer = verified({ status: 'success', amount: undefined });
+    assert.equal((await c.findByRequestId(req()))?.status, 'failed', 'a missing amount is not a payment');
 
     answer = verified({ status: 'success', currency: 'NGN' });
     assert.equal((await c.findByRequestId(req()))?.status, 'failed', 'a different currency is not a payment');
@@ -160,7 +167,9 @@ describe('Paystack connector (aggregator, mobile money)', () => {
     let answer: Response = new Response('busy', { status: 503 });
     const { fn } = mockFetch({ 'POST /charge': () => answer });
     const c = new PaystackConnector({ ...config, operator: 'mtn_momo', country: 'GH', fetch: fn });
-    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable);
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable && e.maybeReceived, 'a 5xx may come after the customer was prompted');
+    answer = new Response('slow down', { status: 429 });
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable && !e.maybeReceived, 'a 429 was not processed');
     answer = Response.json({ status: false, message: 'Invalid phone number' }, { status: 400 });
     await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && /400/.test(e.message));
     answer = Response.json({ status: false, message: 'Duplicate Transaction Reference', code: 'duplicate_reference' });

@@ -32,7 +32,7 @@ This table comes from [`design/connectors/connectors.json`](../../design/connect
 1. `POST /v1/payments` with the operator, as usual (`"operator": "mtn_momo"`).
 2. Passerelle sends a charge to Flutterwave with your transaction id as `tx_ref`.
 3. Depending on the country, the customer either gets a prompt on their phone (Cameroon, Côte d'Ivoire, Kenya...) or must open an authorization page (Ghana, Uganda, Rwanda, Zambia). In the second case, the payment has `next_action.url`: open it on the customer's phone.
-4. Passerelle asks Flutterwave for the status by `tx_ref` until it is final, checks that the **amount and currency** match what you asked (Flutterwave recommends it), then sends your signed webhook.
+4. Passerelle asks Flutterwave for the status by `tx_ref` until it is final and checks the **amount and currency** against what you asked (Flutterwave recommends it). The same currency and at least the amount is a success; anything else is `failed` with `operator_error`. Passerelle records the amount you asked, not a higher amount paid. Then it sends your signed webhook.
 
 If Flutterwave's answer to the charge is lost (timeout, cut connection), Passerelle looks the transaction up by `tx_ref` instead of reporting a failure that may be false ([ADR 0014](../adr/0014-state-machine-v2.md)). Flutterwave does not promise to refuse a second charge with the same `tx_ref`, so Passerelle never retries a charge on its own.
 

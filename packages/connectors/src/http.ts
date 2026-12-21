@@ -17,11 +17,21 @@ export async function send(http: typeof fetch, url: string, init: RequestInit, t
   }
 }
 
-/** Turns an unexpected HTTP answer into a ConnectorError. 5xx and 429 are retryable. */
-export async function unexpected(operator: string, res: Response, step = 'request'): Promise<ConnectorError> {
+/**
+ * Turns an unexpected HTTP answer into a ConnectorError. 5xx and 429 are retryable.
+ *
+ * Pass `movesMoney` for a request that makes the operator debit, prompt or pay someone on its own
+ * (a push to the customer's phone, a transfer). A 5xx answer to it may come after the operator
+ * acted (a gateway that timed out behind it, a crash after the debit started), so it is marked
+ * `maybeReceived` and the engine confirms the outcome instead of reporting nothing happened. A 429
+ * means the request was not processed. A request that only returns a link or a QR code the
+ * customer must open does not need it: without our answer, the customer cannot pay.
+ */
+export async function unexpected(operator: string, res: Response, step = 'request', options: { movesMoney?: boolean } = {}): Promise<ConnectorError> {
   const text = await res.text().catch(() => '');
   const retryable = res.status >= 500 || res.status === 429;
-  return new ConnectorError(`${operator} ${step} failed with HTTP ${res.status} ${text.slice(0, 200)}`.trim(), retryable);
+  const maybeReceived = !!options.movesMoney && res.status >= 500;
+  return new ConnectorError(`${operator} ${step} failed with HTTP ${res.status} ${text.slice(0, 200)}`.trim(), retryable, undefined, maybeReceived);
 }
 
 /** Caches an OAuth access token until 30 seconds before it expires. */

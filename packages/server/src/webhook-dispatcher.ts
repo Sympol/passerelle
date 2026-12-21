@@ -23,7 +23,11 @@ export interface WebhookOptions {
   logger?: Logger;
 }
 
-/** Sends signed events to your endpoints and retries until a 2xx answer. Delivery is at least once. */
+/**
+ * Sends signed events to your endpoints, again when the answer is not a 2xx or does not come, until the last delay
+ * (a little over an hour by default), so an event can arrive more than once. The retries live in memory: a restart
+ * loses them. ADR 0016 decides a persistent queue with retries over at least 72 hours; it is not built yet.
+ */
 export class WebhookDispatcher implements EventPublisher {
   readonly deliveries: DeliveryAttempt[] = [];
   private readonly timers = new Set<NodeJS.Timeout>();

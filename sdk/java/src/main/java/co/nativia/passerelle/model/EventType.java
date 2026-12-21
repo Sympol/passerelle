@@ -5,8 +5,9 @@ import co.nativia.passerelle.util.Identified;
 /**
  * What a webhook announces.
  *
- * <p>At least one {@code *.unconfirmed} can come before the final event: the deadline passed and the
- * operator has not said whether money moved. Exactly one final event follows, possibly late.
+ * <p>At most one {@code *.unconfirmed} can come before the final event: the deadline passed and the
+ * operator has not said whether money moved. Passerelle never emits two final events for a
+ * transaction; the final one can come late. The same event can be delivered more than once, or missed.
  */
 public enum EventType implements Identified {
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { unexpected } from './http.js';
 import { MpesaConnector } from './mpesa/index.js';
 import { OrangeMoneyConnector } from './orange-money/index.js';
 import { WaveConnector } from './wave/index.js';
@@ -116,10 +117,24 @@ describe('Wave connector', () => {
     assert.equal((await c.getStatus(req(), 'cos-1')).status, 'expired');
   });
 
-  it('marks server errors as retryable', async () => {
+  it('marks server errors as retryable, not maybe received: without the link, the customer cannot pay', async () => {
     const { fn } = mockFetch({ 'POST /v1/checkout/sessions': () => new Response('down', { status: 503 }) });
     const c = new WaveConnector({ apiKey: 'k', successUrl: 's', errorUrl: 'e', fetch: fn });
-    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable);
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable && !e.maybeReceived);
+  });
+});
+
+describe('unexpected HTTP answers', () => {
+  it('marks a 5xx answer to a request that moves money as maybe received, and nothing else', async () => {
+    for (const status of [500, 502, 503, 504]) {
+      const e = await unexpected('Op', new Response('x', { status }), 'charge', { movesMoney: true });
+      assert.ok(e.retryable && e.maybeReceived, `${status} after a charge`);
+      assert.ok(!(await unexpected('Op', new Response('x', { status }), 'token')).maybeReceived, `${status} on a token`);
+    }
+    for (const status of [400, 401, 409, 429]) {
+      const e = await unexpected('Op', new Response('x', { status }), 'charge', { movesMoney: true });
+      assert.ok(!e.maybeReceived, `${status} is an answer: the request was not processed`);
+    }
   });
 });
 

@@ -59,9 +59,9 @@ That said, Passerelle is open source (Apache 2.0): you are free to build your ow
 
 - **One API** for payments (collect) and payouts (send), normalized statuses and failure codes.
 - **Local simulator** of every operator, with a dashboard: test insufficient funds, wrong PIN, timeouts, flaky operator APIs and duplicate webhooks, offline.
-- **Signed webhooks** (HMAC-SHA256, replay protection) delivered at least once with automatic retries.
+- **Signed webhooks** (HMAC-SHA256, replay protection), sent again for a little over an hour while your server does not answer `2xx`.
 - **Idempotency keys** on every write. The key is reserved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one.
-- **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and emits exactly one final event.
+- **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and never emits two final events for it.
 - **Reconciliation (proposal under evaluation, not yet accepted)**: import official operator statements, match them against transactions and payment notifications, auto-resolve the safe status differences, and get a case queue with severity levels plus sealed, verifiable reports. See [docs/reconciliation.md](docs/reconciliation.md).
 - **Operator detection** from the phone number (Cameroon, Côte d'Ivoire and Kenya today, more countries welcome).
 - **A design system** of Web Components (`<pas-checkout>`, `<pas-amount>`...) that work in plain HTML, React, Vue, Angular and Svelte.
@@ -138,7 +138,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged and notified once. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`.
+Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged once and never gets two final events. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`.
 
 ## The simulator
 
@@ -202,13 +202,13 @@ sequenceDiagram
     loop until a final status
         P->>Op: status?
     end
-    P->>App: webhook payment.succeeded (signed, retried until 2xx)
+    P->>App: webhook payment.succeeded (signed, retried for a little over an hour)
 ```
 
 1. **Validate and route.** Passerelle checks the request, normalizes the phone number and picks the operator (guessed from the number when possible).
 2. **Initiate safely.** The call to the operator uses a reference derived from the Passerelle id. It is retried with backoff when the operator is down, but only for operators that deduplicate on that reference (MTN MoMo, Wave): for the others a retry could charge twice.
 3. **Follow up.** Passerelle polls the operator with growing intervals until the transaction succeeds, fails or expires.
-4. **Notify.** One normalized, signed event per final status, delivered at least once. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event.
+4. **Notify.** One normalized, signed event per final status. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event. Delivery has limits today: see [Webhooks](#webhooks).
 
 Passerelle never touches the money: funds go straight from the customer's wallet to your merchant account. It only orchestrates.
 
@@ -262,7 +262,7 @@ The `/reconciliation` page (served by `passerelle dev` and `passerelle start`) i
 
 ### Webhooks
 
-Events: `payment.succeeded`, `payment.failed`, `payment.expired`, and the same for `payout.*` and `refund.*`. A `*.unconfirmed` event may come first; exactly one final event follows. Each request carries a `Passerelle-Signature: t=<timestamp>,v1=<hmac>` header. Verify it with the raw body:
+Events: `payment.succeeded`, `payment.failed`, `payment.expired`, and the same for `payout.*` and `refund.*`. A `*.unconfirmed` event may come first. Passerelle never emits two final events for a transaction, but the same event can be delivered more than once, or missed: see below. Each request carries a `Passerelle-Signature: t=<timestamp>,v1=<hmac>` header. Verify it with the raw body:
 
 ```js
 import { verifySignature } from '@nativia/passerelle';
@@ -273,10 +273,12 @@ app.post('/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
     return res.sendStatus(400);
   }
   const event = JSON.parse(body);
-  // Delivery is at least once: deduplicate on event.id
+  // The same event can arrive more than once: deduplicate on event.id
   res.sendStatus(200);
 });
 ```
+
+**What delivery does today.** When your server does not answer a `2xx` within 10 seconds, `passerelle start` sends the event again with growing delays: seven attempts over about 73 minutes (`passerelle dev`: four attempts in about a minute). An event can arrive more than once, so deduplicate on its `id`. It can also be missed: when your server stays down longer than that, when Passerelle restarts while retries are waiting (they are kept in memory), or when it stops right after saving a final status. Treat the webhook as the fast path, and read a transaction with `GET` when you have not heard about it in time. A persistent delivery queue with retries over at least 72 hours is decided ([ADR 0016](docs/adr/0016-webhook-delivery.md)) but not built yet.
 
 A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhook-receiver.mjs).
 

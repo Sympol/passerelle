@@ -54,7 +54,7 @@ export async function handleApiRequest(o: ApiOptions, req: ApiRequest): Promise<
 
 async function route(o: ApiOptions, req: ApiRequest, out: Record<string, string>): Promise<{ status: number; body: unknown }> {
   const url = new URL(req.url || '/', 'http://localhost');
-  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const path = url.pathname;
   const method = req.method.toUpperCase();
   const json = () => parseJson(req.body ?? '');
   const account = o.account ?? DEFAULT_ACCOUNT;
@@ -62,7 +62,9 @@ async function route(o: ApiOptions, req: ApiRequest, out: Record<string, string>
   if (path === '/health') return { status: 200, body: { status: 'ok' } };
   if (!path.startsWith('/v1/')) throw new ApiError(404, 'not_found', `No route for ${method} ${path}`);
 
-  const [resource, id, action] = path.split('/').slice(2); // after "/v1"
+  const parts = path.split('/').slice(2); // after "/v1"
+  // Built-in routes have one to three segments, none empty: extra segments or a trailing slash match none of them.
+  const [resource, id, action] = parts.length <= 3 && !parts.includes('') ? parts : [];
 
   // Customer facing: what a checkout page may show, without the secret key.
   if (resource === 'checkout' && method === 'GET' && id && !action) return { status: 200, body: publicView(await o.engine.get(id)) };

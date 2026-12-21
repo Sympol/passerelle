@@ -56,9 +56,9 @@ Passerelle est toutefois open source (Apache 2.0) : vous êtes libre de dévelop
 
 - **Une seule API** pour encaisser des paiements et effectuer des versements, avec des statuts et des codes d'échec normalisés.
 - **Un simulateur local** pour tous les opérateurs, avec un tableau de bord : solde insuffisant, code secret incorrect, délai expiré, API opérateur instable, webhook reçu en double. Tout fonctionne hors ligne.
-- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), livrés au moins une fois avec de nouvelles tentatives automatiques en cas d'échec.
+- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant un peu plus d'une heure tant que votre serveur ne répond pas `2xx`.
 - **Des clés d'idempotence** : chaque clé est réservée avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle.
-- **Le suivi automatique** de chaque transaction jusqu'à son statut final, avec l'émission d'un seul événement final.
+- **Le suivi automatique** de chaque transaction jusqu'à son statut final, sans jamais émettre deux événements finaux pour elle.
 - **La réconciliation (proposition en cours d’évaluation, non encore acceptée)** : importez les relevés officiels des opérateurs, confrontez-les aux transactions et aux notifications, résolvez automatiquement les écarts de statut sûrs, puis traitez les cas par gravité et obtenez des rapports scellés et vérifiables. Voir [docs/reconciliation.md](docs/reconciliation.md).
 - **La détection de l'opérateur** à partir du numéro de téléphone (Cameroun, Côte d'Ivoire et Kenya pour l'instant, les contributions pour d'autres pays sont les bienvenues).
 - **Un design system** composé de Web Components (`<pas-checkout>`, `<pas-amount>`...) utilisables en HTML simple, React, Vue, Angular et Svelte.
@@ -95,6 +95,8 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
+Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie pendant un peu plus d'une heure (`passerelle dev` : quatre tentatives en une minute environ). Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre pendant ce temps : les nouvelles tentatives sont gardées en mémoire. Quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Une file d'envoi persistante, avec au moins 72 heures de tentatives, est décidée ([ADR 0016](docs/adr/0016-webhook-delivery.md)) mais pas encore construite.
+
 Avec Docker, depuis GitHub Container Registry (`:latest` correspond à la dernière version publiée, `:edge` suit `main`) :
 
 ```bash
@@ -113,7 +115,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité et notifié qu'une seule fois. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`.
+Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité qu'une seule fois et ne reçoit jamais deux événements finaux. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`.
 
 Les montants sont des entiers exprimés dans la plus petite unité de la devise, conformément à la norme ISO 4217 : le XAF et le XOF n'ont pas de décimales (`500` correspond à 500 FCFA), tandis que le KES en a deux (`50000` correspond à 500,00 KES).
 

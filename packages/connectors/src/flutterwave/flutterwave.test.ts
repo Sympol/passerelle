@@ -170,7 +170,9 @@ describe('Flutterwave connector (aggregator, mobile money)', () => {
     let answer: Response = new Response('busy', { status: 503 });
     const { fn } = mockFetch({ 'POST /v3/charges': () => answer });
     const c = new FlutterwaveConnector({ ...config, operator: 'mtn_momo', country: 'CM', fetch: fn });
-    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable);
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable && e.maybeReceived);
+    answer = new Response('slow down', { status: 429 });
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => e.retryable && !e.maybeReceived);
     answer = Response.json({ status: 'error', message: 'Invalid phone number' }, { status: 400 });
     await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && /400/.test(e.message));
     answer = Response.json({ status: 'error', message: 'Merchant not enabled for this method' });

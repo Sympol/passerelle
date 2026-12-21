@@ -261,8 +261,10 @@ webhooks:
     post:
       summary: A transaction became unconfirmed or reached a final status
       description: |
-        At least one `*.unconfirmed` may come before the final event: the delay passed and the
-        operator has not said whether money moved. Exactly one final event follows, possibly late.
+        At most one `*.unconfirmed` may come before the final event: the delay passed and the
+        operator has not said whether money moved. Passerelle never emits two final events for a
+        transaction; the final one can come late. The same event can be delivered more than once, or
+        missed: read the transaction when you have not heard about it in time.
       operationId: transactionEvent
       parameters:
         - in: header
@@ -274,7 +276,7 @@ webhooks:
           application/json:
             schema: { $ref: '#/components/schemas/Event' }
       responses:
-        '200': { description: 'Acknowledge with any 2xx, otherwise Passerelle retries' }
+        '200': { description: 'Acknowledge with any 2xx within 10 seconds, otherwise Passerelle retries for a little over an hour' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }

@@ -40,7 +40,7 @@ export interface SqliteStoreOptions {
  *
  * Ideal for a single server or a few processes on the same machine: the file survives
  * restarts, and `saveIfStatus` and `reserveIdempotency` are atomic, so two processes sharing
- * the file still charge and notify once. Use `:memory:` for tests.
+ * the file still charge once and never emit two final events. Use `:memory:` for tests.
  *
  * Older files are migrated in place when opened (see `MIGRATIONS`).
  */

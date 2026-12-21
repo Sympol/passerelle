@@ -11,4 +11,4 @@
 
 **Consequences.** The webhook dispatcher gains a persistent delivery queue in persistent stores. SDKs and docs ship a verification helper. The duplicate and late scenarios of the simulator become the conformance tests of this contract.
 
-**Status.** Accepted.
+**Status.** Accepted. Partly implemented: events are signed, carry a stable `id` and are retried with growing delays, but only for a little over an hour and in memory, so a restart loses the retries still waiting. Not built yet: the persistent delivery queue, the 72 hours of retries, marking an endpoint as failing and telling the merchant, replay, and the transaction's version in each event. The dispatcher only keeps its last 200 attempts, in memory.

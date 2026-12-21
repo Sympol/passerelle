@@ -136,7 +136,7 @@ export class FlutterwaveConnector implements Connector {
         ...(request.reference ? { meta: { reference: request.reference } } : {}),
       }),
     });
-    if (!res.ok) throw await unexpected('Flutterwave', res, 'charge');
+    if (!res.ok) throw await unexpected('Flutterwave', res, 'charge', { movesMoney: true });
     const body = (await res.json()) as FlwEnvelope<FlwTransaction>;
     if (body.status !== 'success') throw new ConnectorError(`Flutterwave charge refused: ${body.message ?? 'no message'}`, false);
     const auth = body.meta?.authorization;

@@ -36,8 +36,9 @@ SDKs while it is evaluated.
 
 Out of scope: creating a payment, payout or refund from a statement; changing a transaction
 between two final statuses (a later RFC may add corrections with their own event); requiring
-connectors to implement reconciliation; and enabling the feature for servers that do not ask
-for it.
+connectors to implement reconciliation; changing how a connector reports a success for another
+amount or currency than the one asked (RFC 0003); and enabling the feature for servers that do
+not ask for it.
 
 ## Motivation
 
@@ -224,6 +225,11 @@ Passerelle. A second final event would break the one-final-event contract (ADR 0
 RFC may add explicit corrections with a distinct event and event version (ADR 0016). The manual
 `apply: "operator_status"` path applies only to an `unconfirmed` transaction; the manual
 resolution endpoint offers no final-to-final change.
+
+An operator can also report a success for a different amount or currency than Passerelle
+asked. That is an `amount_mismatch` or `currency_mismatch` case. This RFC neither rewrites the
+amount nor changes a final status to match; the connector-level answer that reported such a
+payment as `failed` is RFC 0003.
 
 Automatic corrections also cover a refund that is `unconfirmed` internally while the statement
 says `succeeded`; the same proof and ambiguity rules apply. A statement that marks an

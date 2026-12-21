@@ -403,8 +403,8 @@ server.createContext("/passerelle/webhook", exchange -> {
 server.start();
 ```
 
-- **The same event can arrive multiple times**: process each `event.id()` only once (store processed identifiers; a payout or delivery is not idempotent in itself). Passerelle resends an event after any non-2xx response.
-- `payment.unconfirmed` / `payout.unconfirmed` / `refund.unconfirmed` are not failures: do not deliver, do not cancel. The final event follows. `event.type().isFinal()` distinguishes them.
+- **The same event can arrive multiple times**: process each `event.id()` only once (store processed identifiers; a payout or delivery is not idempotent in itself). Passerelle resends an event when your server does not answer a 2xx within 10 seconds, for a little over an hour (see [Handling webhooks](#handling-webhooks)).
+- `payment.unconfirmed` / `payout.unconfirmed` / `refund.unconfirmed` are not failures: do not deliver, do not cancel. Wait for the final event. `event.type().isFinal()` distinguishes them.
 - **Rotate a secret** without interruption: pass the old and new secret, `Webhook.parse(body, signature, oldSecret, newSecret)`, until the old one disappears.
 - `Webhook.parse(body, signature, Duration.ofSeconds(60), secret)` changes the accepted age. Keep the server clock accurate (NTP): the window is compared to `Instant.now()`.
 - `Webhook.sign(body, secret)` produces a valid header for your own tests, and `Webhook.sign(body, secret, Instant)` at a chosen instant. The secret is your webhook secret, not the API key: the client never needs the API key to read a webhook.
@@ -554,7 +554,7 @@ Never generate a new key simply because the response to the previous attempt was
 
 **Treat webhooks as notifications that may be sent multiple times.**
 
-Passerelle guarantees "at least once" delivery: the same event may therefore be received several times.
+The same event can arrive more than once: while your server does not answer 2xx, Passerelle sends it again, for a little over an hour. It can also be missed, for example when Passerelle restarts while retries are still waiting: they are kept in memory. When you have not heard about a transaction in time, read it with `getPayment(id)`, `getPayout(id)` or `getRefund(id)`.
 
 To handle these notifications correctly, follow these steps:
 

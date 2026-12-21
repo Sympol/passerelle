@@ -172,10 +172,23 @@ Automatic corrections also cover a refund that is open internally while the stat
 first one. It therefore becomes a case for a person, never an automatic correction. This is a
 change to the reference implementation, which currently allows that automatic move too.
 
+The same restriction applies to a manual resolution: `apply: "operator_status"` must not move
+an open refund to `failed` or `expired`, because that would also release the amount held in
+`amount_refunded`. A person can close the case with `apply: "none"`, leaving the status, or wait
+for the operator's own status through the normal refresh or polling path. Only an operator's
+own final status, handled by the normal lifecycle, releases `amount_refunded`. Reconciliation —
+automatic or manual — never does. The reference implementation currently applies the manual
+correction and lowers `amount_refunded`; this must change before acceptance.
+
 The automatic step can be turned off inside an enabled deployment:
 `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` (proposed; the engine already has an
 `autoResolve` option) leaves import, matching, cases and reports working while every status
-change waits for a person.
+change waits for a person. The deployment setting is a ceiling, not a default: a run request
+may send `auto_resolve: false` to be stricter for that run, but `auto_resolve: true` never turns
+automation on when the server set it to false. The effective policy requires both the server
+setting and the request's choice to allow it. The reference implementation currently spreads
+the run request into the engine and lets `auto_resolve: true` override the setting; this is a
+defect to fix before acceptance.
 
 We weighed refusing a refund on a payment whose `succeeded` comes from automatic reconciliation.
 We do not propose that guard: the feature exists to recover these payments, and the controls
@@ -334,9 +347,10 @@ adapter with a fixture test, owned with the connector it belongs to.
 - **Refunds are money out.** A payment made `succeeded` by automatic reconciliation stays
   refundable: the point of the feature is to recover a payment the operator confirms before
   the customer can be refunded. The `reconciliation` scope, RFC 0001's spending limits and the
-  optional `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` are the controls. Automatic
-  resolution never moves a refund to `failed` or `expired` (section 4), because that would free
-  `amount_refunded` for another refund.
+  optional `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` are the controls. Reconciliation,
+  automatic or manual, never moves an open refund to `failed` or `expired` from a statement
+  (section 4), because that would free `amount_refunded` for another refund; only the
+  operator's own status does.
 - **Spending limits (RFC 0001 rev 3).** We adopt its one-way rule: a statement, a notification
   or a resolution can make an amount count again, never free one. `commitCase` updates the
   spend reservation in the same database transaction as the case, transaction, transition and
@@ -408,10 +422,11 @@ adapter with a fixture test, owned with the connector it belongs to.
    a merchant can rely on?
 6. **Automatic and manual corrections.** We propose exposing the engine's `autoResolve` option
    as `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` (true by default inside an enabled
-   deployment). Should a payment succeeded by automatic reconciliation be refundable without
-   further review? We propose yes, with the money-moving scope and the spending limits as the
-   control (Security). Should `apply: "operator_status"` on a final transaction be enabled by
-   default, or require an explicit configuration or a second approver?
+   deployment), with the server value as a ceiling over any per-run `auto_resolve` option.
+   Should a payment succeeded by automatic reconciliation be refundable without further
+   review? We propose yes, with the money-moving scope and the spending limits as the control
+   (Security). Should `apply: "operator_status"` on a final transaction be enabled by default,
+   or require an explicit configuration or a second approver?
 7. **Volume and pagination.** What are the limits for a large merchant — statement size, run
    duration, pagination of cases and reports, and archive of old reports? The current matcher
    loads all transactions of one account/operator.
@@ -441,10 +456,10 @@ the reference implementation meanwhile. ADR 0017 and ADR 0018 move to Accepted w
 3. **Engine, cases, sealed reports and scheduler** — reconciliation engine, case lifecycle,
    atomic `commitCase` (with the spend reservation when RFC 0001 is accepted), report sealing,
    retries and leases.
-   Tests also pin the refund policy: a payment whose success came from automatic reconciliation
-   stays refundable; an open refund never moves to `failed` or `expired` automatically; and
-   `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` leaves every reconciliation finding open until
-   a person resolves it.
+   Tests also pin the policy: a payment whose success came from automatic reconciliation stays
+   refundable; an open refund is never moved to `failed` or `expired` by reconciliation,
+   automatic or manual; and `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` leaves every
+   reconciliation finding open to a person, even when the run request sends `auto_resolve: true`.
 4. **Server API** — `/v1/reconciliation` routes and `spec/reconciliation.openapi.yaml`.
 5. **Console and operations** — `/reconciliation` page, CLI scheduling, environment reference,
    `docs/reconciliation.md`, README entries and ADRs.

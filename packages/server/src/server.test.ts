@@ -227,6 +227,33 @@ describe('Refunds over HTTP', () => {
     const tooMuch = await call(`/v1/payments/${created.id}/refunds`, { method: 'POST', body: JSON.stringify({ amount: 5000 }) });
     assert.equal(tooMuch.status, 400);
   });
+
+  it('answers 404 to paths with extra segments, empty segments or a trailing slash, and creates nothing', async () => {
+    const created = (await (
+      await call('/v1/payments', { method: 'POST', body: JSON.stringify({ amount: 3000, currency: 'XAF', phone: '+237670000000' }) })
+    ).json()) as { id: string };
+    for (let i = 0; i < 100 && (await engine.get(created.id)).status === 'pending'; i++) await new Promise((r) => setTimeout(r, 10));
+    const payments = async () => ((await (await call('/v1/payments?limit=1000')).json()) as { data: unknown[] }).data.length;
+    const before = await payments();
+
+    const refund = JSON.stringify({ amount: 1000 });
+    for (const [method, path] of [
+      ['POST', `/v1/payments/${created.id}/refunds/extra`],
+      ['POST', `/v1/payments/${created.id}/refunds/`],
+      ['GET', `/v1/payments/${created.id}/transitions/extra`],
+      ['POST', '/v1/payments//refunds'],
+      ['GET', `/v1/checkout/${created.id}//extra`],
+      ['GET', '/v1/payments/'],
+      ['GET', '/health/'],
+    ] as const) {
+      const res = await call(path, { method, ...(method === 'POST' ? { body: refund } : {}) });
+      assert.equal(res.status, 404, `${method} ${path}`);
+      assert.equal(((await res.json()) as { error: { type: string } }).error.type, 'not_found', `${method} ${path}`);
+    }
+
+    assert.deepEqual(((await (await call(`/v1/payments/${created.id}/refunds`)).json()) as { data: unknown[] }).data, []);
+    assert.equal(await payments(), before);
+  });
 });
 
 describe('accounts and history (ADR 0014, 0015)', () => {

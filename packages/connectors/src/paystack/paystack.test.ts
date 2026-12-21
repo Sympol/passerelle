@@ -55,7 +55,7 @@ describe('Paystack connector (aggregator, mobile money)', () => {
       amount: 1550,
       currency: 'GHS',
       reference: 'pay-01JTEST',
-      mobile_money: { phone: '233540000000', provider: 'mtn' },
+      mobile_money: { phone: '0540000000', provider: 'mtn' },
       metadata: { reference: 'order-42' },
     });
   });
@@ -65,13 +65,15 @@ describe('Paystack connector (aggregator, mobile money)', () => {
     const gh = new PaystackConnector({ secretKey: 'sk_live_x', customerEmail: 'a@example.com', operator: 'airtel_money', country: 'GH', fetch: fn });
     assert.equal(gh.livemode, true);
     await gh.initiate(req({ reference: null }));
-    assert.equal(calls[0]!.body.mobile_money.provider, 'tgo');
+    assert.equal(calls[0]!.body.mobile_money.provider, 'atl');
+    assert.equal(calls[0]!.body.mobile_money.phone, '0540000000', 'Ghana in local form');
     assert.equal(calls[0]!.body.metadata, undefined);
 
     const ke = new PaystackConnector({ ...config, operator: 'mpesa', country: 'KE', fetch: fn });
     assert.deepEqual(ke.currencies, ['KES']);
-    await ke.initiate(req({ currency: 'KES', amount: 2500 }));
+    await ke.initiate(req({ currency: 'KES', amount: 2500, phone: '+254722000000' }));
     assert.equal(calls[1]!.body.mobile_money.provider, 'mpesa');
+    assert.equal(calls[1]!.body.mobile_money.phone, '+254722000000', 'Kenya with its country code and +');
     assert.equal(calls[1]!.body.currency, 'KES');
   });
 
@@ -162,7 +164,9 @@ describe('Paystack connector (aggregator, mobile money)', () => {
     answer = Response.json({ status: false, message: 'Invalid phone number' }, { status: 400 });
     await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && /400/.test(e.message));
     answer = Response.json({ status: false, message: 'Duplicate Transaction Reference', code: 'duplicate_reference' });
-    await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && /Duplicate/.test(e.message));
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && e.maybeReceived && /Duplicate/.test(e.message));
+    answer = Response.json({ status: false, message: 'Duplicate Transaction Reference' }, { status: 400 });
+    await assert.rejects(c.initiate(req()), (e: ConnectorError) => !e.retryable && e.maybeReceived);
   });
 
   it('maps gateway reasons to failure codes and keeps unknown ones as operator_error', () => {

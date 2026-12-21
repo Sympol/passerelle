@@ -10,7 +10,7 @@ This connector follows [writing an aggregator connector](writing-an-aggregator-c
 
 | Country | Currency | Operators | Paystack `provider` |
 | --- | --- | --- | --- |
-| Ghana (`GH`) | GHS | MTN MoMo (`mtn`), AirtelTigo (`tgo`) | `mtn`, `tgo` |
+| Ghana (`GH`) | GHS | MTN MoMo (`mtn`), AirtelTigo (`atl`) | `mtn`, `atl` |
 | Kenya (`KE`) | KES | M-Pesa | `mpesa` |
 
 This table comes from [`design/connectors/connectors.json`](../../design/connectors/connectors.json), the single source the connector reads.
@@ -22,9 +22,9 @@ This table comes from [`design/connectors/connectors.json`](../../design/connect
 3. The customer confirms the prompt on their phone.
 4. Passerelle asks Paystack for the status by that reference until it is final. It checks that the **amount and currency** match what you asked before it reports success, then sends your signed webhook.
 
-If Paystack's answer to the charge is lost (timeout, cut connection), Passerelle looks the transaction up by reference instead of reporting a failure that may be false ([ADR 0014](../adr/0014-state-machine-v2.md)). A reused reference is refused by Paystack (`duplicate_reference`), which does not mean the first charge failed, so the connector does not set `idempotentInitiate`: Passerelle never retries a charge on its own.
+If Paystack's answer to the charge is lost (timeout, cut connection), Passerelle looks the transaction up by reference instead of reporting a failure that may be false ([ADR 0014](../adr/0014-state-machine-v2.md)). A reused reference is refused by Paystack (`duplicate_reference`). The connector treats that refusal as a lost answer, not a failure: the engine looks the transaction up by reference. The connector does not set `idempotentInitiate`, because Paystack does not document that refusal for `/charge`, and Passerelle never retries a charge on its own.
 
-A payment Paystack does not know yet stays `pending`. Statuses Paystack does not document as final (`abandoned`, `ongoing`, `queued`, `processing`...) also stay `pending`; the payment expires on Passerelle's side.
+A payment Paystack does not know yet stays `pending`. Statuses Paystack does not document as final (`abandoned`, `ongoing`, `queued`, `processing`...) also stay `pending`. At the end of its delay (5 minutes by default), a payment that is still `pending` becomes `unconfirmed`, and Passerelle keeps checking it for 24 hours by default ([ADR 0014](../adr/0014-state-machine-v2.md)). Passerelle never sets `expired` on its own.
 
 ## Configuration
 
@@ -56,6 +56,6 @@ Use an `sk_test_...` key: the connector reports `livemode: false`. Use simulator
 ## Known limits
 
 - Mobile money only. Payouts and refunds are refused with a non retryable error.
-- Not tested against a live Paystack account yet. The phone is sent without its `+` (`233540000000`), and the provider slugs (`mtn`, `tgo`, `mpesa`) come from Paystack's documentation; a sandbox run should confirm both.
+- Not tested against a live Paystack account yet. The phone follows Paystack's examples: local form for Ghana (`0540000000`), with the country code and `+` for Kenya (`+254722000000`). A sandbox run should confirm both the phone format and the provider slugs (`mtn`, `atl`, `mpesa`).
 - `currency` is sent with each charge; the public OpenAPI description of `POST /charge` does not list it, so check it in a sandbox run.
 - The failure reasons are matched on Paystack's free text (`gateway_response`); unknown reasons become `operator_error`.

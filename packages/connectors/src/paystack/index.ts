@@ -29,7 +29,7 @@ export interface PaystackConfig {
 
 /** Paystack's mobile money `provider` slug for each operator the registry lists. */
 const PROVIDER: Record<string, Partial<Record<Operator, string>>> = {
-  GH: { mtn_momo: 'mtn', airtel_money: 'tgo' },
+  GH: { mtn_momo: 'mtn', airtel_money: 'atl' },
   KE: { mpesa: 'mpesa' },
 };
 
@@ -39,6 +39,20 @@ const PROVIDER: Record<string, Partial<Record<Operator, string>>> = {
  */
 export function paystackReference(requestId: string): string {
   return requestId.replace(/[^A-Za-z0-9.=-]/g, '-');
+}
+
+/**
+ * The phone in the form Paystack's examples show: Ghana in local form (`0551234987`), Kenya with its
+ * country code and `+` (`+254722000000`). Passerelle gives E.164 numbers.
+ */
+export function paystackPhone(phone: string, country: string): string {
+  if (country === 'GH' && phone.startsWith('+233')) return `0${phone.slice(4)}`;
+  return phone;
+}
+
+/** Paystack refuses a reference it already holds: the first charge may be live, so the outcome is unknown. */
+function isDuplicateReference(...parts: (string | undefined)[]): boolean {
+  return parts.some((p) => p !== undefined && /duplicate_reference|duplicate transaction reference/i.test(p));
 }
 
 /** What Paystack writes in `gateway_response` when a charge fails, mapped to a FailureCode. */
@@ -92,6 +106,7 @@ export class PaystackConnector implements Connector {
   // not mean the first charge failed. The engine never retries a failed initiation; lost answers go to
   // findByRequestId, which looks the existing transaction up.
   private readonly provider: string;
+  private readonly country: string;
   private readonly baseUrl: string;
   private readonly http: typeof fetch;
 
@@ -101,6 +116,7 @@ export class PaystackConnector implements Connector {
     if (!provider) throw new Error(`Paystack: no mobile money provider slug for ${config.operator} in ${route.country}`);
     this.operator = config.operator;
     this.provider = provider;
+    this.country = route.country;
     this.currencies = [route.currency];
     this.livemode = !config.secretKey.startsWith('sk_test_');
     this.name = `${config.operator} via Paystack (${route.country})`;
@@ -119,13 +135,21 @@ export class PaystackConnector implements Connector {
         amount: request.amount,
         currency: request.currency,
         reference: paystackReference(request.id),
-        mobile_money: { phone: request.phone.replace(/^\+/, ''), provider: this.provider },
+        mobile_money: { phone: paystackPhone(request.phone, this.country), provider: this.provider },
         ...(request.reference ? { metadata: { reference: request.reference } } : {}),
       }),
     });
-    if (!res.ok) throw await unexpected('Paystack', res, 'charge');
-    const body = (await res.json()) as PsEnvelope<PsTransaction>;
-    if (!body.status) throw new ConnectorError(`Paystack charge refused: ${body.message ?? 'no message'}`, false);
+    if (!res.ok) {
+      // Paystack documents this refusal as a 400 on /transaction/initialize; the charge path may answer it the same way.
+      const text = await res.clone().text();
+      if (isDuplicateReference(text)) throw this.duplicate(text);
+      throw await unexpected('Paystack', res, 'charge');
+    }
+    const body = (await res.json()) as PsEnvelope<PsTransaction> & { code?: string };
+    if (!body.status) {
+      if (isDuplicateReference(body.code, body.message)) throw this.duplicate(body.message ?? '');
+      throw new ConnectorError(`Paystack charge refused: ${body.message ?? 'no message'}`, false);
+    }
     const operatorReference = body.data?.id != null ? String(body.data.id) : request.id;
     if (body.data?.status === 'failed') return this.failed(operatorReference, body.data);
     // `pending`, `send_otp`, `pay_offline`...: the customer still has to confirm on the phone.
@@ -181,6 +205,11 @@ export class PaystackConnector implements Connector {
       };
     }
     return { operatorReference, status: 'succeeded' };
+  }
+
+  /** Not a failure: the charge may exist under our reference, so the engine looks it up (maybeReceived). */
+  private duplicate(detail: string): ConnectorError {
+    return new ConnectorError(`Paystack refused a reused reference (duplicate_reference): ${detail.slice(0, 200)}`, false, undefined, true);
   }
 
   private failed(operatorReference: string, tx: PsTransaction): ConnectorResult {

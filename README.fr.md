@@ -168,7 +168,7 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Agrégateur (mobile money uniquement) | Opérateurs | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
 | Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroun, Côte d'Ivoire, Sénégal, Mali, Ghana, Ouganda, Rwanda, Zambie, Kenya, Tanzanie | oui | prévu | expérimental · [guide](docs/connectors/flutterwave.md) |
-| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | oui | | expérimental · [guide](docs/connectors/paystack.md) |
 | Notch Pay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
@@ -298,7 +298,8 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [x] Simulateur local avec 14 scénarios, dont les réponses perdues, les pannes et les webhooks en retard, ainsi qu'un tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
 - [x] Mobile money via Flutterwave, premier connecteur agrégateur (expérimental)
-- [ ] Connecteurs Paystack, Notch Pay et Campay (mobile money)
+- [x] Mobile money via Paystack au Ghana et au Kenya (expérimental)
+- [ ] Connecteurs Notch Pay et Campay (mobile money)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
 - [x] Design system : tokens, Web Components, tableau de bord et site web
 - [ ] Validation de chaque connecteur sur de véritables environnements de test

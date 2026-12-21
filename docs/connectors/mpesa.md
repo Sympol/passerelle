@@ -35,6 +35,7 @@ Then create a payment in `KES` for a Kenyan number, for example the Daraja test 
 ## Known limits
 
 * B2C payouts are on the roadmap.
+* An HTTP 5xx answer to the STK push is reported as an error, and nothing is kept. Passerelle cannot look an STK push up by its own id, so keeping it would leave the payment open for good, even when the 5xx was a refusal. If a prompt did reach the customer, find the payment in the M-Pesa portal by its `AccountReference`.
 * Daraja has no idempotency key: if the network drops right after an STK push is sent, a retry can send a second prompt (the customer still has to confirm each one).
 * Verified `2026-12-16` against Daraja sandbox (short code `174379`): tested OAuth, STK push initiation, minor-unit handling (`100` minor units = `1 KES`), idempotency behavior, `1037` (`expired` / `timeout`) polling resolution on `+254708374149`, and live-handset STK prompts (`ResultCode: 0` and `1032` callbacks via ngrok); real-MSISDN sandbox deductions were refunded by Safaricom.
 

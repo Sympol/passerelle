@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
 import type { Currency, FailureCode } from '@nativia/passerelle-core';
-import { send } from '../http.js';
+import { send, unexpected } from '../http.js';
 
 /**
  * MTN MoMo Collection API (requesttopay), and Disbursement API (transfer) for payouts. Status: experimental.
@@ -96,13 +96,13 @@ export class MtnMomoConnector implements Connector {
           { ...amount, payee: { partyIdType: 'MSISDN', partyId: msisdn }, payerMessage: request.id, payeeNote: messageFrom(request.description, 'Payout') };
     const res = await this.call(product, 'POST', PATHS[product], { headers: { 'X-Reference-Id': referenceId }, body });
     if (res.status === 202 || res.status === 409) return { operatorReference: referenceId, status: 'pending' };
-    throw await this.unexpected(res);
+    throw await unexpected('MTN', res, 'request', { movesMoney: true });
   }
 
   async getStatus(request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
     const product = this.productFor(request);
     const res = await this.call(product, 'GET', `${PATHS[product]}/${operatorReference}`);
-    if (res.status !== 200) throw await this.unexpected(res);
+    if (res.status !== 200) throw await unexpected('MTN', res);
     return this.parseStatus(res, operatorReference, product);
   }
 
@@ -130,7 +130,7 @@ export class MtnMomoConnector implements Connector {
     const referenceId = uuidFrom(request.id);
     const res = await this.call(product, 'GET', `${PATHS[product]}/${referenceId}`);
     if (res.status === 404) return null;
-    if (res.status !== 200) throw await this.unexpected(res);
+    if (res.status !== 200) throw await unexpected('MTN', res);
     return this.parseStatus(res, referenceId, product);
   }
 
@@ -155,7 +155,7 @@ export class MtnMomoConnector implements Connector {
       method: 'POST',
       headers: { Authorization: `Basic ${basic}`, 'Ocp-Apim-Subscription-Key': subscriptionKey },
     });
-    if (res.status !== 200) throw await this.unexpected(res, `${product} token`);
+    if (res.status !== 200) throw await unexpected('MTN', res, `${product} token`);
     const body = (await res.json()) as { access_token: string; expires_in: number };
     this.tokens[product] = { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 };
     return body.access_token;
@@ -178,12 +178,6 @@ export class MtnMomoConnector implements Connector {
 
   private send(url: string, init: RequestInit): Promise<Response> {
     return send(this.http, url, init);
-  }
-
-  private async unexpected(res: Response, step = 'request'): Promise<ConnectorError> {
-    const text = await res.text().catch(() => '');
-    const retryable = res.status >= 500 || res.status === 429;
-    return new ConnectorError(`MTN ${step} failed with HTTP ${res.status} ${text.slice(0, 200)}`.trim(), retryable);
   }
 }
 

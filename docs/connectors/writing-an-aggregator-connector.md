@@ -54,7 +54,7 @@ Copy `flutterwave.test.ts`. With a mocked `fetch`, cover:
 - the routes: every route of the registry builds a connector, and an unknown operator or country is refused;
 - every status, the amount and currency check, and an unknown status staying `pending`;
 - a timeout during the charge (`maybeReceived`), then `findByRequestId` returning `null`, then the transaction;
-- 5xx and 429 retryable, 4xx final;
+- 5xx and 429 retryable, 4xx final, and a 5xx to the charge `maybeReceived` (`unexpected(..., { movesMoney: true })`) while a 429 is not;
 - one end to end run through the `Engine`, from `pending` to `succeeded`.
 
 ## 5. Wire and document it

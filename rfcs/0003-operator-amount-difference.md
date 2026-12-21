@@ -1,6 +1,6 @@
 # RFC 0003: Report a different amount or currency from the operator as unconfirmed
 
-**Status:** draft, not yet submitted · **Discussion:** to add after opening the RFC discussion · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95)
+**Status:** in discussion · **Discussion:** [RFC 0003](https://github.com/nativia-co/passerelle/discussions/99) · **Comments until:** 2027-01-04 · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95)
 
 ## Summary
 
@@ -205,3 +205,4 @@ payment the merchant keeps deserves one, and what its refundable amount is.
 ## History
 
 - 2026-12-21 — first draft, from the comment in #92 and the merged amount rule in #95.
+- 2026-12-21 — opened the RFC discussion [#99](https://github.com/nativia-co/passerelle/discussions/99); comments until 2027-01-04.

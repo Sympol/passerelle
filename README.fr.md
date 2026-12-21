@@ -168,7 +168,7 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Agrégateur (mobile money uniquement) | Opérateurs | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
 | Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroun, Côte d'Ivoire, Sénégal, Mali, Ghana, Ouganda, Rwanda, Zambie, Kenya, Tanzanie | oui | prévu | expérimental · [guide](docs/connectors/flutterwave.md) |
-| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | oui | | expérimental · [guide](docs/connectors/paystack.md) |
 | Notch Pay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
@@ -298,7 +298,8 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [x] Simulateur local avec 14 scénarios, dont les réponses perdues, les pannes et les webhooks en retard, ainsi qu'un tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
 - [x] Mobile money via Flutterwave, premier connecteur agrégateur (expérimental)
-- [ ] Connecteurs Paystack, Notch Pay et Campay (mobile money)
+- [x] Mobile money via Paystack au Ghana et au Kenya (expérimental)
+- [ ] Connecteurs Notch Pay et Campay (mobile money)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
 - [x] Design system : tokens, Web Components, tableau de bord et site web
 - [ ] Validation de chaque connecteur sur de véritables environnements de test
@@ -325,17 +326,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 
 Chaque contribution compte : un connecteur pour votre pays, un correctif, une traduction ou un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
 
-**Par où commencer ?** Chacune de ces issues est courte, indique où intervenir et précise ce qui permettra de considérer le travail comme terminé :
-
-| Issue | Ce que vous modifierez |
-| --- | --- |
-| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du moteur, avec une source |
-| [#15 Textes en swahili pour l'interface de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes destinés aux clients, sur le web et Android |
-| [#17 Partager une requête du playground avec un lien](https://github.com/nativia-co/passerelle/issues/17) | Le playground du site |
-| [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
-| [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
-| [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#5 Tester Orange Money sur son environnement de test](https://github.com/nativia-co/passerelle/issues/5) | Un compte marchand Orange Money et un compte rendu |
+**Par où commencer ?** Les [issues pour débuter](https://github.com/nativia-co/passerelle/contribute) sont courtes, indiquent où intervenir et précisent ce qui permettra de considérer le travail comme terminé. Cette page de GitHub n'affiche que celles qui sont encore ouvertes ; leurs titres sont en anglais, mais vous pouvez y répondre en français.
 
 Commentez l'issue pour signaler que vous souhaitez vous en charger. Cela évitera que deux personnes travaillent sur la même tâche. Consultez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation se résume à un `npm install`.
 

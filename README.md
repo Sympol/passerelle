@@ -291,7 +291,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Aggregator (mobile money only) | Operators reached | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
 | Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroon, Côte d'Ivoire, Senegal, Mali, Ghana, Uganda, Rwanda, Zambia, Kenya, Tanzania | yes | planned | experimental · [guide](docs/connectors/flutterwave.md) |
-| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | yes | | experimental · [guide](docs/connectors/paystack.md) |
 | Notch Pay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
@@ -421,7 +421,7 @@ Preview, Java 11 and newer, on [Maven Central](https://central.sonatype.com/arti
 | Package | Role |
 | --- | --- |
 | [`packages/core`](packages/core) | Domain, ports and the engine. No I/O of its own |
-| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa and Flutterwave adapters |
+| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa, Flutterwave and Paystack adapters |
 | [`packages/simulator`](packages/simulator) | Offline operators, scenarios, test helpers |
 | [`packages/server`](packages/server) | HTTP API and signed webhook delivery |
 | [`packages/client`](packages/client) | JavaScript client, generated from the OpenAPI contract |
@@ -446,7 +446,8 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Local simulator with 14 scenarios, including lost answers, outages and late webhooks and a dashboard
 - [x] Collections for MTN MoMo, Orange Money, Wave and M-Pesa (experimental)
 - [x] Flutterwave mobile money, the first aggregator connector (experimental)
-- [ ] Paystack, Notch Pay and Campay connectors (mobile money)
+- [x] Paystack mobile money in Ghana and Kenya (experimental)
+- [ ] Notch Pay and Campay connectors (mobile money)
 - [x] Redirect flows (`next_action`) with a simulated customer page
 - [x] Design system: tokens, Web Components, dashboard and website
 - [ ] Validation of each connector against real sandboxes
@@ -479,17 +480,7 @@ Passerelle handles payment flows. Please report vulnerabilities privately, as de
 
 Contributions of every size are welcome: a connector for your country, a fix, a translation, a test. No operator account is needed: the simulator covers every flow. Issues and pull requests in French are welcome too.
 
-**Start here.** Each of these issues is small, explains where to look and says when it is done:
-
-| Issue | What you will touch |
-| --- | --- |
-| [#12 Phone prefixes for Senegal](https://github.com/nativia-co/passerelle/issues/12) | One table in the core, with a source |
-| [#15 Swahili text for the payment sheet](https://github.com/nativia-co/passerelle/issues/15) | Customer copy, web and Android |
-| [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
-| [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
-| [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
-| [#24 Paystack connector](https://github.com/nativia-co/passerelle/issues/24), Notch Pay and Campay (same label) | One aggregator connector, with Flutterwave as the model |
-| [#5 Test Orange Money against its sandbox](https://github.com/nativia-co/passerelle/issues/5) | An Orange Money merchant account and a report |
+**Start here.** The [good first issues](https://github.com/nativia-co/passerelle/contribute) are small, explain where to look and say when they are done. GitHub's page lists only the ones still open.
 
 Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.
 

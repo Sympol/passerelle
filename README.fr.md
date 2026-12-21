@@ -326,17 +326,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 
 Chaque contribution compte : un connecteur pour votre pays, un correctif, une traduction ou un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
 
-**Par où commencer ?** Chacune de ces issues est courte, indique où intervenir et précise ce qui permettra de considérer le travail comme terminé :
-
-| Issue | Ce que vous modifierez |
-| --- | --- |
-| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du moteur, avec une source |
-| [#15 Textes en swahili pour l'interface de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes destinés aux clients, sur le web et Android |
-| [#17 Partager une requête du playground avec un lien](https://github.com/nativia-co/passerelle/issues/17) | Le playground du site |
-| [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
-| [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
-| [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#5 Tester Orange Money sur son environnement de test](https://github.com/nativia-co/passerelle/issues/5) | Un compte marchand Orange Money et un compte rendu |
+**Par où commencer ?** Les [issues pour débuter](https://github.com/nativia-co/passerelle/contribute) sont courtes, indiquent où intervenir et précisent ce qui permettra de considérer le travail comme terminé. Cette page de GitHub n'affiche que celles qui sont encore ouvertes ; leurs titres sont en anglais, mais vous pouvez y répondre en français.
 
 Commentez l'issue pour signaler que vous souhaitez vous en charger. Cela évitera que deux personnes travaillent sur la même tâche. Consultez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation se résume à un `npm install`.
 

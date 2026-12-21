@@ -480,17 +480,7 @@ Passerelle handles payment flows. Please report vulnerabilities privately, as de
 
 Contributions of every size are welcome: a connector for your country, a fix, a translation, a test. No operator account is needed: the simulator covers every flow. Issues and pull requests in French are welcome too.
 
-**Start here.** Each of these issues is small, explains where to look and says when it is done:
-
-| Issue | What you will touch |
-| --- | --- |
-| [#12 Phone prefixes for Senegal](https://github.com/nativia-co/passerelle/issues/12) | One table in the core, with a source |
-| [#15 Swahili text for the payment sheet](https://github.com/nativia-co/passerelle/issues/15) | Customer copy, web and Android |
-| [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
-| [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
-| [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
-| [#24 Paystack connector](https://github.com/nativia-co/passerelle/issues/24), Notch Pay and Campay (same label) | One aggregator connector, with Flutterwave as the model |
-| [#5 Test Orange Money against its sandbox](https://github.com/nativia-co/passerelle/issues/5) | An Orange Money merchant account and a report |
+**Start here.** The [good first issues](https://github.com/nativia-co/passerelle/contribute) are small, explain where to look and say when they are done. GitHub's page lists only the ones still open.
 
 Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.
 

@@ -79,9 +79,15 @@ async function route(o: ApiOptions, req: ApiRequest, out: Record<string, string>
 
   authenticate(req, o.apiKey);
 
-  if (resource === 'reconciliation') {
+  if (parts[0] === 'reconciliation') {
+    const segments = parts.slice(1);
+    // Reconciliation routes go up to /<head>/<id>/<action>. Extra, empty or trailing
+    // segments must not fall into a shorter route (same rule as the rest of the API).
+    if (segments.length > 3 || segments.includes('')) {
+      throw new ApiError(404, 'not_found', `No route for ${method} ${path}`);
+    }
     if (!o.reconciliation) throw new ApiError(404, 'not_found', 'Reconciliation is not configured on this server');
-    return handleReconciliationApi(o.reconciliation, account, method, path.split('/').slice(3), url, json);
+    return handleReconciliationApi(o.reconciliation, account, method, segments, url, json);
   }
 
   if (resource === 'operators' && method === 'GET' && !id) {

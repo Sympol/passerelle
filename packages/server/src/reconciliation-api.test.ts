@@ -92,6 +92,20 @@ describe('reconciliation HTTP API', () => {
     assert.equal(unknown.status, 404);
   });
 
+  test('rejects extra, empty and trailing segments in reconciliation routes', async () => {
+    const { call } = await fixture();
+    for (const path of [
+      '/v1/reconciliation/statements/',
+      '/v1/reconciliation//formats',
+      '/v1/reconciliation/cases/case_x/acknowledge/extra',
+      '/v1/reconciliation/runs/run_x/audit/',
+    ]) {
+      const res = await call(path);
+      assert.equal(res.status, 404, path);
+      assert.equal((res.body as { error: { type: string } }).error.type, 'not_found', path);
+    }
+  });
+
   test('imports a statement idempotently, ingests a notification, runs and reports end to end', async () => {
     const { call } = await fixture();
     const formats = await call('/v1/reconciliation/formats');

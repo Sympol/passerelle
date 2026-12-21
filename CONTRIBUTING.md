@@ -10,6 +10,7 @@ Thank you for helping make mobile money easy to integrate for every developer. I
 - **Add phone prefixes** for your country in `packages/core/src/domain/phone.ts`, with a source.
 - **Improve the docs** or translate them.
 - **Pick an issue** labeled `good first issue` or `help wanted`.
+- **Give your opinion on an RFC**, a proposed change to the API: the debate happens in the [RFC category](https://github.com/nativia-co/passerelle/discussions/categories/rfc) of Discussions.
 
 ## Claiming an issue
 
@@ -56,7 +57,7 @@ Tests live next to the code they test (`*.test.ts`) and run with `node:test`.
 
 ## Pull requests
 
-1. Open an issue first for large changes, so we agree on the approach.
+1. Open an issue first for large changes, so we agree on the approach. A change to the public API goes through an RFC: see [rfcs/README.md](rfcs/README.md).
 2. Keep pull requests focused: one connector or one fix at a time.
 3. Start the title with the kind of change and the part it touches ([Conventional Commits](https://www.conventionalcommits.org)): `feat(core): add Kenya phone prefixes`, `fix(connectors): ...`, `docs(mpesa): ...`. Also `test`, `ci`, `refactor` and `chore`.
 4. Add tests. Connectors are tested with a mocked `fetch`, never with real credentials.

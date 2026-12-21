@@ -382,14 +382,18 @@ export class Engine {
   private async initiateWithRetry(connector: Connector, request: ConnectorRequest): Promise<ConnectorResult | null> {
     const retries = connector.idempotentInitiate ? (this.options.initiateRetries ?? 3) : 0;
     const baseDelay = this.options.initiateRetryDelayMs ?? 500;
+    // Once any attempt may have reached the operator, a later error (a 401, a 409 for a reference
+    // it already has) does not prove nothing moved.
+    let maybeReceived = false;
     for (let attempt = 0; ; attempt++) {
       try {
         return await connector.initiate(request);
       } catch (err) {
+        if (err instanceof ConnectorError && err.maybeReceived) maybeReceived = true;
         const retryable = err instanceof ConnectorError && err.retryable;
         if (!retryable || attempt >= retries) {
           const message = err instanceof Error ? err.message : String(err);
-          if (err instanceof ConnectorError && err.maybeReceived) {
+          if (maybeReceived) {
             // The operator may have the request: failing now could hide a debit (ADR 0014).
             this.log.warn(`${connector.name}: no answer (${message}), the outcome will be confirmed with the operator`);
             return null;

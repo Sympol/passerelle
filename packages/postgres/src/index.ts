@@ -16,8 +16,8 @@ export interface PostgresStoreOptions {
  * Storage in PostgreSQL, for several Passerelle servers behind a load balancer.
  *
  * `saveIfStatus`, `reserveIdempotency` and `adjustRefunded` are single atomic statements, so
- * two servers handling the same webhook or the same retried request still charge, refund and
- * notify once. The tables are created on first use, under an advisory lock so that servers
+ * two servers handling the same webhook or the same retried request still charge and refund
+ * once, and never emit two final events. The tables are created on first use, under an advisory lock so that servers
  * starting together do not race.
  */
 export class PostgresStore implements Store {

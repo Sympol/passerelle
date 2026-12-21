@@ -445,9 +445,9 @@ server.start();
 
 - **Le même événement peut arriver plusieurs fois** : traitez chaque `event.id()` une seule fois
   (stockez les identifiants traités ; un versement ou une livraison n'est pas idempotent en
-  soi). Passerelle renvoie un événement après toute réponse qui n'est pas 2xx.
+  soi). Passerelle renvoie un événement quand votre serveur ne répond pas 2xx en moins de 10 secondes, pendant un peu plus d'une heure (voir [Traitement des webhooks](#traitement-des-webhooks)).
 - `payment.unconfirmed` / `payout.unconfirmed` / `refund.unconfirmed` ne sont pas des échecs : ne
-  livrez pas, n'annulez pas. L'événement final suit. `event.type().isFinal()` les distingue.
+  livrez pas, n'annulez pas. Attendez l'événement final. `event.type().isFinal()` les distingue.
 - **Faites tourner un secret** sans interruption : passez l'ancien et le nouveau secret,
   `Webhook.parse(body, signature, oldSecret, newSecret)`, jusqu'à ce que l'ancien disparaisse.
 - `Webhook.parse(body, signature, Duration.ofSeconds(60), secret)` change l'âge accepté. Gardez
@@ -618,7 +618,7 @@ Ne générez jamais une nouvelle clé simplement parce que la réponse de la ten
 
 **Considérez les webhooks comme des notifications susceptibles d'être envoyées plusieurs fois.**
 
-Passerelle garantit une livraison de type « au moins une fois » : un même événement peut donc être reçu à plusieurs reprises.
+Un même événement peut arriver plusieurs fois : tant que votre serveur ne répond pas 2xx, Passerelle le renvoie, pendant un peu plus d'une heure. Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre alors que des envois restent à refaire : ils sont gardés en mémoire. Si une transaction tarde à donner des nouvelles, lisez-la avec `getPayment(id)`, `getPayout(id)` ou `getRefund(id)`.
 
 Pour traiter correctement ces notifications, respectez les étapes suivantes :
 

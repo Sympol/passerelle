@@ -106,8 +106,8 @@ async def passerelle_webhook(request: Request) -> None:
 ```
 
 - The same event can arrive more than once. Marking an order as paid twice is harmless; for anything else, such as sending a parcel, remember each `event.id` you handled.
-- `PAYMENT_UNCONFIRMED` is not a failure: do not deliver, do not cancel, the final event follows.
-- Passerelle sends an event again after any answer but a 2xx.
+- `PAYMENT_UNCONFIRMED` is not a failure: do not deliver, do not cancel, wait for the final event.
+- Passerelle sends an event again when your server does not answer a 2xx within 10 seconds, for a little over an hour. An event can also be missed: when you have not heard about a transaction in time, read it with `get_payment`, `get_payout` or `get_refund`.
 - To replace a secret, pass the old and the new one in a list until the change is done.
 
 ## What you get back

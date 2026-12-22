@@ -26,6 +26,9 @@ export type TransactionStatus = 'pending' | 'unconfirmed' | 'succeeded' | 'faile
 export const FINAL_STATUSES: readonly TransactionStatus[] = ['succeeded', 'failed', 'expired'];
 export const OPEN_STATUSES: readonly TransactionStatus[] = ['pending', 'unconfirmed'];
 
+/** A refund that ended without paying: its amount can be refunded again. */
+export const givesBack = (tx: Transaction) => tx.object === 'refund' && (tx.status === 'failed' || tx.status === 'expired');
+
 /** The account of a single merchant installation (ADR 0015). */
 export const DEFAULT_ACCOUNT = 'acct_default';
 

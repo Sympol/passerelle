@@ -1,11 +1,10 @@
-import { OPEN_STATUSES, type Transaction, type TransactionStatus, type Transition } from '../domain/transaction.js';
-import type { IdempotencyRecord, Store } from '../ports/store.js';
-
-const RESERVED = '';
+import { givesBack, OPEN_STATUSES, type Transaction, type TransactionStatus, type Transition } from '../domain/transaction.js';
+import type { IdempotencyClaim, IdempotencyRecord, SendingOutcome, Store } from '../ports/store.js';
 
 /** Default storage: everything in memory. Fine for development and tests, lost on restart. */
 export class MemoryStore implements Store {
   private readonly txs = new Map<string, Transaction>();
+  private readonly sending = new Map<string, Transaction>();
   private readonly transitions = new Map<string, Transition[]>();
   private readonly idem = new Map<string, IdempotencyRecord>();
 
@@ -13,11 +12,33 @@ export class MemoryStore implements Store {
     this.txs.set(tx.id, structuredClone(tx));
     if (transition) this.append(transition);
   }
-  async saveIfStatus(tx: Transaction, expected: TransactionStatus, transition?: Transition) {
-    if (this.txs.get(tx.id)?.status !== expected) return false;
+  async saveIfStatus(tx: Transaction, expected: TransactionStatus | 'sending', transition?: Transition) {
+    if (expected === 'sending' ? !this.sending.delete(tx.id) : this.txs.get(tx.id)?.status !== expected) return false;
     this.txs.set(tx.id, structuredClone(tx));
     if (transition) this.append(transition);
+    if (givesBack(tx)) this.adjust(tx.payment_id, -tx.amount);
     return true;
+  }
+  async saveSending(tx: Transaction, claim?: IdempotencyClaim): Promise<SendingOutcome> {
+    if (claim && this.idem.has(idemKey(tx.account_id, claim.key))) return 'key_used';
+    if (tx.object === 'refund' && !this.adjust(tx.payment_id, tx.amount)) return 'amount_unavailable';
+    if (claim) this.idem.set(idemKey(tx.account_id, claim.key), { fingerprint: claim.fingerprint, transactionId: tx.id });
+    this.sending.set(tx.id, structuredClone(tx));
+    return 'saved';
+  }
+  async touchSending(id: string, updatedAt: string) {
+    const tx = this.sending.get(id);
+    if (tx) tx.updated_at = updatedAt;
+    return !!tx;
+  }
+  async discardSending(tx: Transaction, key?: string) {
+    if (!this.sending.delete(tx.id)) return false;
+    if (key !== undefined) this.idem.delete(idemKey(tx.account_id, key));
+    if (tx.object === 'refund') this.adjust(tx.payment_id, -tx.amount);
+    return true;
+  }
+  async listSending(id?: string) {
+    return [...this.sending.values()].filter((t) => id === undefined || t.id === id).map((t) => structuredClone(t));
   }
   async get(id: string) {
     const tx = this.txs.get(id);
@@ -40,30 +61,20 @@ export class MemoryStore implements Store {
     const r = this.idem.get(idemKey(account, key));
     return r ? { ...r } : null;
   }
-  async reserveIdempotency(account: string, key: string, fingerprint: string) {
-    if (this.idem.has(idemKey(account, key))) return false;
-    this.idem.set(idemKey(account, key), { fingerprint, transactionId: RESERVED });
-    return true;
-  }
-  async completeIdempotency(account: string, key: string, record: IdempotencyRecord) {
-    this.idem.set(idemKey(account, key), { ...record });
-  }
-  async releaseIdempotency(account: string, key: string) {
-    this.idem.delete(idemKey(account, key));
-  }
-  async adjustRefunded(paymentId: string, delta: number) {
-    const p = this.txs.get(paymentId);
-    if (!p || p.object !== 'payment' || p.status !== 'succeeded') return false;
-    const next = (p.amount_refunded ?? 0) + delta;
-    if (next < 0 || next > p.amount) return false;
-    p.amount_refunded = next;
-    return true;
-  }
   async listRefunds(paymentId: string) {
     return [...this.txs.values()]
       .filter((t) => t.object === 'refund' && t.payment_id === paymentId)
       .sort((a, b) => (a.id < b.id ? 1 : -1))
       .map((t) => structuredClone(t));
+  }
+
+  private adjust(paymentId: string | null, delta: number) {
+    const p = this.txs.get(paymentId ?? '');
+    if (!p || p.object !== 'payment' || p.status !== 'succeeded') return false;
+    const next = (p.amount_refunded ?? 0) + delta;
+    if (next < 0 || next > p.amount) return false;
+    p.amount_refunded = next;
+    return true;
   }
 
   private append(t: Transition) {

@@ -57,7 +57,7 @@ Passerelle est toutefois open source (Apache 2.0) : vous êtes libre de dévelop
 - **Une seule API** pour encaisser des paiements et effectuer des versements, avec des statuts et des codes d'échec normalisés.
 - **Un simulateur local** pour tous les opérateurs, avec un tableau de bord : solde insuffisant, code secret incorrect, délai expiré, API opérateur instable, webhook reçu en double. Tout fonctionne hors ligne.
 - **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant un peu plus d'une heure tant que votre serveur ne répond pas `2xx`.
-- **Des clés d'idempotence** : chaque clé est réservée avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle.
+- **Des clés d'idempotence** : la clé et la transaction sont enregistrées avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle, même si le serveur s'est arrêté entre-temps.
 - **Le suivi automatique** de chaque transaction jusqu'à son statut final, sans jamais émettre deux événements finaux pour elle.
 - **La détection de l'opérateur** à partir du numéro de téléphone (Cameroun, Côte d'Ivoire et Kenya pour l'instant, les contributions pour d'autres pays sont les bienvenues).
 - **Un design system** composé de Web Components (`<pas-checkout>`, `<pas-amount>`...) utilisables en HTML simple, React, Vue, Angular et Svelte.

@@ -53,13 +53,18 @@ interface QueryCall {
 
 function fakePool(handler: (text: string, values: unknown[]) => { rows: unknown[]; rowCount: number | null }) {
   const calls: QueryCall[] = [];
+  const released: (Error | undefined)[] = [];
   let ended = false;
   const client = {
     async query(text: string, values: unknown[] = []) {
       calls.push({ text, values });
       return handler(text, values);
     },
-    release() {},
+    on() {},
+    off() {},
+    release(err?: Error) {
+      released.push(err);
+    },
   };
   const pool = {
     async connect() {
@@ -73,7 +78,7 @@ function fakePool(handler: (text: string, values: unknown[]) => { rows: unknown[
       ended = true;
     },
   };
-  return { pool: pool as unknown as pg.Pool, calls, isEnded: () => ended };
+  return { pool: pool as unknown as pg.Pool, calls, released, isEnded: () => ended };
 }
 
 describe('PostgresStore (unit)', () => {
@@ -109,6 +114,18 @@ describe('PostgresStore (unit)', () => {
     assert.deepEqual(locks[0]!.values, ['test_transactions']);
   });
 
+  test('a connection that cannot roll back is not used again', async () => {
+    let broken = false;
+    const { pool, released } = fakePool((text) => {
+      if (text.includes("'sending'")) broken = true;
+      if (broken) throw new Error('timeout');
+      return { rows: [], rowCount: 1 };
+    });
+    const store = new PostgresStore({ connection: pool });
+    await assert.rejects(() => store.saveSending(tx()), /timeout/);
+    assert.deepEqual(released.map((err) => err?.message), [undefined, 'timeout'], 'the tables, then the first write');
+  });
+
   test('save, saveIfStatus, list, listOpen, listTransitions, and idempotency send expected queries', async () => {
     const t = tx();
     const tr = line(t, null, 'pending');
@@ -137,11 +154,15 @@ describe('PostgresStore (unit)', () => {
     const transitions = await store.listTransitions(t.id);
     assert.deepEqual(transitions, [tr]);
 
-    assert.equal(await store.reserveIdempotency('acct_a', 'k1', 'fp'), true);
+    assert.equal(await store.saveSending(t, { key: 'k1', fingerprint: 'fp' }), 'saved');
+    assert.deepEqual(
+      calls.slice(-5).map((c) => c.text.trim().split(' ')[0]),
+      ['BEGIN', 'SET', 'INSERT', 'INSERT', 'COMMIT'],
+    );
+    assert.match(calls.at(-4)!.text, /idle_in_transaction_session_timeout/);
     assert.deepEqual(await store.getIdempotency('acct_a', 'k1'), { fingerprint: 'fp', transactionId: t.id });
-    await store.completeIdempotency('acct_a', 'k1', { fingerprint: 'fp', transactionId: t.id });
-    await store.releaseIdempotency('acct_a', 'k1');
-    assert.equal(await store.adjustRefunded(t.id, 500), true);
+    assert.equal(await store.touchSending(t.id, t.updated_at), true);
+    await store.listSending();
     await store.listRefunds(t.id);
 
     assert.ok(calls.some((c) => c.text.includes('WITH saved AS') && c.text.includes('INSERT INTO p_transitions')));
@@ -186,17 +207,50 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
       ['null>pending', 'pending>unconfirmed', 'unconfirmed>succeeded'],
     );
 
-    assert.equal(await store.reserveIdempotency('acct_default', 'k1', 'f1'), true);
-    assert.equal(await store.reserveIdempotency('acct_default', 'k1', 'f1'), false);
-    assert.equal(await store.reserveIdempotency('acct_other', 'k1', 'f1'), true);
-    await store.completeIdempotency('acct_default', 'k1', { fingerprint: 'f1', transactionId: t.id });
-    assert.deepEqual(await store.getIdempotency('acct_default', 'k1'), { fingerprint: 'f1', transactionId: t.id });
-    await store.releaseIdempotency('acct_default', 'k1');
+    const sent = tx();
+    const claim = { key: 'k1', fingerprint: 'f1' };
+    assert.equal(await store.saveSending(sent, claim), 'saved');
+    assert.equal(await store.saveSending(tx(), claim), 'key_used');
+    assert.equal(await store.saveSending(tx({ account_id: 'acct_other' }), claim), 'saved');
+    assert.deepEqual(await store.getIdempotency('acct_default', 'k1'), { fingerprint: 'f1', transactionId: sent.id });
+    assert.deepEqual(await store.listSending(sent.id), [sent]);
+    assert.equal((await store.listSending()).length, 2);
+    assert.equal(await store.get(sent.id), null, 'hidden until the operator answers');
+    assert.ok(!(await store.list('acct_default', 'payment', 100)).some((x) => x.id === sent.id));
+    assert.ok(!(await store.listOpen()).some((x) => x.id === sent.id));
+    assert.equal(await store.touchSending(sent.id, '2027-01-01T00:00:00.000Z'), true);
+    assert.equal((await store.listSending(sent.id))[0]!.updated_at, '2027-01-01T00:00:00.000Z');
+    assert.equal(await store.discardSending(sent, 'k1'), true);
     assert.equal(await store.getIdempotency('acct_default', 'k1'), null);
+    assert.equal(await store.saveSending(sent, claim), 'saved');
+    assert.equal(await store.saveIfStatus(sent, 'sending', line(sent, null, 'pending')), true);
+    assert.equal(await store.saveIfStatus(sent, 'sending'), false);
+    assert.equal(await store.touchSending(sent.id, sent.updated_at), false);
+    assert.equal(await store.discardSending(sent, 'k1'), false, 'a visible transaction is never deleted');
+    assert.ok(await store.getIdempotency('acct_default', 'k1'), 'nor its key');
+    assert.deepEqual(await store.get(sent.id), sent);
+  });
 
-    assert.equal(await store.adjustRefunded(t.id, 5000), true);
-    assert.equal(await store.adjustRefunded(t.id, 20000), false);
-    assert.equal((await store.get(t.id))!.amount_refunded, 5000);
+  test('concurrent refunds never hold more than was paid, and give everything back when they fail', async () => {
+    const payment = tx({ status: 'succeeded', amount: 1000 });
+    await store.save(payment);
+    const refunds = Array.from({ length: 30 }, () => tx({ id: newId('re'), object: 'refund', payment_id: payment.id, amount: 100 }));
+    const outcomes = await Promise.all(refunds.map((r) => store.saveSending(r, { key: r.id, fingerprint: 'f' })));
+    const saved = refunds.filter((_, i) => outcomes[i] === 'saved');
+    assert.equal(saved.length, 10);
+    assert.equal((await store.get(payment.id))!.amount_refunded, 1000);
+    const freed = await Promise.all(refunds.map((r) => store.getIdempotency('acct_default', r.id)));
+    assert.equal(freed.filter(Boolean).length, 10, 'a refund that was not saved leaves its key free');
+    assert.deepEqual(await store.listRefunds(payment.id), []);
+    await Promise.all(
+      saved.map(async (r, i) => {
+        if (i % 2) return store.discardSending(r, r.id);
+        await store.saveIfStatus(r, 'sending', line(r, null, 'pending'));
+        return store.saveIfStatus({ ...r, status: 'failed' }, 'pending', line(r, 'pending', 'failed'));
+      }),
+    );
+    assert.equal((await store.get(payment.id))!.amount_refunded, 0);
+    assert.equal((await store.listRefunds(payment.id)).length, 5);
   });
 
   test('lists by account/kind/limit, lists open transactions, and lists refunds newest first', async () => {
@@ -282,16 +336,71 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     await migrated.close();
   });
 
+  test('a connection that breaks while idle does not stop the process', async () => {
+    const own = new PostgresStore({ connection: pgUrl!, tablePrefix: prefix });
+    await own.listOpen();
+    const idle = "SELECT pg_terminate_backend(pid) AS gone FROM pg_stat_activity WHERE datname = current_database() AND state = 'idle' AND query LIKE $1";
+    const r = await rawPool.query(idle, [`%${prefix}transactions%`]);
+    assert.ok(r.rowCount, 'a connection was cut');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(Array.isArray(await own.listOpen()));
+    await own.close();
+  });
+
+  test('a connection that breaks in the first write leaves nothing behind, in the database or in the pool', async () => {
+    const pool = new pg.Pool({ connectionString: pgUrl!, max: 1 });
+    const own = new PostgresStore({ connection: pool, tablePrefix: prefix });
+    await own.migrate();
+    const connect = pool.connect.bind(pool) as () => Promise<pg.PoolClient>;
+    pool.connect = (async () => {
+      const client = await connect();
+      const query = client.query.bind(client) as (...a: unknown[]) => Promise<unknown>;
+      const { rows } = (await query('SELECT pg_backend_pid() AS pid')) as { rows: { pid: number }[] };
+      client.query = (async (...args: unknown[]) => {
+        const result = await query(...args);
+        if (String(args[0]).includes('idempotency_keys')) {
+          await rawPool.query('SELECT pg_terminate_backend($1)', [rows[0]!.pid]);
+          await new Promise((resolve) => setTimeout(resolve, 50)); // cut between two statements
+        }
+        return result;
+      }) as typeof client.query;
+      return client;
+    }) as typeof pool.connect;
+    const t = tx();
+    await assert.rejects(() => own.saveSending(t, { key: 'cut', fingerprint: 'f' }));
+    pool.connect = connect as typeof pool.connect;
+    assert.equal(await store.getIdempotency('acct_default', 'cut'), null);
+    assert.deepEqual(await store.listSending(t.id), []);
+    assert.equal(await own.saveSending(t, { key: 'cut', fingerprint: 'f' }), 'saved', 'on a new connection');
+    assert.equal(await own.discardSending(t, 'cut'), true);
+
+    // An error that keeps the connection open: the next user of the pool must not land in its transaction.
+    await own.save(t);
+    await assert.rejects(() => own.saveSending(t, { key: 'double', fingerprint: 'f' }), /duplicate key/);
+    assert.equal(await own.getIdempotency('acct_default', 'double'), null);
+    await pool.end();
+  });
+
+  test('two requests with one key: a database that isolates more by default does not turn the second into an error', async () => {
+    const pool = new pg.Pool({ connectionString: pgUrl!, options: '-c default_transaction_isolation=serializable' });
+    const own = new PostgresStore({ connection: pool, tablePrefix: prefix });
+    await own.migrate();
+    for (let i = 0; i < 10; i++) {
+      const key = { key: `strict-${i}`, fingerprint: 'f' };
+      const got = await Promise.all([own.saveSending(tx(), key), own.saveSending(tx(), key)]);
+      assert.deepEqual(got.sort(), ['key_used', 'saved']);
+    }
+    await pool.end();
+  });
+
   test('concurrent stores: one reservation, one final status', async () => {
     const a = new PostgresStore({ connection: pgUrl!, tablePrefix: prefix });
     const b = new PostgresStore({ connection: pgUrl!, tablePrefix: prefix });
     const t = tx();
     await a.save(t);
-    const reserved = await Promise.all([
-      a.reserveIdempotency('acct_default', 'concurrent-key', 'f'),
-      b.reserveIdempotency('acct_default', 'concurrent-key', 'f'),
-    ]);
-    assert.deepEqual(reserved.sort(), [false, true]);
+    const claim = { key: 'concurrent-key', fingerprint: 'f' };
+    const reserved = await Promise.all([a.saveSending(tx(), claim), b.saveSending(tx(), claim)]);
+    assert.deepEqual(reserved.sort(), ['key_used', 'saved']);
     const moved = await Promise.all([
       a.saveIfStatus({ ...t, status: 'succeeded' }, 'pending'),
       b.saveIfStatus({ ...t, status: 'failed' }, 'pending'),

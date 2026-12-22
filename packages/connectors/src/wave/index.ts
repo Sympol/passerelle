@@ -1,7 +1,7 @@
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import type { Currency, FailureCode } from '@nativia/passerelle-core';
 import { toMajorString } from '@nativia/passerelle-core';
-import { send, unexpected } from '../http.js';
+import { linkFrom, send, unexpected } from '../http.js';
 
 /**
  * Wave Checkout API. Status: experimental.
@@ -70,7 +70,7 @@ export class WaveConnector implements Connector {
       }),
     });
     if (!res.ok) throw await unexpected('Wave', res, 'checkout');
-    const session = (await res.json()) as CheckoutSession;
+    const session = await linkFrom<CheckoutSession>('Wave', res, 'wave_launch_url');
     return {
       operatorReference: session.id,
       status: 'pending',

@@ -6,7 +6,7 @@ export { newId } from './domain/ids.js';
 export { normalizePhone, detectOperator } from './domain/phone.js';
 // Ports
 export type { Connector, ConnectorRequest, ConnectorResult } from './ports/connector.js';
-export type { Store, IdempotencyRecord } from './ports/store.js';
+export type { Store, IdempotencyClaim, IdempotencyRecord, SendingOutcome } from './ports/store.js';
 export type { EventPublisher } from './ports/event-publisher.js';
 export type { HttpRoute, HttpRouteRequest, HttpRouteResponse } from './ports/http-route.js';
 export { type Logger, consoleLogger, silentLogger } from './ports/logger.js';

@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { unexpected } from './http.js';
 import { MpesaConnector } from './mpesa/index.js';
+import { MtnMomoConnector } from './mtn-momo/index.js';
 import { OrangeMoneyConnector } from './orange-money/index.js';
+import { OrangeMoneySenegalConnector } from './orange-money-senegal/index.js';
 import { WaveConnector } from './wave/index.js';
-import type { ConnectorRequest } from '@nativia/passerelle-core';
-import type { ConnectorError } from '@nativia/passerelle-core';
+import type { Connector, ConnectorError, ConnectorRequest } from '@nativia/passerelle-core';
 
 type Handler = (init: RequestInit, url: URL) => Response;
 
@@ -124,6 +125,51 @@ describe('Wave connector', () => {
   });
 });
 
+describe('an unreadable answer when no money can have moved', () => {
+  const mpesa = { consumerKey: 'ck', consumerSecret: 'cs', shortCode: '174379', passkey: 'pk', callbackUrl: 'https://shop/cb' };
+  const orange = { authorization: 'Basic x', country: 'dev', merchantKey: 'm', returnUrl: 'r', cancelUrl: 'c', notifUrl: 'n' };
+  const senegal = { clientId: 'i', clientSecret: 's', merchantCode: '123456', merchantName: 'Shop', environment: 'sandbox' as const };
+  const mtn = { subscriptionKey: 'k', apiUser: 'u', apiKey: 'a', targetEnvironment: 'sandbox' };
+  const wave = { apiKey: 'k', successUrl: 's', errorUrl: 'e' };
+  const kes = { currency: 'KES', phone: '+254708374149' } as const;
+  const connectors: Record<string, { make: (http: typeof fetch) => Connector; request?: Partial<ConnectorRequest>; hasToken: boolean; link: boolean }> = {
+    'M-Pesa': { make: (http) => new MpesaConnector({ ...mpesa, fetch: http }), request: kes, hasToken: true, link: false },
+    'MTN MoMo': { make: (http) => new MtnMomoConnector({ ...mtn, fetch: http }), request: { currency: 'EUR' }, hasToken: true, link: false },
+    'Orange Money': { make: (http) => new OrangeMoneyConnector({ ...orange, fetch: http }), hasToken: true, link: true },
+    'Orange Money Senegal': { make: (http) => new OrangeMoneySenegalConnector({ ...senegal, fetch: http }), hasToken: true, link: true },
+    Wave: { make: (http) => new WaveConnector({ ...wave, fetch: http }), hasToken: false, link: true },
+  };
+  const cut = () => new Response('{"access_tok');
+  const isToken = (url: string) => /token|oauth/.test(url);
+
+  for (const [name, { make, request, hasToken, link }] of Object.entries(connectors)) {
+    if (hasToken)
+      it(`${name}: a token that cannot be read or never comes is not a lost payment`, async () => {
+        const timeout = () => {
+          throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+        };
+        for (const answer of [cut, () => new Response('<html>'), timeout]) {
+          const asked: string[] = [];
+          const c = make((async (url: string) => {
+            asked.push(url);
+            return answer();
+          }) as unknown as typeof fetch);
+          await assert.rejects(c.initiate(req(request)), { name: 'ConnectorError', maybeReceived: false, retryable: true });
+          assert.equal(asked.length, 1);
+          assert.ok(isToken(asked[0]!), 'only the token was asked');
+        }
+      });
+    if (link)
+      it(`${name}: without its link, the customer cannot pay`, async () => {
+        for (const body of ['{"pay', '<html>', '', 'null', '{}']) {
+          const c = make((async (url: string) =>
+            isToken(url) ? Response.json({ access_token: 't', expires_in: 3600 }) : new Response(body, { status: 201 })) as unknown as typeof fetch);
+          await assert.rejects(c.initiate(req(request)), { name: 'ConnectorError', maybeReceived: false, retryable: false }, body);
+        }
+      });
+  }
+});
+
 describe('unexpected HTTP answers', () => {
   it('marks a 5xx answer to a request that moves money as maybe received, and nothing else', async () => {
     for (const status of [500, 502, 503, 504]) {
@@ -160,6 +206,21 @@ describe('M-Pesa connector', () => {
     assert.equal(b.AccountReference, 'order-42');
     assert.match(b.Timestamp, /^\d{14}$/);
     assert.equal(Buffer.from(b.Password, 'base64').toString(), `174379pk${b.Timestamp}`);
+  });
+
+  it('an accepted push whose answer cannot be read may have reached the customer; a refusal has not', async () => {
+    const answers = [
+      { res: () => new Response('{"ResponseCode":"0","Check'), maybeReceived: true },
+      { res: () => new Response('<html>'), maybeReceived: true },
+      { res: () => Response.json({ ResponseCode: '1', errorMessage: 'no' }), maybeReceived: false },
+      { res: () => Response.json({ errorCode: '400.002.02', errorMessage: 'Bad Request' }, { status: 400 }), maybeReceived: false },
+      { res: () => Response.json({ errorCode: '500.001.1001', errorMessage: 'Unable to lock subscriber' }, { status: 500 }), maybeReceived: false },
+    ];
+    for (const { res, maybeReceived } of answers) {
+      const { fn } = mockFetch({ 'GET /oauth/v1/generate': token, 'POST /mpesa/stkpush/v1/processrequest': res });
+      const c = new MpesaConnector({ ...config, fetch: fn });
+      await assert.rejects(c.initiate(req({ currency: 'KES', phone: '+254708374149', amount: 1000 })), { name: 'ConnectorError', maybeReceived });
+    }
   });
 
   it('refuses fractions of a shilling', async () => {

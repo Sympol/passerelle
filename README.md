@@ -60,7 +60,7 @@ That said, Passerelle is open source (Apache 2.0): you are free to build your ow
 - **One API** for payments (collect) and payouts (send), normalized statuses and failure codes.
 - **Local simulator** of every operator, with a dashboard: test insufficient funds, wrong PIN, timeouts, flaky operator APIs and duplicate webhooks, offline.
 - **Signed webhooks** (HMAC-SHA256, replay protection), sent again for a little over an hour while your server does not answer `2xx`.
-- **Idempotency keys** on every write. The key is reserved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one.
+- **Idempotency keys** on every write. The key and the transaction are saved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one, even if the server stopped in between.
 - **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and never emits two final events for it.
 - **Operator detection** from the phone number (Cameroon, Côte d'Ivoire and Kenya today, more countries welcome).
 - **A design system** of Web Components (`<pas-checkout>`, `<pas-amount>`...) that work in plain HTML, React, Vue, Angular and Svelte.

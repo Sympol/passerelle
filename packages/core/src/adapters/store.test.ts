@@ -143,22 +143,85 @@ for (const [name, make] of stores) {
       await s.save(theirs);
       assert.deepEqual((await s.list('acct_default', 'payment', 10)).map((t) => t.id), [mine.id]);
       assert.deepEqual((await s.list('acct_other', 'payment', 10)).map((t) => t.id), [theirs.id]);
-      assert.equal(await s.reserveIdempotency('acct_default', 'order-1', 'f'), true);
-      assert.equal(await s.reserveIdempotency('acct_other', 'order-1', 'g'), true, 'same key, other account');
+      assert.equal(await s.saveSending(tx(), { key: 'order-1', fingerprint: 'f' }), 'saved');
+      assert.equal(await s.saveSending(tx({ account_id: 'acct_other' }), { key: 'order-1', fingerprint: 'g' }), 'saved', 'same key');
       assert.equal(await s.getIdempotency('acct_third', 'order-1'), null);
     });
 
-    test('idempotency keys: reserve once, complete, release', async () => {
+    test('a request being sent holds its key, and only listSending shows it', async () => {
       const s = make();
-      assert.equal(await s.reserveIdempotency('acct_default', 'k1', 'f1'), true);
-      assert.equal(await s.reserveIdempotency('acct_default', 'k1', 'f1'), false);
-      assert.deepEqual(await s.getIdempotency('acct_default', 'k1'), { fingerprint: 'f1', transactionId: '' });
-      await s.completeIdempotency('acct_default', 'k1', { fingerprint: 'f1', transactionId: 'pay_1' });
-      assert.deepEqual(await s.getIdempotency('acct_default', 'k1'), { fingerprint: 'f1', transactionId: 'pay_1' });
-      assert.equal(await s.reserveIdempotency('acct_default', 'k2', 'f2'), true);
-      await s.releaseIdempotency('acct_default', 'k2');
+      const t = tx();
+      const claim = { key: 'k1', fingerprint: 'f1' };
+      assert.equal(await s.saveSending(t, claim), 'saved');
+      assert.equal(await s.saveSending(tx(), claim), 'key_used');
+      assert.deepEqual(await s.getIdempotency('acct_default', 'k1'), { fingerprint: 'f1', transactionId: t.id });
+      assert.deepEqual(await s.listSending(), [t], 'the second request left nothing behind');
+      assert.deepEqual(await s.listSending(t.id), [t]);
+      assert.deepEqual(await s.listSending('pay_missing'), []);
+      assert.equal(await s.get(t.id), null);
+      assert.deepEqual(await s.list('acct_default', 'payment', 10), []);
+      assert.deepEqual(await s.listOpen(), []);
+
+      assert.equal(await s.touchSending(t.id, '2027-01-01T00:00:00.000Z'), true);
+      assert.equal((await s.listSending(t.id))[0]!.updated_at, '2027-01-01T00:00:00.000Z');
+
+      assert.equal(await s.saveIfStatus(t, 'sending', line(t, null, 'pending')), true);
+      assert.deepEqual(await s.get(t.id), t);
+      assert.equal((await s.listTransitions(t.id)).length, 1);
+      assert.deepEqual(await s.listSending(), []);
+      assert.equal(await s.saveIfStatus(t, 'sending'), false, 'visible once');
+      assert.equal(await s.touchSending(t.id, t.updated_at), false);
+      assert.equal(await s.discardSending(t, 'k1'), false, 'a visible transaction is never deleted');
+      assert.ok(await s.get(t.id));
+      assert.ok(await s.getIdempotency('acct_default', 'k1'));
+    });
+
+    test('a refused request leaves nothing and frees its key', async () => {
+      const s = make();
+      const t = tx();
+      const claim = { key: 'k2', fingerprint: 'f2' };
+      await s.saveSending(t, claim);
+      assert.equal(await s.discardSending(t, 'k2'), true);
+      assert.deepEqual(await s.listSending(), []);
+      assert.equal(await s.get(t.id), null);
       assert.equal(await s.getIdempotency('acct_default', 'k2'), null);
-      assert.equal(await s.reserveIdempotency('acct_default', 'k2', 'f2'), true);
+      assert.equal(await s.saveSending(tx(), claim), 'saved');
+    });
+
+    test('a refund holds its amount on the payment until it fails or is refused', async () => {
+      const s = make();
+      const payment = tx({ status: 'succeeded', amount: 1000 });
+      await s.save(payment);
+      const refund = (amount: number, payment_id = payment.id) => tx({ id: newId('re'), object: 'refund', payment_id, amount });
+      const refunded = async () => (await s.get(payment.id))!.amount_refunded;
+
+      const paid = refund(400);
+      assert.equal(await s.saveSending(paid), 'saved');
+      assert.equal(await refunded(), 400);
+      assert.equal(await s.saveSending(refund(601), { key: 'r', fingerprint: 'f' }), 'amount_unavailable');
+      assert.equal(await refunded(), 400);
+      assert.equal(await s.getIdempotency('acct_default', 'r'), null, 'the key stays free');
+      assert.deepEqual(await s.listRefunds(payment.id), [], 'not visible while being sent');
+      await s.saveIfStatus(paid, 'sending');
+      await s.saveIfStatus({ ...paid, status: 'succeeded' }, 'pending');
+      assert.equal(await refunded(), 400);
+
+      const refused = refund(600);
+      await s.saveSending(refused);
+      assert.equal(await refunded(), 1000);
+      await s.discardSending(refused);
+      assert.equal(await refunded(), 400);
+
+      const failed = refund(600);
+      await s.saveSending(failed);
+      await s.saveIfStatus(failed, 'sending');
+      assert.equal(await s.saveIfStatus({ ...failed, status: 'failed' }, 'pending'), true);
+      assert.equal(await s.saveIfStatus({ ...failed, status: 'failed' }, 'pending'), false);
+      assert.equal(await refunded(), 400, 'given back once');
+
+      const open = tx({ amount: 1000 });
+      await s.save(open);
+      assert.equal(await s.saveSending(refund(1, open.id)), 'amount_unavailable', 'only a succeeded payment');
     });
   });
 }
@@ -222,9 +285,8 @@ describe('SqliteStore on disk', () => {
     const file = join(dir, 'restart.db');
     const first = new SqliteStore(file);
     const t = tx();
-    await first.save(t);
-    await first.reserveIdempotency('acct_default', 'CMD-1042', 'f');
-    await first.completeIdempotency('acct_default', 'CMD-1042', { fingerprint: 'f', transactionId: t.id });
+    await first.saveSending(t, { key: 'CMD-1042', fingerprint: 'f' });
+    await first.saveIfStatus(t, 'sending');
     first.close();
 
     const second = new SqliteStore(file);
@@ -240,8 +302,9 @@ describe('SqliteStore on disk', () => {
     const b = new SqliteStore(file);
     const t = tx();
     await a.save(t);
-    const reserved = await Promise.all([a.reserveIdempotency('acct_default', 'same', 'f'), b.reserveIdempotency('acct_default', 'same', 'f')]);
-    assert.deepEqual(reserved.sort(), [false, true]);
+    const claim = { key: 'same', fingerprint: 'f' };
+    const reserved = await Promise.all([a.saveSending(tx(), claim), b.saveSending(tx(), claim)]);
+    assert.deepEqual(reserved.sort(), ['key_used', 'saved']);
     const moved = await Promise.all([
       a.saveIfStatus({ ...t, status: 'succeeded' }, 'pending'),
       b.saveIfStatus({ ...t, status: 'failed' }, 'pending'),

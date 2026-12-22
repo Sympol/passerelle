@@ -139,7 +139,7 @@ Comme pour les numéros de carte de test, **les quatre derniers chiffres du num�
 | `0012` | API de consultation du statut indisponible pendant 8 s | le suivi continue, puis `succeeded` |
 | `0013` | webhook reçu en retard | `succeeded`, webhook envoyé 15 s plus tard |
 
-Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir lors d'une mauvaise journée en production. Un paiement dont la réponse a été perdue n'est jamais déclaré en échec tant que l'opérateur peut encore l'avoir reçu. Passerelle l'interroge à partir de son identifiant et ne le passe à `operator_unavailable` que lorsque l'opérateur confirme ne jamais avoir reçu la demande.
+Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir lors d'une mauvaise journée en production. Un paiement dont la réponse a été perdue n'est pas déclaré en échec tout de suite, car l'opérateur l'a peut-être reçu. Passerelle interroge l'opérateur à partir de son propre identifiant et ne déclare l'échec `operator_unavailable` que si l'opérateur n'a toujours aucune trace de la demande 2 minutes après la dernière tentative (pour un versement, à la fin de son délai).
 
 Par exemple, `+237670000001` est un numéro MTN Cameroun qui provoque systématiquement un échec pour solde insuffisant.
 

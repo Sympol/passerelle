@@ -51,7 +51,8 @@ export interface EngineOptions {
   /**
    * When `initiate` got no answer and the operator does not know the transaction yet, how long
    * to keep asking, from the last attempt, before failing it with `operator_unavailable`. The
-   * operator may still be processing the request: failing too early hides a debit. Default: 2 minutes.
+   * operator may still be processing the request: failing too early hides a debit. A payout or a
+   * refund is also looked for until the end of its delay. Default: 2 minutes.
    */
   unknownOutcomeGraceMs?: number;
 }
@@ -348,8 +349,8 @@ export class Engine {
   /**
    * `initiate` got no answer, so we do not know whether the operator has the transaction.
    * If the connector can, asks it by our own id: found, the transaction goes on normally; still
-   * unknown when asked `unknownOutcomeGraceMs` after the last attempt, it fails with
-   * `operator_unavailable`. A connector that cannot look a request up leaves the transaction
+   * unknown when asked `unknownOutcomeGraceMs` after the last attempt (and, for a payout or a
+   * refund, at the end of its delay), it fails with `operator_unavailable`. A connector that cannot look a request up leaves the transaction
    * open: at its delay it becomes `unconfirmed`.
    */
   private async recover(tx: Transaction, connector: Connector) {
@@ -369,6 +370,10 @@ export class Engine {
       return;
     }
     if (askedAt - Date.parse(tx.updated_at) < (this.options.unknownOutcomeGraceMs ?? 120_000)) return;
+    // Nobody waits at a checkout for a payout or a refund, and a false failure makes the merchant send it twice.
+    if (tx.object !== 'payment' && askedAt < Date.parse(tx.expires_at)) return;
+    // Another lookup may have found it while this one was waiting for its answer.
+    if ((await this.store.get(tx.id))?.operator_reference) return;
     await this.apply(
       tx,
       {

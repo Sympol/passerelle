@@ -99,13 +99,14 @@ describe('Engine, retried initiate', () => {
  * Plays the engine with its default delays on a simulated clock. The operator answers `initiate` with an error it
  * may have acted on, `attemptMs` after each attempt, and knows the transaction `knownAfterMs` after the last one.
  */
-async function playLostAnswer(play: { attemptMs: number; knownAfterMs: number; retries: boolean; lookupMs?: number }) {
+async function playLostAnswer(play: { attemptMs: number; knownAfterMs: number; retries: boolean; lookupMs?: number; kind?: 'payment' | 'payout' }) {
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-01-01T00:00:00Z') });
   const start = Date.now();
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   let lastAttemptEnd = 0;
   const op: Connector = {
     ...silentOperator(),
+    supportsPayouts: true,
     idempotentInitiate: play.retries,
     async initiate() {
       await wait(play.attemptMs);
@@ -122,7 +123,7 @@ async function playLostAnswer(play: { attemptMs: number; knownAfterMs: number; r
   const events: { type: string; code: string | null; afterLastAttemptMs: number }[] = [];
   engine.onEvent((e) => events.push({ type: e.type, code: e.data.failure_code, afterLastAttemptMs: Date.now() - lastAttemptEnd }));
   try {
-    const created = engine.create('payment', { amount: 500, currency: 'XAF', phone: '+237670000000' });
+    const created = engine.create(play.kind ?? 'payment', { amount: 500, currency: 'XAF', phone: '+237670000000' });
     while (Date.now() - start < 600_000) {
       mock.timers.tick(100);
       await new Promise((r) => setImmediate(r));
@@ -162,6 +163,42 @@ describe('Engine, how long a lost request is looked for', () => {
       assert.equal(events[0]!.code, 'operator_unavailable');
       assert.ok(events[0]!.afterLastAttemptMs >= 120_000, `failed ${events[0]!.afterLastAttemptMs} ms after the last attempt`);
     }
+  });
+
+  test('a payout is looked for until the end of its delay: a false failure would make the merchant pay twice', async () => {
+    const late = await playLostAnswer({ kind: 'payout', attemptMs: 20_000, knownAfterMs: 200_000, retries: false });
+    assert.deepEqual(
+      late.map((e) => e.type),
+      ['payout.succeeded'],
+    );
+    const never = await playLostAnswer({ kind: 'payout', attemptMs: 20_000, knownAfterMs: Number.POSITIVE_INFINITY, retries: false });
+    assert.deepEqual(
+      never.map((e) => [e.type, e.code]),
+      [['payout.failed', 'operator_unavailable']],
+    );
+    assert.ok(never[0]!.afterLastAttemptMs >= 280_000, `failed ${never[0]!.afterLastAttemptMs} ms after the last attempt`);
+  });
+
+  test('an old lookup that found nothing does not fail a transaction another lookup has found since', async () => {
+    let answerFirst = (_: null) => {};
+    let lookups = 0;
+    const op: Connector = {
+      ...silentOperator(),
+      findByRequestId: () =>
+        lookups++ === 0 ? new Promise<null>((r) => (answerFirst = r)) : Promise.resolve({ operatorReference: 'op-1', status: 'pending' as const }),
+      getStatus: async () => ({ operatorReference: 'op-1', status: 'pending' }),
+    };
+    const engine = new Engine({ connectors: [op], unknownOutcomeGraceMs: 0, pollIntervalMs: 60_000 });
+    const { id } = await engine.create('payment', { amount: 500, currency: 'XAF', phone: '+237670000000' });
+    const slow = engine.refresh(id);
+    await new Promise((r) => setImmediate(r));
+    await engine.refresh(id);
+    answerFirst(null);
+    await slow;
+    engine.close();
+    const tx = await engine.get(id);
+    assert.equal(lookups, 2);
+    assert.deepEqual([tx.status, tx.operator_reference], ['pending', 'op-1']);
   });
 
   test('a slow lookup counts from when the operator was asked, not from when it answered', async () => {

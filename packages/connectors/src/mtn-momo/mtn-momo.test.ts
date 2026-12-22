@@ -340,6 +340,37 @@ describe('MTN MoMo connector, refunds (Disbursement)', () => {
     await assert.rejects(c.initiate(refund), (e: ConnectorError) => !e.retryable);
   });
 
+  it('fails at once when MTN does not know the payment to refund, and gives the amount back', async () => {
+    const notFound = () => Response.json({ message: 'The transaction could not be found', code: 'TRANSACTION_NOT_FOUND' }, { status: 500 });
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': notFound });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    await assert.rejects(c.initiate(refund), (e: ConnectorError) => !e.retryable && !e.maybeReceived && /TRANSACTION_NOT_FOUND/.test(e.message));
+
+    const { fn: engineFetch } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /disbursement/token/': dtoken,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 202 }),
+      'GET /collection/v1_0/requesttopay/': () => Response.json({ status: 'SUCCESSFUL' }),
+      'POST /disbursement/v1_0/refund': () => {
+        calls.push({ url: 'refund', init: {} });
+        return notFound();
+      },
+    });
+    const connector = new MtnMomoConnector({ ...config, currencies: ['EUR'], fetch: engineFetch });
+    const engine = new Engine({ connectors: [connector], logger: silentLogger, pollIntervalMs: 5, maxPollIntervalMs: 10, initiateRetryDelayMs: 1 });
+    try {
+      const { transaction: payment } = await engine.execute('payment', { amount: 1000, currency: 'EUR', phone: '+46733123400', operator: 'mtn_momo' });
+      const deadline = Date.now() + 2000;
+      while ((await engine.get(payment.id)).status === 'pending' && Date.now() < deadline) await new Promise((r) => setTimeout(r, 10));
+      const before = calls.length;
+      await assert.rejects(engine.refund(payment.id), /TRANSACTION_NOT_FOUND/);
+      assert.equal(calls.length - before, 1, 'asked once, not retried');
+      assert.equal((await engine.get(payment.id)).amount_refunded, 0, 'the reserved amount is given back');
+    } finally {
+      engine.close();
+    }
+  });
+
   it('reads the status of a refund, and says whose balance is too low', async () => {
     let answer: unknown = {};
     const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'GET /disbursement/v1_0/refund/': () => Response.json(answer) });

@@ -336,6 +336,17 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     await migrated.close();
   });
 
+  test('a connection that breaks while idle does not stop the process', async () => {
+    const own = new PostgresStore({ connection: pgUrl!, tablePrefix: prefix });
+    await own.listOpen();
+    const idle = "SELECT pg_terminate_backend(pid) AS gone FROM pg_stat_activity WHERE datname = current_database() AND state = 'idle' AND query LIKE $1";
+    const r = await rawPool.query(idle, [`%${prefix}transactions%`]);
+    assert.ok(r.rowCount, 'a connection was cut');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(Array.isArray(await own.listOpen()));
+    await own.close();
+  });
+
   test('a connection that breaks in the first write leaves nothing behind, in the database or in the pool', async () => {
     const pool = new pg.Pool({ connectionString: pgUrl!, max: 1 });
     const own = new PostgresStore({ connection: pool, tablePrefix: prefix });
@@ -367,6 +378,18 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     await own.save(t);
     await assert.rejects(() => own.saveSending(t, { key: 'double', fingerprint: 'f' }), /duplicate key/);
     assert.equal(await own.getIdempotency('acct_default', 'double'), null);
+    await pool.end();
+  });
+
+  test('two requests with one key: a database that isolates more by default does not turn the second into an error', async () => {
+    const pool = new pg.Pool({ connectionString: pgUrl!, options: '-c default_transaction_isolation=serializable' });
+    const own = new PostgresStore({ connection: pool, tablePrefix: prefix });
+    await own.migrate();
+    for (let i = 0; i < 10; i++) {
+      const key = { key: `strict-${i}`, fingerprint: 'f' };
+      const got = await Promise.all([own.saveSending(tx(), key), own.saveSending(tx(), key)]);
+      assert.deepEqual(got.sort(), ['key_used', 'saved']);
+    }
     await pool.end();
   });
 

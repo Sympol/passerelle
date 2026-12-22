@@ -44,6 +44,8 @@ export class PostgresStore implements Store {
     this.transitions = `${prefix}transitions`;
     if (typeof o.connection === 'string') {
       this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10 });
+      // The pool replaces a connection that breaks while idle. Without a listener, it would stop the process.
+      this.pool.on('error', () => {});
       this.ownsPool = true;
     } else {
       this.pool = o.connection;

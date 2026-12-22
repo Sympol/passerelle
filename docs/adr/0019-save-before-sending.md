@@ -35,10 +35,9 @@
 - M-Pesa can answer `5xx` to a request it refused, so a `5xx` counts as a refusal ([M-Pesa](../connectors/mpesa.md)). If the prompt did reach the customer, a retry with the same key sends a second prompt.
 - A process that freezes for minutes between its last check and the call to the operator can still send a request that another server has already given up on. No lock can prevent this without help from the operator.
 - Looking for interrupted requests reads the whole table, up to 1 second for 500,000 rows in SQLite. The engine rests 100 times longer than it read, up to 10 minutes. An index would remove the cost, with a change to the database.
-- A PostgreSQL host that disappears without closing its connections gives no error: a check that was waiting for it may never end, and its transaction is followed again only at the next start.
 - A refund that the database lost during the call, and whose amount another refund took meanwhile, cannot be stored again. The log gives the operator's reference every 5 seconds.
-- The 2 minutes a lost request is looked for before it fails ([0014](0014-state-machine-v2.md)) compare the clock of the server that sent it with the clock of the server that asks. Keep the clocks of your servers synchronized (NTP).
-- A transaction that is already visible when its server dies is followed again when a server starts, when it is refreshed, or when a retry with the same key arrives. The other servers do not look for it by themselves, as before.
+- The 2 minutes a lost request is looked for before it fails ([0014](0014-state-machine-v2.md)) can compare the clocks of two servers. A gap of up to 2 minutes is harmless ([0020](0020-look-after-other-servers.md)). Keep the clocks of your servers synchronized (NTP).
+- A transaction that is already visible when its server dies is followed by the other servers: see [0020](0020-look-after-other-servers.md).
 - While a server on version 0.5.3 shares the database, during an upgrade, it shows the transactions being sent as `pending`, and one of them disappears if the operator refuses it. Nothing is sent twice. After going back to 0.5.3 for good, a transaction that was being sent at that moment stays `pending` for good: settle it with the operator.
 - A key left stuck by version 0.5.3 or older stays stuck: nothing says whether its request was sent. Ask the operator, then delete the key by hand.
 

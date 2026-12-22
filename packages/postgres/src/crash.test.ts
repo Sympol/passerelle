@@ -33,8 +33,8 @@ interface Play {
   answer: Answer;
   /** Whether the connector can look a request up by our id. */
   lookup: boolean;
-  /** How the transaction comes back: a restart, or a retry received by another server. */
-  back: 'restart' | 'retry';
+  /** How the transaction comes back: a restart, a retry received by another server, or another server that was running all along. */
+  back: 'restart' | 'retry' | 'running';
 }
 
 const LIVE = process.env.PASSERELLE_TEST_POSTGRES_URL;
@@ -189,12 +189,14 @@ async function crash(store: Store, play: Play, cut: { at: number; when: 'before'
     return got;
   };
 
+  const next = processOf(store, op.connector);
+  if (play.back === 'running') await next.engine.resume();
   const first = processOf(store, op.connector, cut);
   const refusing = play.answer === 'refused' || play.answer === 'unreachable';
   let end: 'died' | 'answered' | undefined;
   void Promise.race([first.death, answer(first.engine).then(() => settle(first)).then(() => 'answered' as const)]).then((e) => (end = e));
   await settle(first);
-  while (!end) await pass(500, 500, first); // the delay between two attempts
+  while (!end) await pass(500, 500, first, next); // the delay between two attempts
   first.engine.close();
   const left = async () => {
     const lists = await Promise.all([store.list('acct_default', 'payment', 20), store.list('acct_default', 'payout', 20), store.listRefunds(payment.id)]);
@@ -207,14 +209,14 @@ async function crash(store: Store, play: Play, cut: { at: number; when: 'before'
     return fresh;
   };
   if (end === 'answered') {
+    next.engine.close();
     await left();
     return false;
   }
 
-  const next = processOf(store, op.connector);
-  if (play.back === 'restart') {
+  if (play.back !== 'retry') {
     // Alone: the merchant does not ask again until the end.
-    await next.engine.resume();
+    if (play.back === 'restart') await next.engine.resume();
     await pass(900_000, 30_000, next);
     for (const id of op.requests.keys()) {
       const found = await store.get(id);
@@ -257,7 +259,7 @@ async function crash(store: Store, play: Play, cut: { at: number; when: 'before'
 const known = new Set<string>();
 
 const dir = mkdtempSync(join(tmpdir(), 'passerelle-crash-'));
-const prefix = `crash_${Date.now()}_`;
+const prefix = `crash_${process.pid}_${Date.now()}_`;
 // No idle timer in the pool: it would mix with the simulated clock.
 const pool = LIVE ? new pg.Pool({ connectionString: LIVE, idleTimeoutMillis: 0 }) : undefined;
 const sqlite = new SqliteStore(join(dir, 'crash.db'));
@@ -283,10 +285,10 @@ for (const [name, store] of stores) {
         let cuts = 0;
         for (const answer of ['accepted', 'failed at once', 'refused', 'lost', 'lost, then accepted', 'unreachable'] as const)
           for (const lookup of [true, false])
-            for (const back of ['restart', 'retry'] as const)
+            for (const back of ['restart', 'retry', 'running'] as const)
               for (const when of ['before', 'after'] as const)
                 for (let at = 1; await crash(store!, { kind, answer, lookup, back }, { at, when }); at++) cuts++;
-        assert.equal(cuts, 216, 'steps where a process can die: a new one must be played too');
+        assert.equal(cuts, 324, 'steps where a process can die: a new one must be played too');
       });
   });
 }

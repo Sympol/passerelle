@@ -114,7 +114,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité qu'une seule fois et ne reçoit jamais deux événements finaux. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`.
+Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité qu'une seule fois et ne reçoit jamais deux événements finaux. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`. Donnez-leur à tous les mêmes clés d'opérateur et les mêmes réglages de webhook : si l'un s'arrête, les autres suivent ses paiements en cours jusqu'au bout et envoient leurs webhooks.
 
 Les montants sont des entiers exprimés dans la plus petite unité de la devise, conformément à la norme ISO 4217 : le XAF et le XOF n'ont pas de décimales (`500` correspond à 500 FCFA), tandis que le KES en a deux (`50000` correspond à 500,00 KES).
 

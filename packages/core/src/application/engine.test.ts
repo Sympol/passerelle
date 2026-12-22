@@ -241,7 +241,7 @@ async function twoServers(play: {
     b: Engine;
     store: MemoryStore;
     freeze: (on: boolean) => void;
-    pass: (ms: number) => Promise<void>;
+    pass: (ms: number, step?: number) => Promise<void>;
     ask: (e: Engine) => Promise<string>;
     stored: () => Promise<unknown[]>;
     events: string[];
@@ -258,8 +258,17 @@ async function twoServers(play: {
       (target, name: keyof MemoryStore) =>
       async (...args: never[]) => {
         if (frozen) throw new Error('store unreachable');
-        const shift = (iso: string) => new Date(Date.parse(iso) + (play.clockMs ?? 0)).toISOString();
+        // What the first server writes and reads back is dated by its own clock.
+        const shift = (iso: string, by = play.clockMs ?? 0) => new Date(Date.parse(iso) + by).toISOString();
         if (name === 'touchSending') return target.touchSending(args[0]!, shift(args[1]!));
+        if (name === 'get') {
+          const tx = await target.get(args[0]!);
+          return tx && { ...tx, updated_at: shift(tx.updated_at, -(play.clockMs ?? 0)) };
+        }
+        if (name === 'saveIfStatus') {
+          const [tx, ...rest] = args as unknown as Parameters<MemoryStore['saveIfStatus']>;
+          return target.saveIfStatus({ ...tx, updated_at: shift(tx.updated_at) }, ...rest);
+        }
         if (name === 'saveSending') return target.saveSending({ ...(args[0]! as Transaction), updated_at: shift(new Date().toISOString()) }, args[1]);
         return (target[name] as (...a: never[]) => Promise<unknown>).apply(target, args);
       },
@@ -292,9 +301,9 @@ async function twoServers(play: {
       freeze: (on) => {
         frozen = on;
       },
-      pass: async (ms) => {
-        for (let t = 0; t < ms; t += 500) {
-          mock.timers.tick(500);
+      pass: async (ms, step = 500) => {
+        for (let t = 0; t < ms; t += step) {
+          mock.timers.tick(step);
           await new Promise((r) => setImmediate(r));
         }
       },
@@ -367,7 +376,7 @@ describe('Engine, a request being sent by another server', () => {
     const start = Date.parse('2026-01-01T00:00:00Z');
     await twoServers({
       initiate: never,
-      lookup: () => (Date.now() - start > 140_000 ? { operatorReference: 'op-1', status: 'succeeded' } : null),
+      lookup: () => (Date.now() - start > 262_000 ? { operatorReference: 'op-1', status: 'succeeded' } : null),
       run: async ({ a, b, freeze, pass, ask, events }) => {
         void ask(a);
         await pass(500);
@@ -633,6 +642,502 @@ describe('Engine, a request being sent by another server', () => {
   });
 });
 
+describe('Engine, a transaction followed by another server', () => {
+  test('is settled when that server dies, with no restart, no retry and one event', async () => {
+    let paid = false;
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => ({ operatorReference: 'op-1', status: paid ? 'succeeded' : 'pending' }),
+      run: async ({ a, b, freeze, pass, ask, stored, events }) => {
+        await b.resume();
+        assert.equal(await ask(a), 'pending');
+        await pass(5_000);
+        a.close();
+        freeze(true);
+        paid = true;
+        await pass(121_000);
+        assert.deepEqual(await stored(), [['succeeded', 'op-1']]);
+        await pass(600_000);
+        assert.deepEqual(events, ['payment.succeeded']);
+      },
+    });
+  });
+
+  for (const when of ['it was sent', 'it was being sent'] as const)
+    test(`is settled after a retry by a server that never called resume(), if the first one died once ${when}`, async () => {
+      let paid = false;
+      await twoServers({
+        initiate: () => (when === 'it was sent' ? after(500, accepted) : never()),
+        lookup: accepted,
+        status: () => ({ operatorReference: 'op-1', status: paid ? 'succeeded' : 'pending' }),
+        run: async ({ a, b, store, freeze, pass, ask, events }) => {
+          void ask(a);
+          await pass(1_000);
+          a.close();
+          freeze(true);
+          assert.equal(await ask(b), when === 'it was sent' ? 'pending replayed' : '409');
+          const failOnce = mock.method(store, 'listSending', async () => {
+            failOnce.mock.restore();
+            throw new Error('store unreachable');
+          });
+          await pass(45_000);
+          paid = true;
+          await pass(45_000);
+          assert.deepEqual(events, ['payment.succeeded']);
+        },
+      });
+    });
+
+  test('is reported unconfirmed when that server dies and the operator never answers, then still checked', async () => {
+    let status: ConnectorResult['status'] = 'pending';
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => ({ operatorReference: 'op-1', status }),
+      run: async ({ a, b, freeze, pass, ask, events }) => {
+        await b.resume();
+        await ask(a);
+        a.close();
+        freeze(true);
+        await pass(410_000);
+        assert.deepEqual(events, [], 'the server that follows it has 2 more minutes to say it');
+        await pass(130_000);
+        assert.deepEqual(events, ['payment.unconfirmed']);
+        await pass(3_600_000);
+        status = 'succeeded';
+        await pass(121_000);
+        assert.deepEqual(events, ['payment.unconfirmed', 'payment.succeeded']);
+      },
+    });
+  });
+
+  test('is left alone after the reconciliation window, unless it was never reported unconfirmed', async () => {
+    let checks = 0;
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => {
+        checks++;
+        return accepted();
+      },
+      run: async ({ a, b, store, freeze, pass, ask, events }) => {
+        await ask(a);
+        a.close();
+        freeze(true);
+        mock.timers.tick(30 * 3_600_000);
+        const listed = mock.method(store, 'listOpen', async () => []);
+        await b.resume(); // as if it had been created just after this read
+        listed.mock.restore();
+        await pass(121_000);
+        assert.deepEqual(events, ['payment.unconfirmed']);
+        const before = checks;
+        await pass(600_000);
+        assert.equal(checks, before);
+      },
+    });
+  });
+
+  for (const met of ['while it was running', 'when it started', 'through a retry', 'through a refresh', 'while it was being sent'] as const)
+    test(`is not failed by a server whose clock is ahead and that met it ${met}: its own server decides first`, async () => {
+      const start = Date.parse('2026-01-01T00:00:00Z');
+      const sendingMs = met === 'while it was being sent' ? 40_000 : 500;
+      await twoServers({
+        clockMs: -119_000, // the clock of `a`, so `b` is almost 2 minutes ahead of it
+        initiate: () =>
+          after(sendingMs, () => {
+            throw new ConnectorError('socket hang up', false, undefined, true);
+          }),
+        lookup: () => (Date.now() - start > sendingMs + 110_000 ? { operatorReference: 'op-1', status: 'succeeded' } : null),
+        run: async ({ a, b, pass, ask, events }) => {
+          if (met === 'while it was running') await b.resume();
+          const first = ask(a);
+          await pass(5_000);
+          if (met === 'when it started' || met === 'while it was being sent') await b.resume();
+          if (met === 'through a retry') assert.equal(await ask(b), 'pending replayed');
+          if (met === 'through a refresh') {
+            await pass(40_000);
+            const [tx] = await b.list('payment');
+            assert.equal((await b.refresh(tx!.id)).status, 'pending');
+          }
+          await pass(300_000);
+          assert.equal(await first, 'pending');
+          assert.deepEqual(events, ['payment.succeeded']);
+        },
+      });
+    });
+
+  test('is not failed by its own server either, if another one took it over and dated it', async () => {
+    const start = Date.parse('2026-01-01T00:00:00Z');
+    await twoServers({
+      clockMs: 119_000, // `a` is almost 2 minutes ahead of `b`
+      initiate: () =>
+        after(60_000, () => {
+          throw new ConnectorError('socket hang up', false, undefined, true);
+        }),
+      lookup: () => (Date.now() - start > 120_000 ? { operatorReference: 'op-1', status: 'succeeded' } : null),
+      run: async ({ a, b, freeze, pass, ask, events }) => {
+        const first = ask(a);
+        await pass(500);
+        freeze(true); // no sign of life
+        await b.resume();
+        await pass(40_000);
+        freeze(false);
+        await pass(260_000);
+        assert.equal(await first, 'pending');
+        assert.deepEqual(events, ['payment.succeeded']);
+      },
+    });
+  });
+
+  test('is followed by its own server, even if that one was looking at it when it stopped being sent', async () => {
+    let checks = 0;
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => {
+        checks++;
+        return accepted();
+      },
+      run: async ({ a, store, pass, ask, events }) => {
+        await a.resume();
+        await pass(59_000);
+        // The minute's list is read just after the write, whose answer takes a while.
+        const write = store.saveIfStatus.bind(store);
+        mock.method(store, 'saveIfStatus', async (...args: Parameters<typeof write>) => {
+          const written = await write(...args);
+          if (args[1] === 'sending') await after(3_000, () => {});
+          return written;
+        });
+        const read = store.get.bind(store);
+        const look = mock.method(store, 'get', (id: string) => {
+          look.mock.restore();
+          return after(6_000, () => read(id));
+        });
+        void ask(a);
+        await pass(302_000);
+        assert.ok(checks > 12, `${checks} checks`);
+        assert.deepEqual(events, ['payment.unconfirmed']);
+      },
+    });
+  });
+
+  test('is still decided at the exact time by its own server after a retry in the middle of a check', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      status: accepted,
+      run: async ({ a, store, pass, ask, events }) => {
+        await ask(a);
+        const read = store.get.bind(store);
+        let retried = false;
+        mock.method(store, 'get', async (id: string) => {
+          if (!retried) {
+            retried = true;
+            assert.equal(await ask(a), 'pending replayed');
+          }
+          return read(id);
+        });
+        await pass(302_000);
+        assert.ok(retried);
+        assert.deepEqual(events, ['payment.unconfirmed']);
+      },
+    });
+  });
+
+  test('is reported unconfirmed even if the reconciliation window ends before the 2 minutes', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      status: accepted,
+      run: async ({ a, store, freeze, pass, ask, events }) => {
+        await ask(a);
+        a.close();
+        freeze(true);
+        const op: Connector = { ...silentOperator(), getStatus: async () => accepted() };
+        const other = new Engine({ connectors: [op], store, reconcileWindowMs: 0 });
+        other.onEvent((e) => events.push(e.type));
+        await ask(other); // a retry, and no resume()
+        await pass(450_000);
+        other.close();
+        assert.deepEqual(events, ['payment.unconfirmed']);
+      },
+    });
+  });
+
+  test('is not judged by a server that only has test keys', async () => {
+    await twoServers({
+      initiate: async () => {
+        throw new ConnectorError('socket hang up', false, undefined, true);
+      },
+      lookup: () => {
+        throw new ConnectorError('HTTP 503', true);
+      },
+      run: async ({ a, store, pass, ask, stored }) => {
+        await ask(a);
+        const [tx] = await store.list('acct_default', 'payment', 1);
+        const sandbox: Connector = { ...silentOperator(), livemode: !tx!.livemode, findByRequestId: async () => null };
+        let asked = 0;
+        const lookUp = sandbox.findByRequestId!;
+        sandbox.findByRequestId = (request) => {
+          asked++;
+          return lookUp(request);
+        };
+        const other = new Engine({ connectors: [sandbox], store });
+        await other.resume();
+        await other.refresh(tx!.id);
+        await pass(290_000);
+        other.close();
+        assert.equal(asked, 0);
+        assert.deepEqual(await stored(), [['pending', null]]);
+      },
+    });
+  });
+
+  test('is looked at again a minute after a read that failed, however long it took', async () => {
+    let paid = false;
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => ({ operatorReference: 'op-1', status: paid ? 'succeeded' : 'pending' }),
+      run: async ({ a, b, store, freeze, pass, ask, events }) => {
+        await b.resume();
+        await ask(a);
+        a.close();
+        freeze(true);
+        // Reading what is being sent always fails here, after 45 s. One look then fails to read its transaction.
+        const read = mock.method(store, 'listSending', () => after(45_000, () => assert.fail('connection lost')));
+        const look = mock.method(store, 'get', async () => {
+          look.mock.restore();
+          throw new Error('connection lost');
+        });
+        await pass(170_000);
+        assert.equal(look.mock.callCount(), 1);
+        paid = true;
+        await pass(110_000);
+        assert.ok(read.mock.callCount() >= 2);
+        assert.deepEqual(events, ['payment.succeeded']);
+      },
+    });
+  });
+
+  test('is not looked at twice at the same time, however long the store takes to write', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      run: async ({ a, b, store, freeze, pass, ask, events }) => {
+        await b.resume();
+        await ask(a);
+        a.close();
+        freeze(true);
+        const write = store.saveIfStatus.bind(store);
+        const slow = mock.method(store, 'saveIfStatus', (...args: Parameters<typeof write>) => after(600_000, () => write(...args)));
+        await pass(660_000);
+        assert.equal(slow.mock.callCount(), 1);
+        await pass(60_000);
+        assert.deepEqual(events, ['payment.succeeded']);
+      },
+    });
+  });
+
+  test('costs the operator one check a minute per other server, spread over the minute', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.parse('2026-01-01T00:00:00Z') });
+    const store = new MemoryStore();
+    const counted = () => {
+      const op = { ...silentOperator(), checks: 0, initiate: async () => accepted() };
+      op.getStatus = async () => {
+        op.checks++;
+        return accepted();
+      };
+      return op;
+    };
+    const [mine, other] = [counted(), counted()];
+    const a = new Engine({ connectors: [mine], store });
+    const b = new Engine({ connectors: [other], store });
+    await b.resume();
+    for (let i = 0; i < 60; i++) await a.create('payment', { amount: 500, currency: 'XAF', phone: '+237670000000' });
+    let most = 0;
+    for (let s = 0; s < 240; s++) {
+      const before = other.checks;
+      mock.timers.tick(1_000);
+      for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+      most = Math.max(most, other.checks - before);
+    }
+    const followed = mine.checks;
+    a.close();
+    b.close();
+    mock.timers.reset();
+    assert.equal(other.checks, 180, '3 minutes: the first one only waits');
+    assert.ok(most <= 2, `${most} in one second`);
+    assert.ok(followed > 180 * 2, `the server that follows them checks more often: ${followed}`);
+  });
+});
+
+test('a server alone checks its transactions no more than before it looked after others', async () => {
+  const checks: number[] = [];
+  for (const looks of [false, true]) {
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => {
+        checks[Number(looks)] = (checks[Number(looks)] ?? 0) + 1;
+        return accepted();
+      },
+      run: async ({ a, pass, ask }) => {
+        if (looks) await a.resume(); // what starts the sweep
+        await ask(a);
+        await pass(900_000);
+      },
+    });
+  }
+  assert.ok(checks[0]! > 20);
+  assert.equal(checks[1], checks[0]);
+});
+
+describe('Engine, a change of status whose write reported an error', () => {
+  // What the merchant must get in the end: one event for each status, whatever the database did.
+  const cases: [title: string, landsMs: number | null, awayMs: number][] = [
+    ['it went through', 0, 0],
+    ['it goes through later', 20_000, 0],
+    ['it goes through after 20 minutes, before those that wait behind it', 1_200_000, 0],
+    ['it did not go through', null, 0],
+    ['it went through, then the database was away for an hour', 0, 3_600_000],
+  ];
+  for (const [title, landsMs, awayMs] of cases)
+    for (const status of ['succeeded', 'unconfirmed'] as const)
+      test(`${title}: one ${status} event`, async () => {
+        await twoServers({
+          initiate: async () => accepted(),
+          status: () => (status === 'succeeded' ? { operatorReference: 'op-1', status } : accepted()),
+          run: async ({ a, store, freeze, pass, ask, stored, events, errors }) => {
+            const dates: string[] = [];
+            a.onEvent((e) => dates.push(e.created_at));
+            const write = store.saveIfStatus.bind(store);
+            let broke: Promise<unknown> | undefined;
+            store.saveIfStatus = async (...args) => {
+              if (args[0].status !== status) return write(...args);
+              if (broke) return broke.then(() => write(...args));
+              broke = landsMs === null ? Promise.resolve() : landsMs ? after(landsMs, () => write(...args)) : write(...args);
+              if (awayMs) freeze(true);
+              throw new Error('connection lost');
+            };
+            await ask(a);
+            await pass(302_000);
+            assert.ok(broke);
+            await pass(awayMs + (landsMs ?? 0), 5_000);
+            freeze(false);
+            await pass(90_000);
+            assert.deepEqual(await stored(), [[status, 'op-1']]);
+            assert.deepEqual(events, [`payment.${status}`]);
+            const [tx] = await store.list('acct_default', 'payment', 1);
+            const last = (await store.listTransitions(tx!.id)).at(-1);
+            assert.deepEqual(dates, [last!.created_at], 'dated when it changed, not when it could be told');
+            if (status === 'unconfirmed') assert.ok(errors.length > 0, 'the error is logged');
+            const reads = mock.method(store, 'listTransitions');
+            await pass(30_000);
+            assert.equal(reads.mock.callCount(), 0, 'and nothing is looked for any more');
+          },
+        });
+      });
+
+  test('a database that refuses writes for an hour is not asked more and more often, and gets one event', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      run: async ({ a, store, pass, ask, events }) => {
+        await ask(a);
+        const refuse = mock.method(store, 'saveIfStatus', async () => {
+          throw new Error('cannot execute UPDATE in a read-only transaction');
+        });
+        const reads = mock.method(store, 'listTransitions');
+        await pass(3_600_000);
+        assert.ok(refuse.mock.callCount() > 100);
+        // Two changes are refused: to `succeeded`, and to `unconfirmed` at the delay.
+        assert.ok(reads.mock.callCount() <= 2 * 720, `${reads.mock.callCount()} reads, one every 5 s and per change at most`);
+        refuse.mock.restore();
+        await pass(60_000);
+        assert.deepEqual(events, ['payment.succeeded']);
+        const before = reads.mock.callCount();
+        await pass(60_000);
+        assert.equal(reads.mock.callCount(), before);
+      },
+    });
+  });
+
+  test('a status that another server already changed again when the write is found still has its event', async () => {
+    let paid = false;
+    await twoServers({
+      initiate: async () => accepted(),
+      status: () => ({ operatorReference: 'op-1', status: paid ? 'succeeded' : 'pending' }),
+      run: async ({ a, b, store, pass, ask, events }) => {
+        await ask(a);
+        const dates: string[] = [];
+        for (const e of [a, b]) e.onEvent((x) => dates.push(x.created_at));
+        const write = store.saveIfStatus.bind(store);
+        let first: (() => Promise<unknown>) | undefined;
+        const lost = mock.method(store, 'saveIfStatus', async (...args: Parameters<typeof write>) => {
+          if (args[0].status === 'unconfirmed') first ??= () => write(...args);
+          throw new Error('connection lost');
+        });
+        const [tx] = await store.list('acct_default', 'payment', 1);
+        await pass(332_000); // two attempts to `unconfirmed`
+        paid = true;
+        await a.refresh(tx!.id); // one to `succeeded`
+        assert.equal(lost.mock.callCount(), 3);
+        lost.mock.restore();
+        await first!();
+        await b.refresh(tx!.id);
+        await pass(60_000);
+        assert.deepEqual(events, ['payment.succeeded', 'payment.unconfirmed']);
+        const log = await store.listTransitions(tx!.id);
+        assert.deepEqual(dates, [log[2]!.created_at, log[1]!.created_at]);
+      },
+    });
+  });
+
+  test('the event says what is stored, even if a later attempt had another reason', async () => {
+    let known = false;
+    await twoServers({
+      initiate: async () => {
+        throw new ConnectorError('socket hang up', false, undefined, true);
+      },
+      lookup: () => (known ? { operatorReference: 'op-1', status: 'failed', failureCode: 'insufficient_funds', failureMessage: 'Low' } : null),
+      run: async ({ a, store, pass, ask }) => {
+        await ask(a);
+        const told: Transaction[] = [];
+        a.onEvent((e) => told.push(e.data));
+        const write = store.saveIfStatus.bind(store);
+        let land: (() => Promise<unknown>) | undefined;
+        const lost = mock.method(store, 'saveIfStatus', async (...args: Parameters<typeof write>) => {
+          if (args[0].status !== 'failed') return write(...args);
+          if (land) await land();
+          land = () => write(...args);
+          known = true;
+          throw new Error('connection lost');
+        });
+        await pass(240_000);
+        assert.ok(lost.mock.callCount() > 2);
+        const [tx] = await store.list('acct_default', 'payment', 1);
+        assert.equal(tx!.failure_code, 'operator_unavailable');
+        assert.deepEqual(told, [tx]);
+      },
+    });
+  });
+
+  test('two writes that report an error, and a log that is slow to read, give one event', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      run: async ({ a, store, pass, ask, events }) => {
+        await ask(a);
+        const [tx] = await store.list('acct_default', 'payment', 1);
+        const write = store.saveIfStatus.bind(store);
+        const lost = mock.method(store, 'saveIfStatus', async (...args: Parameters<typeof write>) => {
+          if (lost.mock.callCount() > 0) await after(7_000, () => {});
+          await write(...args);
+          throw new Error('connection lost');
+        });
+        const log = store.listTransitions.bind(store);
+        mock.method(store, 'listTransitions', (id: string) => after(12_000, () => log(id)));
+        const both = Promise.allSettled([a.refresh(tx!.id), a.refresh(tx!.id)]);
+        await pass(60_000);
+        await both;
+        assert.equal(lost.mock.callCount(), 2);
+        assert.deepEqual(events, ['payment.succeeded']);
+      },
+    });
+  });
+});
+
 describe('Engine, when the database fails', () => {
   test('an open transaction is still followed after an outage, without a restart', async () => {
     let paid = false;
@@ -728,7 +1233,7 @@ describe('Engine, when the database fails', () => {
         const slow = mock.method(store, 'listSending', () => after(2_000, () => []));
         await pass(240_000);
         assert.equal(slow.mock.callCount(), 1, '2 s of reading, then at least 200 s of rest');
-        await pass(60_000);
+        await pass(90_000);
         assert.equal(slow.mock.callCount(), 2);
       },
     });

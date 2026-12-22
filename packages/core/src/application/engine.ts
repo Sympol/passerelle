@@ -83,6 +83,10 @@ export class Engine {
   readonly store: Store;
   private readonly connectors = new Map<Operator, Connector>();
   private readonly timers = new Map<string, NodeJS.Timeout>();
+  /** Transactions this engine is checking right now: they have no timer meanwhile. */
+  private readonly checking = new Set<string>();
+  /** Ids of the transitions whose write reported an error, so whose event may be due, by change of status. */
+  private readonly unsure = new Map<string, Set<string>>();
   private readonly listeners = new Set<EventListener>();
   private sweep: NodeJS.Timeout | undefined;
   private closed = false;
@@ -184,29 +188,48 @@ export class Engine {
     // In this order: a request that stops being sent between the two reads is still seen.
     const sending = await this.store.listSending();
     const open = await this.store.listOpen();
-    for (const tx of open) this.schedulePoll(tx);
+    for (const tx of open) this.schedulePoll(tx, OTHERS_LATE_MS);
     for (const tx of sending) this.watchSender(tx);
     this.scheduleSweep();
     return new Set([...open, ...sending].map((tx) => tx.id)).size;
   }
 
-  /** Another server may die later, and never restart: looks for what it was sending. */
-  private scheduleSweep(delay = SWEEP_MS) {
+  /** Another server may die later, and never restart: looks for what it was sending or following. */
+  private scheduleSweep(fullReadAt = 0) {
     clearTimeout(this.sweep);
     if (this.closed) return;
     const sweep = setTimeout(async () => {
-      const startedAt = Date.now();
       try {
-        for (const tx of await this.store.listSending()) this.watchSender(tx);
+        this.lookAfterOthers(await this.store.listOpen());
+        const startedAt = Date.now();
+        if (startedAt >= fullReadAt) {
+          for (const tx of await this.store.listSending()) this.watchSender(tx);
+          // The store may read a whole table for this, so a slow one is asked less often: 1% of the time.
+          fullReadAt = Date.now() + Math.min(100 * (Date.now() - startedAt), MAX_FULL_READ_MS);
+        }
       } catch (err) {
-        this.log.warn(`could not look for interrupted requests: ${err}`);
+        this.log.warn(`could not look for the transactions of other servers: ${err}`);
       }
-      // The store may read a whole table for this, so a slow one is asked less often: 1% of the time.
-      const pause = Math.max(SWEEP_MS, 100 * (Date.now() - startedAt));
-      if (this.sweep === sweep) this.scheduleSweep(Math.min(pause, MAX_SWEEP_MS));
-    }, delay);
+      if (this.sweep === sweep) this.scheduleSweep(fullReadAt);
+    }, SWEEP_MS);
     sweep.unref?.();
     this.sweep = sweep;
+  }
+
+  /**
+   * Nothing says which server follows a transaction, nor whether it is still alive. So this one
+   * checks each transaction it does not follow once per sweep, spread over a minute for the
+   * operator's sake.
+   */
+  private lookAfterOthers(open: Transaction[]) {
+    const others = open.filter((tx) => {
+      const followedHere = this.timers.has(tx.id) || this.checking.has(tx.id);
+      return !followedHere && (tx.status === 'pending' || Date.now() < this.followUntil(tx));
+    });
+    for (const [i, { id }] of others.entries())
+      this.wake(`look ${id}`, (i / others.length) * SWEEP_MS, () =>
+        this.checkOnce(id, OTHERS_LATE_MS).catch((err) => this.log.warn(`${id}: ${err}`)),
+      );
   }
 
   private async initiate(
@@ -344,6 +367,7 @@ export class Engine {
    * whatever was written before it. Returns `null` if the request was refused and forgotten.
    */
   private async settle(tx: Transaction, answer: ConnectorResult | ApiError | null, claim: IdempotencyClaim | undefined): Promise<Transaction | null> {
+    let late = OTHERS_LATE_MS; // unless it is still ours
     if (answer instanceof ApiError) {
       if (await this.store.discardSending(tx, claim?.key)) return null;
       // Taken over meanwhile, so the merchant may have seen it: it exists, and it failed.
@@ -354,6 +378,7 @@ export class Engine {
       // Without an answer, recover() waits from the last attempt.
       const sent: Transaction = answer ? withOperator(tx, answer) : { ...tx, updated_at: new Date().toISOString() };
       if (await this.store.saveIfStatus(sent, 'sending', transition(sent, null, 'api'))) {
+        late = 0;
         this.log.info(`${tx.object} ${tx.id} created: ${tx.amount} ${tx.currency} via ${this.connectors.get(tx.operator)?.name}`);
         if (answer) await this.apply(sent, answer, 'operator');
       } else if (answer) await this.answerAfterTakeOver(tx.id, answer);
@@ -367,7 +392,7 @@ export class Engine {
       return this.settle(tx, answer, claim);
     }
     this.clearPoll(tx.id); // a `resume()` during the call may be watching it
-    return this.follow(tx.id);
+    return this.follow(tx.id, late);
   }
 
   /** The store failed once the operator had answered. The answer is only here: tries until it is stored. */
@@ -405,8 +430,7 @@ export class Engine {
         const [now] = await this.store.listSending(tx.id);
         if (now?.updated_at === tx.updated_at) await this.takeOver(now);
         else if (now) this.watchSender(now);
-        // Its sender made it visible, and may be gone since. Refused, it no longer exists.
-        else if (await this.store.get(tx.id)) await this.follow(tx.id);
+        // Otherwise it was refused, or its sender made it visible: see `lookAfterOthers`.
       } catch (err) {
         this.log.warn(`${tx.id}: ${err}`);
         this.watchSender(tx);
@@ -423,7 +447,7 @@ export class Engine {
     if (await this.store.saveIfStatus(next, 'sending', transition(next, null, 'recovery')))
       this.log.warn(`${tx.object} ${tx.id}: its sender stopped before the answer, the outcome will be confirmed with the operator`);
     const stored = await this.store.get(tx.id);
-    if (stored) this.schedulePoll(stored);
+    if (stored) this.schedulePoll(stored, OTHERS_LATE_MS);
   }
 
   /** Reads a transaction. With `account`, one that belongs to another account is not found. */
@@ -444,7 +468,7 @@ export class Engine {
   async refresh(id: string, account?: string): Promise<Transaction> {
     const tx = await this.get(id, account);
     if (FINAL_STATUSES.includes(tx.status)) return tx;
-    await this.check(tx, 'manual');
+    await this.check(tx, 'manual', OTHERS_LATE_MS);
     return this.follow(id);
   }
 
@@ -481,22 +505,25 @@ export class Engine {
     return { connector, phone };
   }
 
-  /** One status check with the operator. Errors are logged: the next check will try again. */
-  private async check(tx: Transaction, source: TransitionSource) {
+  /** One status check with the operator. Errors are logged: the next check will try again. For `late`, see `checkOnce`. */
+  private async check(tx: Transaction, source: TransitionSource, late: number) {
     const connector = this.connectors.get(tx.operator);
-    if (!connector) return;
+    // A sandbox knows nothing of a real payment that another server made, and would have it fail.
+    if (!connector || connector.livemode !== tx.livemode) return;
     try {
       if (tx.operator_reference) await this.apply(tx, await connector.getStatus(toRequest(tx), tx.operator_reference), source);
-      else await this.recover(tx, connector);
+      else await this.recover(tx, connector, late);
     } catch (err) {
       this.log.warn(`status check failed for ${tx.id}: ${err instanceof Error ? err.message : err}`);
     }
   }
 
   /** Returns the transaction as stored, and makes sure an open one is being followed. */
-  private async follow(id: string): Promise<Transaction> {
+  private async follow(id: string, late = OTHERS_LATE_MS): Promise<Transaction> {
     const tx = (await this.store.get(id))!;
-    if (!FINAL_STATUSES.includes(tx.status) && !this.timers.has(id) && Date.now() < this.followUntil(tx)) this.schedulePoll(tx);
+    // A check that is running goes on by itself, unless it is only a look at what another server sent.
+    const followed = this.timers.has(id) || (late > 0 && this.checking.has(id));
+    if (!FINAL_STATUSES.includes(tx.status) && !followed && Date.now() < this.followUntil(tx)) this.schedulePoll(tx, late);
     return tx;
   }
 
@@ -512,9 +539,9 @@ export class Engine {
    * refund, at the end of its delay), it fails with `operator_unavailable`. A connector that cannot look a request up leaves the transaction
    * open: at its delay it becomes `unconfirmed`.
    */
-  private async recover(tx: Transaction, connector: Connector) {
+  private async recover(tx: Transaction, connector: Connector, late: number) {
     if (!connector.findByRequestId) return;
-    const askedAt = Date.now();
+    const askedAt = Date.now() - late;
     const found = await connector.findByRequestId(toRequest(tx));
     if (found) {
       const known: Transaction = { ...withOperator(tx, found), updated_at: new Date().toISOString() };
@@ -590,10 +617,7 @@ export class Engine {
       next_action: null,
       updated_at: new Date().toISOString(),
     };
-    if (!(await this.store.saveIfStatus(next, tx.status, transition(next, tx.status, source)))) return;
-    this.clearPoll(tx.id);
-    this.log.info(`${next.object} ${next.id} ${tx.status} -> ${next.status}${next.failure_code ? ` (${next.failure_code})` : ''}`);
-    this.emit(next);
+    await this.move(next, transition(next, tx.status, source));
   }
 
   /**
@@ -609,9 +633,76 @@ export class Engine {
       next_action: null,
       updated_at: new Date().toISOString(),
     };
-    if (!(await this.store.saveIfStatus(next, 'pending', transition(next, 'pending', 'timer')))) return;
-    this.log.warn(`${next.object} ${next.id} unconfirmed: the operator has not confirmed the outcome`);
+    await this.move(next, transition(next, 'pending', 'timer'));
+  }
+
+  /** Writes a change of status, if nobody moved the transaction meanwhile, and sends its event. */
+  private async move(next: Transaction, change: Transition) {
+    try {
+      if (!(await this.store.saveIfStatus(next, change.from!, change))) return;
+    } catch (err) {
+      const key = `${next.id} ${change.from} ${next.status}`;
+      this.unsure.set(key, (this.unsure.get(key) ?? new Set()).add(change.id));
+      this.tellIfWritten(key, next, change.from);
+      throw err;
+    }
+    this.moved(next, change);
+  }
+
+  private moved(next: Transaction, change: Transition) {
+    if (next.status === 'unconfirmed') this.log.warn(`${next.object} ${next.id} unconfirmed: the operator has not confirmed the outcome`);
+    else this.log.info(`${next.object} ${next.id} ${change.from} -> ${next.status}${next.failure_code ? ` (${next.failure_code})` : ''}`);
     this.emit(next);
+  }
+
+  /**
+   * A write that reported an error may have gone through, or go through in a moment. The next check
+   * would then find a final status and nothing left to do, and the merchant would never be told.
+   * So this looks in the log every few seconds for a transition that only such a write can have
+   * stored, until it is there, or another one from the same status is: a status is left only once.
+   */
+  private tellIfWritten(key: string, next: Transaction, from: TransactionStatus | null) {
+    this.wake(key, SIGN_OF_LIFE_MS, async () => {
+      const stored = await this.store.listTransitions(next.id).catch(() => []);
+      const ours = stored.find((t) => this.unsure.get(key)?.has(t.id));
+      if (!ours && !stored.some((t) => t.from === from)) return this.tellIfWritten(key, next, from);
+      this.unsure.delete(key);
+      if (!ours) return;
+      // `next` is the last attempt, and an earlier one may be stored. If the status moved since, it is close enough.
+      const now = await this.store.get(next.id).catch(() => null);
+      this.moved(now?.status === ours.to ? now : { ...next, failure_code: ours.failure_code, updated_at: ours.created_at }, ours);
+    });
+  }
+
+  /**
+   * One check of an open transaction, which becomes `unconfirmed` if its delay has passed. Returns
+   * it if it still has to be followed. With `late`, it decides what depends on the time as if the
+   * clock were that late: dates come from the clock of the server that sent the transaction, which
+   * decides first if it is alive.
+   */
+  private async checkOnce(id: string, late: number): Promise<Transaction | null> {
+    this.checking.add(id);
+    try {
+      return await this.checkNow(id, late);
+    } finally {
+      this.checking.delete(id);
+    }
+  }
+
+  private async checkNow(id: string, late: number): Promise<Transaction | null> {
+    const current = await this.store.get(id);
+    if (!current || FINAL_STATUSES.includes(current.status)) return null;
+    const over = () => Date.now() - late >= Date.parse(current.expires_at);
+    await this.check(current, current.status === 'pending' && over() ? 'timer' : 'operator', late);
+    let after = await this.store.get(id);
+    if (!after || FINAL_STATUSES.includes(after.status) || this.timers.has(id)) return null;
+    if (after.status === 'pending' && over()) {
+      await this.markUnconfirmed(after);
+      after = await this.store.get(id);
+      // `settleLater` may have set its timer meanwhile: it holds the operator's answer.
+      if (!after || FINAL_STATUSES.includes(after.status) || this.timers.has(id)) return null;
+    }
+    return after;
   }
 
   /**
@@ -619,35 +710,27 @@ export class Engine {
    * `pending` one gets a last check and becomes `unconfirmed` if still open. An `unconfirmed`
    * one keeps being checked until the reconciliation window closes.
    */
-  private schedulePoll(tx: Transaction, interval = this.options.pollIntervalMs ?? 1_000) {
+  private schedulePoll(tx: Transaction, late: number) {
     if (this.timers.has(tx.id)) return;
-    const expireAt = Date.parse(tx.expires_at);
+    let interval = this.options.pollIntervalMs ?? 1_000;
     const maxInterval = this.options.maxPollIntervalMs ?? 30_000;
     const run = async () => {
-      const current = await this.store.get(tx.id);
-      if (!current || FINAL_STATUSES.includes(current.status)) return;
-      await this.check(current, current.status === 'pending' && Date.now() >= expireAt ? 'timer' : 'operator');
-      let after = await this.store.get(tx.id);
-      if (!after || FINAL_STATUSES.includes(after.status) || this.timers.has(tx.id)) return;
-      if (after.status === 'pending' && Date.now() >= expireAt) {
-        await this.markUnconfirmed(after);
-        after = await this.store.get(tx.id);
-        // `settleLater` may have set its timer meanwhile: it holds the operator's answer.
-        if (!after || FINAL_STATUSES.includes(after.status) || this.timers.has(tx.id)) return;
-      }
-      if (Date.now() >= this.followUntil(after)) {
+      const after = await this.checkOnce(tx.id, late);
+      if (!after) return;
+      if (after.status !== 'pending' && Date.now() >= this.followUntil(after)) {
         this.log.warn(`${after.object} ${after.id} is still ${after.status}: reconcile it with the operator, then refresh it`);
         return;
       }
       interval = Math.min(interval * 1.5, maxInterval);
-      this.schedulePollIn(after, after.status === 'unconfirmed' ? maxInterval : interval, run);
+      this.schedulePollIn(after, after.status === 'unconfirmed' ? maxInterval : interval, late, run);
     };
-    this.schedulePollIn(tx, tx.status === 'unconfirmed' ? maxInterval : interval, run);
+    this.schedulePollIn(tx, tx.status === 'unconfirmed' ? maxInterval : interval, late, run);
   }
 
-  private schedulePollIn(tx: Transaction, delay: number, run: () => Promise<void>) {
+  private schedulePollIn(tx: Transaction, delay: number, late: number, run: () => Promise<void>) {
     // A pending transaction is checked right at its delay, so it never stays pending past it.
-    const wait = tx.status === 'pending' ? Math.max(0, Math.min(delay, Date.parse(tx.expires_at) - Date.now())) : delay;
+    const left = Date.parse(tx.expires_at) + late - Date.now();
+    const wait = tx.status === 'pending' ? Math.max(0, Math.min(delay, left)) : delay;
     const orLater = async (): Promise<void> => {
       try {
         await run();
@@ -660,7 +743,7 @@ export class Engine {
     this.wake(tx.id, wait, orLater);
   }
 
-  /** Sets the timer of a transaction. It has only one, and none once the engine is closed. */
+  /** Sets the timer of a transaction, or of what `id` names. It has only one, and none once the engine is closed. */
   private wake(id: string, ms: number, action: () => Promise<unknown>) {
     this.clearPoll(id);
     if (this.closed) return;
@@ -683,7 +766,7 @@ export class Engine {
       id: newId('evt'),
       object: 'event',
       type: `${tx.object}.${tx.status}` as PasserelleEvent['type'],
-      created_at: new Date().toISOString(),
+      created_at: tx.updated_at, // when it changed, even if it could only be told later
       data: tx,
     };
     // One that throws must not keep the event from the others: it is sent only once.
@@ -701,8 +784,10 @@ const SIGN_OF_LIFE_MS = 5_000;
 /** Without a new sign of life for this long, another server settles the request. It never sends it again. */
 const SENDER_SILENT_MS = 30_000;
 const SWEEP_MS = 60_000;
-/** One slow answer of the store must not put the next look off for hours. */
-const MAX_SWEEP_MS = 600_000;
+/** What depends on the time, a server decides this much later for a transaction it did not send. */
+const OTHERS_LATE_MS = 120_000;
+/** One slow answer of the store must not put the next full read off for hours. */
+const MAX_FULL_READ_MS = 600_000;
 
 const stillInProgress = () =>
   new ApiError(409, 'idempotency_conflict', 'A request with this Idempotency-Key is still in progress. Retry in a moment.');

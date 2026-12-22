@@ -84,6 +84,9 @@ export class MpesaConnector implements Connector {
     const body = (await res.json().catch(() => ({}))) as { CheckoutRequestID?: string; ResponseCode?: string; errorMessage?: string };
     if (res.ok && body.ResponseCode === '0' && body.CheckoutRequestID)
       return { operatorReference: body.CheckoutRequestID, status: 'pending' };
+    // Accepted, but the answer was cut or is not Daraja's: the prompt may be on the customer's phone.
+    if (res.ok && body.ResponseCode === undefined)
+      throw new ConnectorError(`M-Pesa STK push: unreadable answer (HTTP ${res.status})`, false, undefined, true);
     throw new ConnectorError(`M-Pesa STK push refused: ${body.errorMessage ?? res.status}`, res.status >= 500 || res.status === 429);
   }
 

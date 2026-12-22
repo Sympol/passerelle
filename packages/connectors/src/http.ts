@@ -34,13 +34,29 @@ export async function unexpected(operator: string, res: Response, step = 'reques
   return new ConnectorError(`${operator} ${step} failed with HTTP ${res.status} ${text.slice(0, 200)}`.trim(), retryable, undefined, maybeReceived);
 }
 
-/** Caches an OAuth access token until 30 seconds before it expires. */
+/**
+ * Reads the answer to a request that only returns a link or a QR code. Unreadable, or without
+ * its `link`, it is a refusal and not a lost answer: the customer cannot pay.
+ */
+export async function linkFrom<T>(operator: string, res: Response, link: keyof T): Promise<T> {
+  const body = (await res.json().catch(() => null)) as T | null;
+  if (!body?.[link]) throw new ConnectorError(`${operator}: the answer has no payment link`, false);
+  return body;
+}
+
+/**
+ * Caches an OAuth access token until 30 seconds before it expires. An error while getting one is
+ * never a lost answer: the request that moves money was not sent yet.
+ */
 export class TokenCache {
   private token: { value: string; expiresAt: number } | null = null;
 
   async get(fetchToken: () => Promise<{ value: string; expiresInSeconds: number }>): Promise<string> {
     if (this.token && this.token.expiresAt > Date.now() + 30_000) return this.token.value;
-    const t = await fetchToken();
+    const t = await fetchToken().catch((err) => {
+      const message = err instanceof ConnectorError ? err.message : `unreadable token: ${err instanceof Error ? err.message : err}`;
+      throw new ConnectorError(message, err instanceof ConnectorError ? err.retryable : true, err);
+    });
     this.token = { value: t.value, expiresAt: Date.now() + t.expiresInSeconds * 1000 };
     return t.value;
   }

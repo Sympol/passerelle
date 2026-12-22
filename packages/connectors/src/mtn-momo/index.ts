@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
 import type { Currency, FailureCode } from '@nativia/passerelle-core';
-import { send, unexpected } from '../http.js';
+import { send, TokenCache, unexpected } from '../http.js';
 
 /**
  * MTN MoMo Collection API (requesttopay), and Disbursement API (transfer) for payouts. Status: experimental.
@@ -71,7 +71,7 @@ export class MtnMomoConnector implements Connector {
   private readonly baseUrl: string;
   private readonly http: typeof fetch;
   /** One token per product: a collection token is refused by the Disbursement API, and the reverse. */
-  private readonly tokens: Partial<Record<Product, { value: string; expiresAt: number }>> = {};
+  private readonly tokens: Record<Product, TokenCache> = { collection: new TokenCache(), disbursement: new TokenCache() };
 
   constructor(private readonly config: MtnMomoConfig) {
     const sandbox = config.targetEnvironment === 'sandbox';
@@ -146,19 +146,18 @@ export class MtnMomoConnector implements Connector {
     return product === 'disbursement' && this.config.disbursement ? this.config.disbursement : this.config;
   }
 
-  private async accessToken(product: Product): Promise<string> {
-    const cached = this.tokens[product];
-    if (cached && cached.expiresAt > Date.now() + 30_000) return cached.value;
-    const { apiUser, apiKey, subscriptionKey } = this.credentials(product);
-    const basic = Buffer.from(`${apiUser}:${apiKey}`).toString('base64');
-    const res = await this.send(`${this.baseUrl}/${product}/token/`, {
-      method: 'POST',
-      headers: { Authorization: `Basic ${basic}`, 'Ocp-Apim-Subscription-Key': subscriptionKey },
+  private accessToken(product: Product): Promise<string> {
+    return this.tokens[product].get(async () => {
+      const { apiUser, apiKey, subscriptionKey } = this.credentials(product);
+      const basic = Buffer.from(`${apiUser}:${apiKey}`).toString('base64');
+      const res = await this.send(`${this.baseUrl}/${product}/token/`, {
+        method: 'POST',
+        headers: { Authorization: `Basic ${basic}`, 'Ocp-Apim-Subscription-Key': subscriptionKey },
+      });
+      if (res.status !== 200) throw await unexpected('MTN', res, `${product} token`);
+      const body = (await res.json()) as { access_token: string; expires_in: number };
+      return { value: body.access_token, expiresInSeconds: body.expires_in };
     });
-    if (res.status !== 200) throw await unexpected('MTN', res, `${product} token`);
-    const body = (await res.json()) as { access_token: string; expires_in: number };
-    this.tokens[product] = { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 };
-    return body.access_token;
   }
 
   private async call(product: Product, method: string, path: string, opts: { headers?: Record<string, string>; body?: unknown } = {}) {

@@ -1,7 +1,7 @@
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import type { Currency } from '@nativia/passerelle-core';
 import { ConnectorError, toWholeMajor } from '@nativia/passerelle-core';
-import { send, TokenCache, unexpected } from '../http.js';
+import { linkFrom, send, TokenCache, unexpected } from '../http.js';
 
 /**
  * Orange Money Web Payment API (Orange Developer). Status: experimental.
@@ -72,7 +72,7 @@ export class OrangeMoneyConnector implements Connector {
       reference: this.config.merchantName ?? 'Passerelle',
     });
     if (res.status !== 201 && res.status !== 200) throw await unexpected('Orange Money', res, 'webpayment');
-    const body = (await res.json()) as { pay_token: string; payment_url: string };
+    const body = await linkFrom<{ pay_token: string; payment_url: string }>('Orange Money', res, 'payment_url');
     // The pay_token is what the status endpoint needs, so it is the operator reference.
     return { operatorReference: body.pay_token, status: 'pending', redirectUrl: body.payment_url };
   }

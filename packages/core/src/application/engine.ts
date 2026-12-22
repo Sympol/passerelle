@@ -331,12 +331,13 @@ export class Engine {
     request: ConnectorRequest,
     claim: IdempotencyClaim | undefined,
   ): Promise<CreateResult> {
-    const outcome = await this.store.saveSending(tx, claim).catch(async (err) => {
-      // Nothing was sent, but the write may have gone through, or go through in a moment: undo it.
+    const notSent = async (err: unknown): Promise<never> => {
+      // A write that reported an error may have gone through, or go through in a moment: undo it.
       const undo = () => this.store.discardSending(tx, claim?.key).catch(() => false);
       if (!(await undo())) setTimeout(undo, SIGN_OF_LIFE_MS).unref?.();
       throw err;
-    });
+    };
+    const outcome = await this.store.saveSending(tx, claim).catch(notSent);
     if (outcome === 'amount_unavailable')
       throw new ApiError(400, 'invalid_request', 'amount is more than what is left to refund', 'amount');
     if (outcome === 'key_used') {
@@ -344,6 +345,8 @@ export class Engine {
       if (earlier) return earlier;
       throw stillInProgress();
     }
+    // The merchant did not wait that long, and may have paid again with another key.
+    if (Date.now() >= Date.parse(tx.expires_at)) await notSent(new Error(`${tx.object} ${tx.id}: stored after its delay, so not sent`));
 
     const signOfLife = setInterval(() => {
       this.store.touchSending(tx.id, new Date().toISOString()).catch((err) => this.log.warn(`${tx.id}: ${err}`));

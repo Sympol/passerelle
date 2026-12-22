@@ -17,6 +17,7 @@
 **Decision.**
 
 - Before the operator is called, one write (`saveSending`) stores the transaction as `sending`, links its key to it and, for a refund, reserves the amount on the payment. `sending` is a state of the store, not a status of the API: no read, list or event shows it.
+- A transaction that the store took longer than its delay to save is not sent. It is forgotten and the request fails, because the merchant may have paid again with another key.
 - When the operator answers, the row becomes a normal transaction and its first transition is written. When the operator refuses it, the row and the key are deleted, and the amount of a refund is given back, in one write (`discardSending`).
 - While it waits, the sender gives a sign of life every 5 seconds. Another server, or the same one once restarted, that sees the same sign twice, 30 seconds apart, makes the transaction visible with a `recovery` transition. It never sends the request again: it asks the operator, like for any lost answer ([0014](0014-state-machine-v2.md)). It only checks that the sign changed, so a clock that is wrong cannot take over a live request.
 - A server looks when it starts, when it receives a retry with the same key, and about every minute. So the death of one server among several is noticed without a restart, usually within 2 minutes. When the store is slow to answer, the server looks less often, but at least every 10 minutes.

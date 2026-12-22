@@ -1365,6 +1365,23 @@ describe('Engine, what is left when a request does not go through', () => {
     }
   });
 
+  test('a request that the store took longer than its delay to save is not sent: the merchant may have paid again', async () => {
+    await twoServers({
+      initiate: async () => accepted(),
+      run: async ({ a, store, pass, ask, stored, calls }) => {
+        const save = store.saveSending.bind(store);
+        const slow = mock.method(store, 'saveSending', (...args: Parameters<typeof save>) => after(600_000, () => save(...args)));
+        const first = ask(a);
+        await pass(601_000);
+        assert.match(await first, /not sent/);
+        assert.equal(calls(), 0);
+        assert.deepEqual([await stored(), await store.listSending()], [[], []]);
+        slow.mock.restore();
+        assert.equal(await ask(a), 'pending', 'its key can be used again');
+      },
+    });
+  });
+
   test('an accepted request whose answer was cut is not a refusal: it is kept, with its key', async () => {
     const op = silentOperator();
     op.initiate = async () => {

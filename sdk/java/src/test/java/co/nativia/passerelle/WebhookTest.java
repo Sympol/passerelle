@@ -59,8 +59,8 @@ class WebhookTest {
         String header = Webhook.sign(payload, "whsec_test", Instant.ofEpochSecond(1734250000L));
 
         assertEquals("t=1734250000,v1=6533838db64c21cd038c5bd0125bab2bcf326651c0c260327d0431f084e4f63a", header);
-        String nowHeader = Webhook.sign(payload, "whsec_test", Instant.now());
-        assertEquals(nowHeader, Webhook.sign(payload, "whsec_test", Instant.now()));
+        Instant now = Instant.now();
+        assertEquals(Webhook.sign(payload, "whsec_test", now), Webhook.sign(payload, "whsec_test", now));
     }
 
     @Test
@@ -75,13 +75,14 @@ class WebhookTest {
     @Test
     void refusesABodyThatDoesNotHaveTheSignedBytes() throws Exception {
         String payload = Fixtures.eventJson();
-        String header = Webhook.sign(payload, SECRET);
+        Instant signedAt = Instant.now();
+        String header = Webhook.sign(payload, SECRET, signedAt);
 
         assertThrows(SignatureException.class, () -> Webhook.parse(payload + " ", header, SECRET));
         assertThrows(SignatureException.class, () -> Webhook.parse(payload.replace("evt_1", "evt_2"), header, SECRET));
         assertThrows(SignatureException.class, () -> Webhook.parse(payload, header, "another_secret"));
 
-        String tamperedTimestamp = "t=" + (Instant.now().getEpochSecond() - 1) + header.substring(header.indexOf(','));
+        String tamperedTimestamp = "t=" + (signedAt.getEpochSecond() - 1) + header.substring(header.indexOf(','));
         assertThrows(SignatureException.class, () -> Webhook.parse(payload, tamperedTimestamp, SECRET));
     }
 

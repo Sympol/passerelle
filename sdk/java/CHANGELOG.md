@@ -1,3 +1,7 @@
+## 0.5.4
+
+- No change in the SDK: published with Passerelle 0.5.4.
+
 ## 0.5.3
 
 - Javadoc and README only: they say what webhook delivery does today. No change in behaviour.

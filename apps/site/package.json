@@ -7,10 +7,10 @@
     "build": "node scripts/build.mjs"
   },
   "devDependencies": {
-    "@nativia/passerelle-core": "0.5.3",
-    "@nativia/passerelle-server": "0.5.3",
-    "@nativia/passerelle-simulator": "0.5.3",
-    "@nativia/passerelle-tokens": "0.5.3",
-    "@nativia/passerelle-ui": "0.5.3"
+    "@nativia/passerelle-core": "0.5.4",
+    "@nativia/passerelle-server": "0.5.4",
+    "@nativia/passerelle-simulator": "0.5.4",
+    "@nativia/passerelle-tokens": "0.5.4",
+    "@nativia/passerelle-ui": "0.5.4"
   }
 }

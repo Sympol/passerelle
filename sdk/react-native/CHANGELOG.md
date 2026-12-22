@@ -1,3 +1,7 @@
+## 0.5.4
+
+- No change in the SDK: published with Passerelle 0.5.4.
+
 ## 0.5.3
 
 - No change in the SDK: published with Passerelle 0.5.3.

@@ -1,6 +1,6 @@
 name: passerelle
 description: Mobile money payment sheet for Flutter (MTN MoMo, Orange Money, Wave, M-Pesa), backed by the open source Passerelle server and its local simulator.
-version: 0.5.3
+version: 0.5.4
 homepage: https://nativia-co.github.io/passerelle/
 repository: https://github.com/nativia-co/passerelle/tree/main/sdk/flutter
 issue_tracker: https://github.com/nativia-co/passerelle/issues

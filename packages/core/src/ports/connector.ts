@@ -53,7 +53,7 @@ export interface Connector {
 
   /**
    * Finds a transaction by our own id, when `initiate` got no answer. Returns `null` when the
-   * operator has no such transaction. Without it, a lost answer is reported as `operator_error`.
+   * operator has no such transaction. Without it, a lost answer ends `unconfirmed`.
    */
   findByRequestId?(request: ConnectorRequest): Promise<ConnectorResult | null>;
 }

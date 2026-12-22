@@ -160,7 +160,7 @@ Like test card numbers, **the last four digits of the phone number** choose what
 | `0012` | status API down for 8 s | polling continues, then `succeeded` |
 | `0013` | late webhook | `succeeded`, webhook sent 15 s later |
 
-The hard ones (`0010` to `0013`) are what production looks like on a bad day. A payment whose answer was lost is never reported as failed while the operator may still have it: Passerelle asks the operator by its own id, and fails it with `operator_unavailable` only once the operator confirms it never got it.
+The hard ones (`0010` to `0013`) are what production looks like on a bad day. A payment whose answer was lost is not reported as failed right away, because the operator may have it: Passerelle asks the operator by its own id, and fails it with `operator_unavailable` only if the operator still has no record of it 2 minutes after the last attempt (for a payout, at the end of its delay).
 
 `+237670000001` is an MTN Cameroon number that always fails for insufficient funds. Run `passerelle scenarios` to list them.
 

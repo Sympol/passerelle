@@ -55,6 +55,7 @@ describe('Flutterwave connector (aggregator, mobile money)', () => {
       email: 'payments@example.com',
       phone_number: '237670000000',
       country: 'CM',
+      network: 'MTN',
       meta: { reference: 'order-42' },
     });
   });
@@ -71,9 +72,69 @@ describe('Flutterwave connector (aggregator, mobile money)', () => {
     const call = calls[0]!;
     assert.equal(call.url.searchParams.get('type'), 'mobile_money_ghana');
     assert.equal(call.body.amount, '15.50', 'GHS has 2 decimals');
-    assert.equal(call.body.network, 'AIRTELTIGO');
+    assert.equal(call.body.network, 'TIGO');
     assert.equal(call.body.redirect_url, 'https://shop/back');
     assert.equal(call.body.country, undefined, 'only francophone charges take a country');
+  });
+
+  it('returns the payment link of francophone charges, whatever its field and mode are called', async () => {
+    let authorization: Record<string, unknown> = {};
+    const { fn, calls } = mockFetch({
+      'POST /v3/charges': () => Response.json({ status: 'success', message: 'Charge initiated', data: { id: 9823075, status: 'pending' }, meta: { authorization } }),
+    });
+    const senegal = new FlutterwaveConnector({ ...config, operator: 'orange_money', country: 'SN', fetch: fn });
+    const link = 'https://api.flutterwave.com/completemobilemoneysn?transactionreference=URF_1';
+    for (const mode of ['redirect', 'redirecturl']) {
+      authorization = { mode, redirect_url: link };
+      const r = await senegal.initiate(req({ currency: 'XOF', phone: '+221770000000' }));
+      assert.deepEqual(r, { operatorReference: '9823075', status: 'pending', redirectUrl: link }, mode);
+    }
+    assert.equal(calls[0]!.body.use_qr, false, 'a link for the phone, not a QR code');
+    assert.equal(calls[0]!.body.network, 'ORANGEMONEY');
+
+    authorization = { mode: 'redirect', redirect: 'N/A', redirect_url: link };
+    assert.equal((await senegal.initiate(req({ currency: 'XOF' }))).redirectUrl, link, 'the field that holds an address');
+
+    // A prompt on the phone: nothing to open.
+    const ivoryCoast = new FlutterwaveConnector({ ...config, operator: 'moov_money', country: 'CI', fetch: fn });
+    for (const url of [null, 'N/A', link]) {
+      authorization = { mode: 'callback', redirect_url: url };
+      assert.deepEqual(await ivoryCoast.initiate(req({ currency: 'XOF' })), { operatorReference: '9823075', status: 'pending' }, String(url));
+    }
+    authorization = { mode: 'redirect', redirect_url: 'javascript:alert(1)' };
+    assert.equal((await ivoryCoast.initiate(req({ currency: 'XOF' }))).redirectUrl, undefined, 'only a web address is given to the customer');
+    assert.equal(calls.at(-1)!.body.network, 'MOOV');
+    assert.equal('use_qr' in calls.at(-1)!.body, false);
+  });
+
+  it('sends the network names of each country', async () => {
+    const { fn, calls } = mockFetch({ 'POST /v3/charges': () => pending() });
+    const sent: Record<string, string | undefined> = {};
+    for (const { country, currency, operators } of CONNECTOR_REGISTRY.find((c) => c.id === 'flutterwave')!.routes)
+      for (const operator of operators) {
+        await new FlutterwaveConnector({ ...config, operator, country: country!, fetch: fn }).initiate(req({ currency: currency! }));
+        sent[`${country} ${operator}`] = calls.at(-1)!.body.network;
+      }
+    assert.deepEqual(sent, {
+      'CM mtn_momo': 'MTN',
+      'CM orange_money': 'ORANGEMONEY',
+      'CI mtn_momo': 'MTN',
+      'CI orange_money': 'ORANGEMONEY',
+      'CI moov_money': 'MOOV',
+      'SN orange_money': 'ORANGEMONEY',
+      'ML orange_money': undefined, // not in Flutterwave's table of networks
+      'GH mtn_momo': 'MTN',
+      'GH airtel_money': 'TIGO',
+      'UG mtn_momo': 'MTN',
+      'UG airtel_money': 'AIRTEL',
+      'RW mtn_momo': 'MTN',
+      'RW airtel_money': 'AIRTEL',
+      'ZM mtn_momo': 'MTN',
+      'ZM airtel_money': 'AIRTEL',
+      'KE mpesa': undefined, // M-Pesa has its own charge type
+      'TZ airtel_money': 'AIRTEL',
+      'TZ mpesa': 'VODACOM',
+    });
   });
 
   it('uses the M-Pesa charge in Kenya', async () => {

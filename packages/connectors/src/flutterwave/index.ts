@@ -23,7 +23,7 @@ export interface FlutterwaveConfig {
    * Give an address you own, e.g. `payments@example.com`.
    */
   customerEmail: string;
-  /** Where Flutterwave sends the customer after an authorization page (Ghana, Uganda, Rwanda, Zambia). */
+  /** Where Flutterwave sends the customer after an authorization page, in the countries that have one. */
   redirectUrl?: string;
   baseUrl?: string;
   fetch?: typeof fetch;
@@ -43,9 +43,12 @@ const CHARGE_TYPE: Record<string, string> = {
   TZ: 'mobile_money_tanzania',
 };
 
-/** Flutterwave's `network` value, for the countries where it must be given. */
+/** Flutterwave's `network` value, for the countries where its documentation gives one. */
 const NETWORK: Record<string, Partial<Record<Operator, string>>> = {
-  GH: { mtn_momo: 'MTN', airtel_money: 'AIRTELTIGO' },
+  CM: { mtn_momo: 'MTN', orange_money: 'ORANGEMONEY' },
+  CI: { mtn_momo: 'MTN', orange_money: 'ORANGEMONEY', moov_money: 'MOOV' },
+  SN: { orange_money: 'ORANGEMONEY' },
+  GH: { mtn_momo: 'MTN', airtel_money: 'TIGO' },
   UG: { mtn_momo: 'MTN', airtel_money: 'AIRTEL' },
   RW: { mtn_momo: 'MTN', airtel_money: 'AIRTEL' },
   ZM: { mtn_momo: 'MTN', airtel_money: 'AIRTEL' },
@@ -80,7 +83,8 @@ interface FlwEnvelope<T> {
   status?: 'success' | 'error';
   message?: string;
   data?: T | null;
-  meta?: { authorization?: { mode?: string; redirect?: string } };
+  /** The page the customer must open is in `redirect`, or in `redirect_url` for francophone charges. */
+  meta?: { authorization?: { mode?: string; redirect?: string; redirect_url?: string | null } };
 }
 
 /** The route of the registry that carries `operator` in `country`, or an error that lists what exists. */
@@ -132,6 +136,8 @@ export class FlutterwaveConnector implements Connector {
         phone_number: request.phone.replace(/^\+/, ''),
         ...(type === 'mobile_money_franco' ? { country: this.country } : {}),
         ...(network ? { network } : {}),
+        // Orange Money Senegal has no prompt on the phone: ask for a link to the app, not a QR code.
+        ...(this.country === 'SN' && this.operator === 'orange_money' ? { use_qr: false } : {}),
         ...(this.config.redirectUrl ? { redirect_url: this.config.redirectUrl } : {}),
         ...(request.reference ? { meta: { reference: request.reference } } : {}),
       }),
@@ -140,7 +146,8 @@ export class FlutterwaveConnector implements Connector {
     const body = (await res.json()) as FlwEnvelope<FlwTransaction>;
     if (body.status !== 'success') throw new ConnectorError(`Flutterwave charge refused: ${body.message ?? 'no message'}`, false);
     const auth = body.meta?.authorization;
-    const redirect = auth?.mode === 'redirect' && auth.redirect ? { redirectUrl: auth.redirect } : {};
+    const link = auth?.mode === 'callback' ? undefined : [auth?.redirect, auth?.redirect_url].find((url) => url && /^https?:\/\//i.test(url));
+    const redirect = link ? { redirectUrl: link } : {};
     const operatorReference = body.data?.id != null ? String(body.data.id) : request.id;
     if (body.data?.status === 'failed') return this.failed(operatorReference, body.data);
     return { operatorReference, status: 'pending', ...redirect };

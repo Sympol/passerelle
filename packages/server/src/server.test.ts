@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
-import type { Engine } from '@nativia/passerelle-core';
+import type { Engine, PasserelleEvent } from '@nativia/passerelle-core';
 import { verifySignature } from '@nativia/passerelle-core';
 import { WebhookDispatcher } from './webhook-dispatcher.js';
 import { createPasserelleServer } from './server.js';
@@ -281,5 +281,50 @@ describe('accounts and history (ADR 0014, 0015)', () => {
     assert.equal((await b('POST', `/v1/payments/${tx.id}/refresh`)).status, 404);
     assert.deepEqual((await b('GET', '/v1/payments')).body, { object: 'list', data: [] });
     shared.close();
+  });
+});
+
+describe('a webhook to an address that redirects', () => {
+  /** Sends one event to `/hook`, which follows `route`, and says what `/final` got and what the dispatcher noted. */
+  const deliver = async (route: Record<string, [number, string]>) => {
+    const got: { method?: string; signed: boolean }[] = [];
+    const shop = createServer((req, res) => {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        const [status, location] = route[req.url!] ?? [200];
+        if (!location) got.push({ method: req.method, signed: verifySignature(body, String(req.headers['passerelle-signature']), 'whsec_x') });
+        res.writeHead(status, location ? { location } : {}).end();
+      });
+    });
+    const webhooks = new WebhookDispatcher({ endpoints: [{ url: `${await listen(shop)}/hook`, secret: 'whsec_x' }], retryDelaysMs: [] });
+    webhooks.publish({ id: 'evt_1', type: 'payment.succeeded' } as PasserelleEvent);
+    while (!webhooks.deliveries.length) await new Promise((r) => setTimeout(r, 5));
+    webhooks.close();
+    shop.close();
+    return { got, ...webhooks.deliveries[0]! };
+  };
+
+  for (const status of [301, 302, 303])
+    it(`${status} is a failure: following it would send an empty GET`, async () => {
+      const { got, status: noted, error } = await deliver({ '/hook': [status, 'https://shop.example/hook?token=secret'] });
+      assert.deepEqual(got, []);
+      assert.equal(noted, status);
+      assert.equal(error, `${status}, redirects to https://shop.example: configure the final address`);
+    });
+
+  for (const status of [307, 308])
+    it(`${status} is followed with the event and its signature`, async () => {
+      const { got, status: noted, error } = await deliver({ '/hook': [status, '/hook/'], '/hook/': [status, '/final'] });
+      assert.deepEqual(got, [{ method: 'POST', signed: true }]);
+      assert.deepEqual([noted, error], [200, null]);
+    });
+
+  it('never passes for delivered when it ends elsewhere than at an endpoint', async () => {
+    for (const route of [{ '/hook': [308, '/old'], '/old': [301, '/final'] }, { '/hook': [308, '/hook'] }, { '/hook': [308, 'data:,ok'] }, { '/hook': [308, 'http://['] }] as Record<string, [number, string]>[]) {
+      const { got, status, error } = await deliver(route);
+      assert.deepEqual(got, [], JSON.stringify(route));
+      assert.ok(error && status !== 200, JSON.stringify(route));
+    }
   });
 });

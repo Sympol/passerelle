@@ -50,7 +50,7 @@ export class WebhookDispatcher implements EventPublisher {
     let status: number | null = null;
     let error: string | null = null;
     try {
-      const res = await fetch(endpoint.url, {
+      const { res, redirect } = await post(endpoint.url, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -62,6 +62,7 @@ export class WebhookDispatcher implements EventPublisher {
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 10_000),
       });
       status = res.status;
+      if (redirect) error = `${status}, redirects to ${redirect}: configure the final address`;
       await res.body?.cancel();
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -96,5 +97,22 @@ export class WebhookDispatcher implements EventPublisher {
   close() {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
+  }
+}
+
+/**
+ * 307 and 308 keep the POST and its body, so they are followed. `fetch` would follow a 301, 302 or 303 with
+ * an empty GET, and its 200 would pass for a delivery: `redirect` says where it leads, without what its path can hide.
+ */
+async function post(url: string, init: RequestInit): Promise<{ res: Response; redirect?: string }> {
+  for (let hops = 0; ; hops++) {
+    const res = await fetch(url, { ...init, redirect: 'manual' });
+    const location = res.headers.get('location');
+    if (res.status < 300 || res.status > 399 || !location) return { res };
+    const next = new URL(location, url);
+    // `fetch` would answer 200 to a `data:` address.
+    if (![307, 308].includes(res.status) || !/^https?:$/.test(next.protocol) || hops === 5) return { res, redirect: next.origin };
+    await res.body?.cancel();
+    url = next.href;
   }
 }

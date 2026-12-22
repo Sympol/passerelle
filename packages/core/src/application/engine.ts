@@ -50,7 +50,8 @@ export interface EngineOptions {
   initiateRetryDelayMs?: number;
   /**
    * When `initiate` got no answer and the operator does not know the transaction yet, how long
-   * to keep asking before failing it with `operator_unavailable`. Default 30s.
+   * to keep asking, from the last attempt, before failing it with `operator_unavailable`. The
+   * operator may still be processing the request: failing too early hides a debit. Default: 2 minutes.
    */
   unknownOutcomeGraceMs?: number;
 }
@@ -203,7 +204,7 @@ export class Engine {
     if (result) {
       tx.operator_reference = result.operatorReference;
       if (result.redirectUrl) tx.next_action = { type: 'redirect', url: result.redirectUrl };
-    }
+    } else tx.updated_at = new Date().toISOString(); // recover() waits from the last attempt
     await this.store.save(tx, transition(tx, null, 'api'));
     this.log.info(`${kind} ${tx.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
     if (result) await this.apply(tx, result, 'operator');
@@ -262,6 +263,7 @@ export class Engine {
       throw err;
     }
     if (result) tx.operator_reference = result.operatorReference;
+    else tx.updated_at = new Date().toISOString(); // recover() waits from the last attempt
     await this.store.save(tx, transition(tx, null, 'api'));
     this.log.info(`refund ${tx.id} of ${payment.id} created: ${tx.amount} ${tx.currency} via ${connector.name}`);
     if (result) await this.apply(tx, result, 'operator');
@@ -346,12 +348,13 @@ export class Engine {
   /**
    * `initiate` got no answer, so we do not know whether the operator has the transaction.
    * If the connector can, asks it by our own id: found, the transaction goes on normally; still
-   * unknown after a grace period, it fails with `operator_unavailable`. A connector that cannot
-   * look a request up leaves the transaction open: at its delay it becomes `unconfirmed`.
-   * Never reports a failure the operator may contradict.
+   * unknown when asked `unknownOutcomeGraceMs` after the last attempt, it fails with
+   * `operator_unavailable`. A connector that cannot look a request up leaves the transaction
+   * open: at its delay it becomes `unconfirmed`.
    */
   private async recover(tx: Transaction, connector: Connector) {
     if (!connector.findByRequestId) return;
+    const askedAt = Date.now();
     const found = await connector.findByRequestId(toRequest(tx));
     if (found) {
       const known: Transaction = {
@@ -365,14 +368,14 @@ export class Engine {
       await this.apply(known, found, 'recovery');
       return;
     }
-    if (Date.now() - Date.parse(tx.created_at) < (this.options.unknownOutcomeGraceMs ?? 30_000)) return;
+    if (askedAt - Date.parse(tx.updated_at) < (this.options.unknownOutcomeGraceMs ?? 120_000)) return;
     await this.apply(
       tx,
       {
         operatorReference: '',
         status: 'failed',
         failureCode: 'operator_unavailable',
-        failureMessage: 'The operator never received the request',
+        failureMessage: 'The operator has no record of this request',
       },
       'recovery',
     );

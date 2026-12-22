@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-dashboard",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Local dashboard of the Passerelle simulator, built with the Passerelle design system.",
   "license": "Apache-2.0",
   "type": "module",
@@ -20,8 +20,8 @@
     "typecheck": "tsc -p tsconfig.app.json"
   },
   "devDependencies": {
-    "@nativia/passerelle-tokens": "0.5.2",
-    "@nativia/passerelle-ui": "0.5.2"
+    "@nativia/passerelle-tokens": "0.5.3",
+    "@nativia/passerelle-ui": "0.5.3"
   },
   "repository": {
     "type": "git",

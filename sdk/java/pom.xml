@@ -6,7 +6,7 @@
 
   <groupId>co.nativia</groupId>
   <artifactId>passerelle</artifactId>
-  <version>0.5.2</version>
+  <version>0.5.3</version>
   <packaging>jar</packaging>
 
   <name>Passerelle</name>

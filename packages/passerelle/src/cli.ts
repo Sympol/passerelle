@@ -7,7 +7,7 @@ import { dashboardAssets } from '@nativia/passerelle-dashboard';
 import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
 import { ScenarioWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
 
-const VERSION = '0.5.2';
+const VERSION = '0.5.3';
 const DEV_KEY = 'sk_test_passerelle';
 
 const HELP = `Passerelle ${VERSION} · one open source API for mobile money

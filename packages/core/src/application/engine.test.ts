@@ -1335,6 +1335,31 @@ test('an event listener that throws keeps the event from nobody, and does not hi
   assert.deepEqual(got, ['listener payment.succeeded', 'webhook payment.succeeded']);
 });
 
+test('an event whose write reported an error is left to its queue, under the id that listeners get', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  const store = new MemoryStore();
+  const write = store.saveIfStatus.bind(store);
+  store.saveIfStatus = async (...args) => {
+    const done = await write(...args);
+    if (args[3]) throw new Error('connection lost');
+    return done;
+  };
+  const op: Connector = { ...silentOperator(), initiate: async () => ({ operatorReference: 'op-1', status: 'succeeded' }) };
+  const sent: string[] = [];
+  const heard: string[] = [];
+  const engine = new Engine({ connectors: [op], store, publishers: [{ targets: ['shop'], publish: (e) => void sent.push(e.id) }] });
+  engine.onEvent((e) => void heard.push(e.id));
+  await engine.create('payment', { amount: 500, currency: 'XAF', phone: '+237670000000' }).catch(() => {});
+  mock.timers.tick(5_000);
+  await new Promise((r) => setImmediate(r));
+  mock.timers.tick(25_000);
+  const queued = await store.takeDeliveries('shop', 10);
+  engine.close();
+  mock.timers.reset();
+  assert.equal(heard.length, 1);
+  assert.deepEqual([sent, queued.map((q) => q.delivery.eventId)], [[], heard]);
+});
+
 describe('Engine, what is left when a request does not go through', () => {
   const input = { amount: 500, currency: 'XAF', phone: '+237670000000' } as const;
 

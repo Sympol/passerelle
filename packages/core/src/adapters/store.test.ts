@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, describe, test } from 'node:test';
+import { after, describe, test, type TestContext } from 'node:test';
 import { Engine } from '../application/engine.js';
 import { newId } from '../domain/ids.js';
 import type { Transaction, Transition } from '../domain/transaction.js';
 import type { Connector } from '../ports/connector.js';
-import type { Store } from '../ports/store.js';
+import { DELIVERY_LEASE_MS, type Store } from '../ports/store.js';
 import { MemoryStore } from './memory-store.js';
 import { SqliteStore } from './sqlite-store.js';
 
@@ -223,6 +223,77 @@ for (const [name, make] of stores) {
       await s.save(open);
       assert.equal(await s.saveSending(refund(1, open.id)), 'amount_unavailable', 'only a succeeded payment');
     });
+
+    test('queues an event for each target with the change of status, or not at all', async (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+      const s = make();
+      const p = tx();
+      await s.save(p);
+      const paid = { ...p, status: 'succeeded' as const };
+      const announce = { eventId: 'evt_1', type: 'payment.succeeded' as const, targets: ['a', 'b'] };
+      assert.equal(await s.saveIfStatus(paid, 'pending', line(p, 'pending', 'succeeded'), announce), true);
+      assert.equal(await s.saveIfStatus(paid, 'pending', line(p, 'pending', 'succeeded'), { ...announce, eventId: 'evt_2' }), false);
+
+      assert.deepEqual(await s.takeDeliveries('a', 10), [], 'whoever wrote it sends it first');
+      t.mock.timers.tick(DELIVERY_LEASE_MS);
+      for (const target of ['a', 'b']) {
+        const delivery = { eventId: 'evt_1', target, transactionId: p.id, type: 'payment.succeeded' as const, attempt: 2 };
+        assert.deepEqual((await s.takeDeliveries(target, 10)).map((d) => ({ delivery: { ...d.delivery }, tx: d.tx })), [{ delivery, tx: paid }]);
+        assert.deepEqual(await s.takeDeliveries(target, 10), [], 'one server at a time');
+      }
+    });
+
+    /** Three events that wait, and a way to take what is due. */
+    const queued = async (t: TestContext) => {
+      t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+      const s = make();
+      for (const eventId of ['evt_1', 'evt_2', 'evt_3']) {
+        const p = tx();
+        await s.save(p);
+        await s.saveIfStatus({ ...p, status: 'succeeded' }, 'pending', undefined, { eventId, type: 'payment.succeeded', targets: ['a'] });
+        t.mock.timers.tick(1);
+      }
+      const take = async (limit = 10) =>
+        (await s.takeDeliveries('a', limit)).map((d) => d.delivery).sort((x, y) => x.eventId.localeCompare(y.eventId));
+      return { s, take, pass: (ms: number) => t.mock.timers.tick(ms) };
+    };
+    const ids = (list: { eventId: string }[]) => list.map((d) => d.eventId);
+
+    test('tries again when asked, forgets what was accepted, and keeps what was given up', async (t) => {
+      const { s, take, pass } = await queued(t);
+      pass(DELIVERY_LEASE_MS);
+      const [first, second] = await take(2);
+      assert.deepEqual(ids([first!, second!]), ['evt_1', 'evt_2'], 'the oldest first');
+      const [third] = await take();
+      await s.endDelivery(first!, null);
+      await s.endDelivery(second!, Infinity);
+      await s.endDelivery(third!, 49_999.5); // delays need not be whole numbers
+      pass(49_999);
+      assert.deepEqual(await take(), []);
+      pass(1);
+      const [again] = await take();
+      assert.deepEqual([again!.eventId, again!.attempt], ['evt_3', 3]);
+
+      await s.endDelivery(again!, 60_000);
+      t.mock.timers.setTime(Date.now() - 7 * 86_400_000);
+      assert.deepEqual(ids(await take()), ['evt_3'], 'a clock set back does not hold it');
+      pass(365 * 86_400_000);
+      assert.deepEqual(ids(await take()), ['evt_3'], 'given up for good');
+      assert.deepEqual([await s.countOtherDeliveries([]), await s.countOtherDeliveries(['a']), await s.countOtherDeliveries(['b', 'c'])], [1, 0, 1], 'without the one given up');
+    });
+
+    test('once another server took an event, only its acceptance counts', async (t) => {
+      const { s, take, pass } = await queued(t);
+      pass(DELIVERY_LEASE_MS);
+      const old = await take();
+      pass(DELIVERY_LEASE_MS);
+      assert.equal((await take()).length, 3);
+      await s.endDelivery(old[0]!, null);
+      await s.endDelivery(old[1]!, Infinity);
+      await s.endDelivery(old[2]!, 600_000);
+      pass(DELIVERY_LEASE_MS);
+      assert.deepEqual(ids(await take()), ['evt_2', 'evt_3']);
+    });
   });
 }
 
@@ -257,14 +328,14 @@ describe('SqliteStore on disk', () => {
     old.close();
 
     const store = new SqliteStore(file);
-    assert.equal(store.schemaVersion, 1);
+    assert.equal(store.schemaVersion, 2);
     assert.equal((await store.get(v0.id))!.account_id, 'acct_default');
     assert.deepEqual((await store.list('acct_default', 'payment', 10)).map((t) => t.id), [v0.id]);
     assert.deepEqual(await store.getIdempotency('acct_default', 'CMD-1'), { fingerprint: 'f', transactionId: v0.id });
     assert.equal((await store.listOpen()).length, 1);
     store.close();
     const again = new SqliteStore(file);
-    assert.equal(again.schemaVersion, 1, 'opening twice migrates once');
+    assert.equal(again.schemaVersion, 2, 'opening twice migrates once');
     again.close();
   });
 

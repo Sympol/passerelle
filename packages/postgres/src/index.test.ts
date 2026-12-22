@@ -112,7 +112,7 @@ describe('PostgresStore (unit)', () => {
     await assert.rejects(() => store.migrate(), /connection lost/);
     await Promise.all([store.migrate(), store.migrate()]);
     const locks = calls.filter((c) => c.text.includes('pg_advisory_xact_lock'));
-    assert.equal(locks.length, 2);
+    assert.equal(locks.length, 3, 'the failure, then the tables in two steps');
     assert.deepEqual(locks[0]!.values, ['test_transactions']);
   });
 
@@ -125,7 +125,7 @@ describe('PostgresStore (unit)', () => {
     });
     const store = new PostgresStore({ connection: pool });
     await assert.rejects(() => store.saveSending(tx()), /timeout/);
-    assert.deepEqual(released.map((err) => err?.message), [undefined, 'timeout'], 'the tables, then the first write');
+    assert.deepEqual(released.map((err) => err?.message), [undefined, undefined, 'timeout'], 'the tables, then the first write');
   });
 
   test('save, saveIfStatus, list, listOpen, listTransitions, and idempotency send expected queries', async () => {
@@ -187,7 +187,7 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     if (!pgUrl) return;
     await store.close();
     for (const p of [prefix, v0Prefix]) {
-      await rawPool.query(`DROP TABLE IF EXISTS ${p}transitions, ${p}transactions, ${p}idempotency_keys CASCADE`);
+      await rawPool.query(`DROP TABLE IF EXISTS ${p}transitions, ${p}transactions, ${p}idempotency_keys, ${p}deliveries CASCADE`);
       await rawPool.query(`DROP FUNCTION IF EXISTS ${p}transitions_append_only() CASCADE`);
     }
     await rawPool.end();
@@ -253,6 +253,40 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     );
     assert.equal((await store.get(payment.id))!.amount_refunded, 0);
     assert.equal((await store.listRefunds(payment.id)).length, 5);
+  });
+
+  test('queues events with the change of status, and gives each to one server at a time', async () => {
+    const other = new PostgresStore({ connection: pgUrl!, tablePrefix: prefix });
+    const due = () => rawPool.query(`UPDATE ${prefix}deliveries SET next_at = now() - interval '1 second' WHERE next_at IS NOT NULL`);
+    const paid = Array.from({ length: 50 }, () => tx({ status: 'succeeded' }));
+    const announce = (t: Transaction) => ({ eventId: `evt_${t.id}`, type: 'payment.succeeded' as const, targets: ['a', 'b'] });
+    for (const t of paid) {
+      await store.save({ ...t, status: 'pending' });
+      const both = await Promise.all([store, other].map((s) => s.saveIfStatus(t, 'pending', line(t, 'pending', 'succeeded'), announce(t))));
+      assert.equal(both.filter(Boolean).length, 1);
+    }
+    assert.deepEqual(await store.takeDeliveries('a', 10), [], 'whoever wrote it sends it first');
+
+    await due();
+    const taken = (await Promise.all(Array.from({ length: 12 }, (_, i) => (i % 2 ? store : other).takeDeliveries('a', 5)))).flat();
+    taken.push(...(await store.takeDeliveries('a', 50)));
+    assert.equal(taken.length, 50);
+    assert.equal(new Set(taken.map((d) => d.delivery.eventId)).size, 50, 'none twice');
+    const one = taken.find((d) => d.tx!.id === paid[0]!.id)!;
+    assert.deepEqual(one, { delivery: { eventId: `evt_${paid[0]!.id}`, target: 'a', transactionId: paid[0]!.id, type: 'payment.succeeded', attempt: 2 }, tx: paid[0] });
+
+    const [given, later, late, ...rest] = taken.map((d) => d.delivery);
+    await store.endDelivery(given!, Infinity);
+    await store.endDelivery(later!, 60_000.5);
+    await store.endDelivery({ ...late!, attempt: 1 }, Infinity); // the end of an old try changes nothing
+    await Promise.all(rest.map((d) => store.endDelivery({ ...d, attempt: 1 }, null))); // unless it was accepted
+    assert.deepEqual(await store.takeDeliveries('a', 50), []);
+    assert.deepEqual([await store.countOtherDeliveries(['a']), await store.countOtherDeliveries(['b']), await store.countOtherDeliveries(['a', 'b'])], [50, 2, 0], 'without the one given up');
+    await due();
+    assert.deepEqual((await store.takeDeliveries('a', 50)).map((d) => d.delivery.eventId).sort(), [later!.eventId, late!.eventId].sort());
+    await rawPool.query(`UPDATE ${prefix}deliveries SET next_at = now() + interval '2 days' WHERE next_at IS NOT NULL`);
+    assert.equal((await store.takeDeliveries('a', 50)).length, 2, 'a clock that was wrong does not hold them');
+    await other.close();
   });
 
   test('lists by account/kind/limit, lists open transactions, and lists refunds newest first', async () => {

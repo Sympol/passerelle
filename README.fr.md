@@ -56,7 +56,7 @@ Passerelle est toutefois open source (Apache 2.0) : vous êtes libre de dévelop
 
 - **Une seule API** pour encaisser des paiements et effectuer des versements, avec des statuts et des codes d'échec normalisés.
 - **Un simulateur local** pour tous les opérateurs, avec un tableau de bord : solde insuffisant, code secret incorrect, délai expiré, API opérateur instable, webhook reçu en double. Tout fonctionne hors ligne.
-- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant un peu plus d'une heure tant que votre serveur ne répond pas `2xx`.
+- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant 72 heures tant que votre serveur ne répond pas `2xx`.
 - **Des clés d'idempotence** : la clé et la transaction sont enregistrées avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle, même si le serveur s'est arrêté entre-temps.
 - **Le suivi automatique** de chaque transaction jusqu'à son statut final, sans jamais émettre deux événements finaux pour elle.
 - **La détection de l'opérateur** à partir du numéro de téléphone (Cameroun, Côte d'Ivoire et Kenya pour l'instant, les contributions pour d'autres pays sont les bienvenues).
@@ -94,7 +94,11 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie pendant un peu plus d'une heure (`passerelle dev` : quatre tentatives en une minute environ). Une redirection `301`, `302` ou `303` compte comme un échec, car la suivre enverrait un `GET` vide à votre serveur : configurez l'adresse finale (`307` et `308` sont suivies). Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre pendant ce temps : les nouvelles tentatives sont gardées en mémoire. Quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Une file d'envoi persistante, avec au moins 72 heures de tentatives, est décidée ([ADR 0016](docs/adr/0016-webhook-delivery.md)) mais pas encore construite.
+Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie après 1 seconde, 5 secondes, 30 secondes et 2 minutes, puis toutes les 10 minutes pendant 72 heures (`passerelle dev` : quatre tentatives en une minute environ). Une redirection `301`, `302` ou `303` compte comme un échec, car la suivre enverrait un `GET` vide à votre serveur : configurez l'adresse finale (`307` et `308` sont suivies).
+
+Avec une base de données, l'événement est enregistré en même temps que le statut qu'il annonce, et il y reste jusqu'à ce que votre serveur l'accepte. Si Passerelle s'arrête ou redémarre, le prochain à tourner sur cette base l'envoie, au bout de 30 secondes environ si l'arrêt a coupé un envoi. Sans base de données, les événements en attente sont perdus en même temps que les paiements.
+
+Un événement n'est envoyé qu'à l'adresse pour laquelle il a été créé. Si vous changez ou retirez une adresse dans `PASSERELLE_WEBHOOK_URLS`, ceux qui l'attendent encore ne partent pas, et Passerelle indique leur nombre au démarrage. Un événement peut aussi ne jamais arriver si votre serveur reste arrêté plus de 72 heures : quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Voir l'[ADR 0016](docs/adr/0016-webhook-delivery.md).
 
 Avec Docker, depuis GitHub Container Registry (`:latest` correspond à la dernière version publiée, `:edge` suit `main`) :
 
@@ -308,6 +312,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 - [ ] Remboursements et versements sur les connecteurs réels
 - [x] Stockage persistant avec SQLite
 - [x] Stockage PostgreSQL
+- [x] Webhooks gardés en base de données jusqu'à leur livraison
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
 - [x] SDK Android (Kotlin) avec interface de paiement prête à l'emploi (version préliminaire)

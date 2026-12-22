@@ -1,5 +1,9 @@
 import {
+  type Announcement,
   DEFAULT_ACCOUNT,
+  DELIVERY_LEASE_MS,
+  DELIVERY_TOO_FAR_MS,
+  type Delivery,
   givesBack,
   type IdempotencyClaim,
   type SendingOutcome,
@@ -33,6 +37,7 @@ export class PostgresStore implements Store {
   private readonly tx: string;
   private readonly keys: string;
   private readonly transitions: string;
+  private readonly deliveries: string;
   private ready: Promise<void> | undefined;
   /** The connections in use, and since when. */
   private readonly inUse = new Map<pg.PoolClient, number>();
@@ -45,6 +50,7 @@ export class PostgresStore implements Store {
     this.tx = `${prefix}transactions`;
     this.keys = `${prefix}idempotency_keys`;
     this.transitions = `${prefix}transitions`;
+    this.deliveries = `${prefix}deliveries`;
     if (typeof o.connection === 'string') {
       const keep = { keepAlive: true, keepAliveInitialDelayMillis: 30_000 }; // the default is 2 hours
       this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10, ...keep, Client });
@@ -111,10 +117,14 @@ export class PostgresStore implements Store {
     }
   }
 
-  private createTables() {
-    return this.atomic(async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.tx]);
-      await client.query(`
+  private async createTables() {
+    const create = (sql: string) =>
+      this.atomic(async (client) => {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.tx]);
+        await client.query(sql);
+        return true;
+      });
+    await create(`
         CREATE TABLE IF NOT EXISTS ${this.tx} (
           id text PRIMARY KEY,
           object text NOT NULL,
@@ -169,8 +179,19 @@ export class PostgresStore implements Store {
         CREATE TRIGGER ${this.transitions}_no_delete BEFORE DELETE ON ${this.transitions}
           FOR EACH ROW EXECUTE FUNCTION ${this.transitions}_append_only();
       `);
-      return true;
-    });
+    // Apart from the others: holding both locks could deadlock with a running server, which takes them the other way round.
+    await create(`
+        CREATE TABLE IF NOT EXISTS ${this.deliveries} (
+          event_id text NOT NULL,
+          target text NOT NULL,
+          transaction_id text NOT NULL,
+          type text NOT NULL,
+          attempt int NOT NULL,
+          next_at timestamptz,
+          PRIMARY KEY (event_id, target)
+        );
+        CREATE INDEX IF NOT EXISTS ${this.deliveries}_due ON ${this.deliveries} (target, next_at) WHERE next_at IS NOT NULL;
+      `);
   }
 
   private async query<R extends pg.QueryResultRow>(text: string, values: unknown[]) {
@@ -202,18 +223,57 @@ export class PostgresStore implements Store {
     );
   }
 
-  async saveIfStatus(t: Transaction, expected: TransactionStatus | 'sending', transition?: Transition) {
+  async saveIfStatus(t: Transaction, expected: TransactionStatus | 'sending', transition?: Transition, announce?: Announcement) {
+    const queue = transition && announce?.targets.length ? [announce.eventId, announce.type, DELIVERY_LEASE_MS, announce.targets] : [];
     const json = JSON.stringify(t);
     const r = await this.query<{ n: number }>(
       `WITH updated AS (
          UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4 RETURNING payment_id, data
        )${givesBack(t) ? `, ${this.giveBack('updated')}` : ''}${
          transition ? `, ins AS (INSERT INTO ${this.transitions} (id, transaction_id, data) SELECT $5, $6, $7 FROM updated)` : ''
+       }${
+         queue.length
+           ? `, told AS (INSERT INTO ${this.deliveries} (event_id, target, transaction_id, type, attempt, next_at)
+               SELECT $8, target, $3, $9, 1, clock_timestamp() + $10::int * interval '1 ms' FROM updated, unnest($11::text[]) AS target)`
+           : ''
        }
        SELECT count(*)::int AS n FROM updated`,
-      [t.status, json, t.id, expected, ...(transition ? [transition.id, transition.transaction_id, JSON.stringify(transition)] : [])],
+      [t.status, json, t.id, expected, ...(transition ? [transition.id, transition.transaction_id, JSON.stringify(transition)] : []), ...queue],
     );
     return r.rows[0]?.n === 1;
+  }
+
+  // The time is the database's: one clock for all the servers. `SKIP LOCKED` never waits, so a payment that moves is never held.
+  async takeDeliveries(target: string, limit: number) {
+    const r = await this.query<Delivery & { tx: Partial<Transaction> | null }>(
+      `WITH due AS (
+         SELECT event_id FROM ${this.deliveries}
+         WHERE target = $1 AND next_at IS NOT NULL AND (next_at <= now() OR next_at > now() + $2::int * interval '1 ms')
+         ORDER BY next_at LIMIT $3 FOR UPDATE SKIP LOCKED
+       ), taken AS (
+         UPDATE ${this.deliveries} d SET next_at = clock_timestamp() + $4::int * interval '1 ms', attempt = attempt + 1
+         FROM due WHERE d.event_id = due.event_id AND d.target = $1 RETURNING d.*
+       )
+       SELECT d.event_id AS "eventId", d.target, d.transaction_id AS "transactionId", d.type, d.attempt, t.data AS tx
+       FROM taken d LEFT JOIN ${this.tx} t ON t.id = d.transaction_id`,
+      [target, DELIVERY_TOO_FAR_MS, limit, DELIVERY_LEASE_MS],
+    );
+    return r.rows.map(({ tx, ...delivery }) => ({ delivery, tx: tx ? parse(tx) : null }));
+  }
+
+  async endDelivery(d: Delivery, retryInMs: number | null) {
+    const which = 'WHERE event_id = $1 AND target = $2';
+    if (retryInMs === null) await this.query(`DELETE FROM ${this.deliveries} ${which}`, [d.eventId, d.target]);
+    else
+      await this.query(
+        `UPDATE ${this.deliveries} SET next_at = clock_timestamp() + $4::double precision * interval '1 ms' ${which} AND attempt = $3`,
+        [d.eventId, d.target, d.attempt, retryInMs === Infinity ? null : retryInMs],
+      );
+  }
+
+  async countOtherDeliveries(targets: readonly string[]) {
+    const r = await this.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${this.deliveries} WHERE next_at IS NOT NULL AND target <> ALL($1)`, [targets]);
+    return r.rows[0]!.n;
   }
 
   async saveSending(t: Transaction, claim?: IdempotencyClaim): Promise<SendingOutcome> {

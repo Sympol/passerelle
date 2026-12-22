@@ -1,9 +1,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_ACCOUNT, givesBack, type Transaction, type TransactionStatus, type Transition } from '../domain/transaction.js';
-import type { IdempotencyClaim, SendingOutcome, Store } from '../ports/store.js';
+import { type Announcement, DELIVERY_LEASE_MS, DELIVERY_TOO_FAR_MS, type Delivery, type IdempotencyClaim, type SendingOutcome, type Store } from '../ports/store.js';
 
 /** Schema version written in `PRAGMA user_version`. Each step of `MIGRATIONS` moves it up by one. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export interface SqliteStoreOptions {
   /** How long a write waits for another process holding the lock, in milliseconds. Default 5000. */
@@ -45,7 +45,7 @@ export class SqliteStore implements Store {
     });
   }
 
-  async saveIfStatus(tx: Transaction, expected: TransactionStatus | 'sending', transition?: Transition) {
+  async saveIfStatus(tx: Transaction, expected: TransactionStatus | 'sending', transition?: Transition, announce?: Announcement) {
     return this.atomic(() => {
       const r = this.db
         .prepare('UPDATE transactions SET status = ?, data = ? WHERE id = ? AND status = ?')
@@ -53,8 +53,43 @@ export class SqliteStore implements Store {
       if (Number(r.changes) !== 1) return false;
       if (transition) this.append(transition);
       if (givesBack(tx)) this.adjust(tx.payment_id, -tx.amount);
+      for (const target of announce?.targets ?? [])
+        this.db
+          .prepare('INSERT INTO deliveries (event_id, target, transaction_id, type, attempt, next_at) VALUES (?, ?, ?, ?, 1, ?)')
+          .run(announce!.eventId, target, tx.id, announce!.type, Date.now() + DELIVERY_LEASE_MS);
       return true;
     });
+  }
+
+  // Reads first: a write waits for the lock of another process, and blocks this one, even with nothing to change.
+  async takeDeliveries(target: string, limit: number) {
+    const now = Date.now();
+    // Two reads of the index: one with OR would go through all the deliveries that wait.
+    const some = (when: string) => `SELECT rowid AS id, next_at FROM deliveries WHERE target = ? AND next_at ${when}`;
+    const due = `SELECT id FROM (${some('<= ?')} UNION ALL ${some('> ?')} ORDER BY next_at LIMIT ?)`;
+    const which = [target, now, target, now + DELIVERY_TOO_FAR_MS, limit];
+    if (!this.db.prepare(due).get(...which)) return [];
+    const rows = this.db
+      .prepare(
+        `UPDATE deliveries SET next_at = ?, attempt = attempt + 1 WHERE rowid IN (${due})
+         RETURNING event_id AS eventId, target, transaction_id AS transactionId, type, attempt`,
+      )
+      .all(now + DELIVERY_LEASE_MS, ...which) as unknown as Delivery[];
+    return Promise.all(rows.map(async (delivery) => ({ delivery, tx: await this.get(delivery.transactionId) })));
+  }
+
+  async endDelivery(d: Delivery, retryInMs: number | null) {
+    const which = 'WHERE event_id = ? AND target = ?';
+    if (retryInMs === null) this.db.prepare(`DELETE FROM deliveries ${which}`).run(d.eventId, d.target);
+    else
+      this.db
+        .prepare(`UPDATE deliveries SET next_at = ? ${which} AND attempt = ?`)
+        .run(retryInMs === Infinity ? null : Math.ceil(Date.now() + retryInMs), d.eventId, d.target, d.attempt);
+  }
+
+  async countOtherDeliveries(targets: readonly string[]) {
+    const { n } = this.db.prepare('SELECT count(*) AS n FROM deliveries WHERE next_at IS NOT NULL AND target NOT IN (SELECT value FROM json_each(?))').get(JSON.stringify(targets)) as { n: number };
+    return n;
   }
 
   async saveSending(tx: Transaction, claim?: IdempotencyClaim): Promise<SendingOutcome> {
@@ -248,6 +283,18 @@ const MIGRATIONS: string[] = [
   CREATE INDEX transitions_transaction ON transitions (transaction_id, seq);
   CREATE TRIGGER transitions_append_only_update BEFORE UPDATE ON transitions BEGIN SELECT RAISE(ABORT, 'transitions are append only'); END;
   CREATE TRIGGER transitions_append_only_delete BEFORE DELETE ON transitions BEGIN SELECT RAISE(ABORT, 'transitions are append only'); END;
+  `,
+  `
+  CREATE TABLE deliveries (
+    event_id TEXT NOT NULL,
+    target TEXT NOT NULL,
+    transaction_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    attempt INTEGER NOT NULL,
+    next_at INTEGER,
+    PRIMARY KEY (event_id, target)
+  ) STRICT;
+  CREATE INDEX deliveries_due ON deliveries (target, next_at) WHERE next_at IS NOT NULL;
   `,
 ];
 

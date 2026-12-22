@@ -101,9 +101,8 @@ async function main() {
     });
     if (store) await engine.resume();
     shutdownOn(() => {
-      engine.close();
       server.close();
-      store?.close();
+      return engine.close().then(() => store?.close());
     });
     return;
   }
@@ -251,9 +250,8 @@ async function main() {
       consoleLogger.info(`listening on :${port} with ${connectors.map((c) => c.name).join(', ')}`);
     });
     shutdownOn(() => {
-      engine.close();
       server.close();
-      store?.close();
+      return engine.close().then(() => store?.close());
     });
     return;
   }
@@ -315,11 +313,11 @@ function required(name: string): string {
   return v;
 }
 
-function shutdownOn(stop: () => void) {
+function shutdownOn(stop: () => Promise<unknown>) {
   for (const sig of ['SIGINT', 'SIGTERM'] as const)
     process.once(sig, () => {
-      stop();
-      process.exit(0);
+      void stop().finally(() => process.exit(0));
+      setTimeout(() => process.exit(0), 15_000); // a database that vanished never answers
     });
 }
 

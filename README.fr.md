@@ -94,7 +94,7 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie pendant un peu plus d'une heure (`passerelle dev` : quatre tentatives en une minute environ). Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre pendant ce temps : les nouvelles tentatives sont gardées en mémoire. Quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Une file d'envoi persistante, avec au moins 72 heures de tentatives, est décidée ([ADR 0016](docs/adr/0016-webhook-delivery.md)) mais pas encore construite.
+Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie pendant un peu plus d'une heure (`passerelle dev` : quatre tentatives en une minute environ). Une redirection `301`, `302` ou `303` compte comme un échec, car la suivre enverrait un `GET` vide à votre serveur : configurez l'adresse finale (`307` et `308` sont suivies). Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre pendant ce temps : les nouvelles tentatives sont gardées en mémoire. Quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Une file d'envoi persistante, avec au moins 72 heures de tentatives, est décidée ([ADR 0016](docs/adr/0016-webhook-delivery.md)) mais pas encore construite.
 
 Avec Docker, depuis GitHub Container Registry (`:latest` correspond à la dernière version publiée, `:edge` suit `main`) :
 

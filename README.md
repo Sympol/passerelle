@@ -137,7 +137,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged once and never gets two final events. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`.
+Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged once and never gets two final events. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`. Give all of them the same operator keys and webhook settings: if one stops, the others settle its open payments and send their webhooks.
 
 ## The simulator
 

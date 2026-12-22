@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, describe, test } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, mock, test } from 'node:test';
 import { newId, type Transaction, type Transition } from '@nativia/passerelle-core';
+import { type AddressInfo, connect, createServer } from 'node:net';
 import pg from 'pg';
 import { PostgresStore } from './index.js';
 
@@ -56,7 +57,8 @@ function fakePool(handler: (text: string, values: unknown[]) => { rows: unknown[
   const released: (Error | undefined)[] = [];
   let ended = false;
   const client = {
-    async query(text: string, values: unknown[] = []) {
+    async query(query: string | pg.QueryConfig, given: unknown[] = []) {
+      const { text, values = given } = typeof query === 'string' ? { text: query } : query;
       calls.push({ text, values });
       return handler(text, values);
     },
@@ -176,8 +178,8 @@ describe('PostgresStore (unit)', () => {
 const pgUrl = process.env.PASSERELLE_TEST_POSTGRES_URL;
 
 describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
-  const prefix = `test_${Date.now()}_`;
-  const v0Prefix = `test_v0_${Date.now()}_`;
+  const prefix = `test_${process.pid}_${Date.now()}_`;
+  const v0Prefix = `test_v0_${process.pid}_${Date.now()}_`;
   const store = pgUrl ? new PostgresStore({ connection: pgUrl, tablePrefix: prefix }) : (undefined as unknown as PostgresStore);
   const rawPool = pgUrl ? new pg.Pool({ connectionString: pgUrl }) : (undefined as unknown as pg.Pool);
 
@@ -345,6 +347,158 @@ describe('PostgresStore (live PostgreSQL contract)', { skip: !pgUrl }, () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.ok(Array.isArray(await own.listOpen()));
     await own.close();
+  });
+
+  describe('a database that vanishes without a word', () => {
+    // Connections opened before `host` changes go silent. New ones work, or get what `welcome` says.
+    let host = 1;
+    let welcome: 'works' | 'silence' | 'refusal' | 'pooler' = 'works';
+    const { hostname, port } = new URL(pgUrl!);
+    const refusal = Buffer.from('E\0\0\0\x18SFATAL\0C53300\0Mfull\0\0', 'latin1');
+    const proxy = createServer((near) => {
+      const born = welcome === 'silence' ? 0 : host;
+      if (welcome === 'refusal') return near.once('data', () => near.end(refusal)).on('error', () => {});
+      const pooled = welcome === 'pooler';
+      const far = connect(Number(port || 5432), hostname);
+      near.on('data', (data) => born === host && far.write(data));
+      far.on('data', (data) => {
+        // The number of the connection, that a pooler replaces with one of its own.
+        const at = data.indexOf(Buffer.from('K\0\0\0\x0c', 'latin1'));
+        if (pooled && at >= 0) data.writeUInt32BE(1, at + 5);
+        if (born === host) near.write(data);
+      });
+      for (const [one, other] of [[near, far], [far, near]] as const) one.on('error', () => {}).on('close', () => other.destroy());
+    });
+    let own: PostgresStore;
+    let lock: pg.PoolClient;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    before(async () => {
+      await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+      lock = await rawPool.connect();
+    });
+    beforeEach(() => {
+      welcome = 'works';
+      const url = new URL(pgUrl!);
+      url.host = `127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+      own = new PostgresStore({ connection: String(url), tablePrefix: prefix });
+      (own as unknown as { watchSilence(url: string, ms: number): void }).watchSilence(String(url), 300);
+    });
+    afterEach(async () => {
+      await lock.query('ROLLBACK'); // after a failure, it would block the next tests
+      welcome = 'works';
+      mock.restoreAll();
+      await own.close();
+    });
+    after(async () => {
+      lock.release();
+      proxy.close();
+    });
+
+    test('is asked on a new connection: what waited fails, the rest goes on', async () => {
+      const t = tx();
+      await own.save(t);
+      host++;
+      await assert.rejects(() => own.get(t.id), /terminated/);
+      assert.equal((await own.get(t.id))?.id, t.id, 'on a new connection');
+      host++;
+      await assert.rejects(() => own.saveSending(tx(), { key: 'silent', fingerprint: 'f' }), /terminated/);
+      assert.equal(await own.getIdempotency('acct_default', 'silent'), null);
+    });
+
+    test('in the middle of a transaction: it fails and leaves nothing behind', { timeout: 8_000 }, async () => {
+      await own.migrate();
+      const inside = own as unknown as { atomic(write: (client: pg.PoolClient) => Promise<boolean>): Promise<void> };
+      await assert.rejects(
+        () =>
+          inside.atomic(async (client) => {
+            host++;
+            await client.query('SELECT 1');
+            return true;
+          }),
+        /terminated/,
+      );
+      assert.equal(await own.get('pay_1'), null, 'on a new connection');
+    });
+
+    test('is asked while a query ends: its connection is kept', async () => {
+      const t = tx();
+      await own.save(t);
+      await lock.query('BEGIN');
+      await lock.query(`SELECT 1 FROM ${prefix}transactions WHERE id = $1 FOR UPDATE`, [t.id]);
+      const written = own.saveIfStatus({ ...t, status: 'succeeded' }, 'pending');
+      const inside = own as unknown as { pool: pg.Pool };
+      await wait(100); // the write is waiting
+      // The question is answered just after the query ended.
+      const ask = mock.method(pg.Client.prototype, 'query', async function (this: { processID: number }) {
+        ask.mock.restore();
+        await lock.query('COMMIT');
+        await written;
+        return { rows: [{ me: this.processID, working: [] }] };
+      });
+      await wait(700);
+      assert.equal(await written, true);
+      assert.equal(inside.pool.totalCount, 1);
+      assert.equal((await own.get(t.id))?.status, 'succeeded');
+      assert.equal(inside.pool.totalCount, 1);
+    });
+
+    test('and comes back later: what waited fails then, not before', async () => {
+      await own.migrate();
+      const t = tx();
+      await own.save(t);
+      host++;
+      welcome = 'silence';
+      let failed = '';
+      const waited = own.get(t.id).catch((err) => (failed = String(err)));
+      await wait(1_200);
+      assert.equal(failed, '', 'nobody said that the database stopped working on it');
+      welcome = 'works';
+      await waited;
+      assert.match(failed, /terminated/);
+      assert.equal((await own.get(t.id))?.id, t.id);
+    });
+
+    test('does not keep the store from closing', async () => {
+      await own.migrate();
+      host++;
+      const waited = assert.rejects(() => own.get('pay_1'), /terminated/);
+      await wait(20);
+      await own.close();
+      await waited;
+      const { silenceWatch } = own as unknown as { silenceWatch: { _destroyed: boolean } };
+      assert.equal(silenceWatch._destroyed, true);
+      own = new PostgresStore(pgUrl!); // for afterEach
+    });
+
+    for (const how of ['works', 'silence', 'refusal', 'pooler', 'nothing: it cannot even be opened'] as const)
+      test(`is not confused with one that takes its time (a new connection meets: ${how})`, async () => {
+        if (how === 'pooler') welcome = how; // the store itself goes through it
+        await own.migrate();
+        const t = tx();
+        await own.save(t);
+        await lock.query('BEGIN');
+        await lock.query(`SELECT 1 FROM ${prefix}transactions WHERE id = $1 FOR UPDATE`, [t.id]);
+        const written = own.saveIfStatus({ ...t, status: 'succeeded' }, 'pending');
+        await wait(100);
+        if (how === 'works' || how === 'silence' || how === 'refusal' || how === 'pooler') welcome = how;
+        // E.g. the file of a certificate that is being replaced.
+        else mock.method(pg, 'Client', () => assert.fail('ENOENT'));
+        await wait(1_200); // four times the limit
+        const open = await new Promise<number>((resolve) => proxy.getConnections((_, n) => resolve(n)));
+        assert.ok(open <= 2, `${open} connections: the one that waits, and a question`);
+        await lock.query('COMMIT');
+        assert.equal(await written, true);
+      });
+  });
+
+  test('connecting has a limit, waiting for a free connection has none, and a dead host is noticed', async () => {
+    const own = new PostgresStore(pgUrl!);
+    const { options } = (own as unknown as { pool: pg.Pool }).pool;
+    await own.close();
+    const client = new options.Client!() as unknown as { _connectionTimeoutMillis: number };
+    assert.deepEqual([client._connectionTimeoutMillis, options.connectionTimeoutMillis], [30_000, undefined]);
+    assert.deepEqual([options.keepAlive, options.keepAliveInitialDelayMillis], [true, 30_000]);
   });
 
   test('a connection that breaks in the first write leaves nothing behind, in the database or in the pool', async () => {

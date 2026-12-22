@@ -21,3 +21,4 @@ Short records of decisions that shape the code, so contributors know why things 
 | [0015](0015-account-everywhere.md) | An account id on every record | accepted |
 | [0016](0016-webhook-delivery.md) | Webhook delivery contract | accepted |
 | [0019](0019-save-before-sending.md) | Save a transaction before calling the operator | accepted |
+| [0020](0020-look-after-other-servers.md) | Look after the transactions of other servers | accepted |

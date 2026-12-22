@@ -34,6 +34,9 @@ export class PostgresStore implements Store {
   private readonly keys: string;
   private readonly transitions: string;
   private ready: Promise<void> | undefined;
+  /** The connections in use, and since when. */
+  private readonly inUse = new Map<pg.PoolClient, number>();
+  private silenceWatch: NodeJS.Timeout | undefined;
 
   constructor(options: PostgresStoreOptions | string) {
     const o = typeof options === 'string' ? { connection: options } : options;
@@ -43,14 +46,38 @@ export class PostgresStore implements Store {
     this.keys = `${prefix}idempotency_keys`;
     this.transitions = `${prefix}transitions`;
     if (typeof o.connection === 'string') {
-      this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10 });
+      const keep = { keepAlive: true, keepAliveInitialDelayMillis: 30_000 }; // the default is 2 hours
+      this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10, ...keep, Client });
       // The pool replaces a connection that breaks while idle. Without a listener, it would stop the process.
       this.pool.on('error', () => {});
+      this.pool.on('acquire', (client) => this.inUse.set(client, performance.now()));
+      this.pool.on('release', (_err, client) => this.inUse.delete(client));
+      this.watchSilence(o.connection);
       this.ownsPool = true;
     } else {
       this.pool = o.connection;
       this.ownsPool = false;
     }
+  }
+
+  /**
+   * A database host that vanishes without closing its connections gives no error: a query would
+   * wait for ever, and what it was doing would never go on. So when connections have been in use
+   * for a while, asks the database on a new one which it still works for, and closes the others:
+   * their queries fail. One that waits for a lock, or reads a large table, is left alone. So are
+   * all of them while the database does not answer: it will be asked again.
+   */
+  private watchSilence(connectionString: string, silentMs = 30_000) {
+    clearInterval(this.silenceWatch);
+    this.silenceWatch = setInterval(async () => {
+      const now = performance.now();
+      const waiting = [...this.inUse].filter(([, since]) => now - since >= silentMs);
+      if (!waiting.length) return;
+      const working = await stillWorking(connectionString, waiting.map(([client]) => processId(client)), silentMs / 6);
+      for (const [client, since] of waiting)
+        if (working && !working.includes(processId(client)) && this.inUse.get(client) === since) void client.end();
+    }, silentMs / 2);
+    this.silenceWatch.unref();
   }
 
   /** Creates or upgrades the tables if needed. Called before the first query; call it yourself to fail fast at startup. */
@@ -72,6 +99,8 @@ export class PostgresStore implements Store {
     client.on('error', onError);
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      // If this server vanishes halfway, the database must not keep its locks for hours.
+      await client.query("SET LOCAL idle_in_transaction_session_timeout = '10s'");
       await client.query((await write(client)) ? 'COMMIT' : 'ROLLBACK');
     } catch (err) {
       await client.query('ROLLBACK').catch(onError);
@@ -191,8 +220,6 @@ export class PostgresStore implements Store {
     await this.migrate();
     let outcome: SendingOutcome = 'saved';
     await this.atomic(async (client) => {
-      // If this server vanishes halfway, the database must not keep the key locked for hours.
-      await client.query("SET LOCAL idle_in_transaction_session_timeout = '10s'");
       if (claim) {
         const r = await client.query(
           `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
@@ -310,6 +337,39 @@ export class PostgresStore implements Store {
   /** Closes the pool the store created. A pool you passed in stays open. */
   async close() {
     if (this.ownsPool) await this.pool.end();
+    clearInterval(this.silenceWatch); // after: it ends the queries that would keep the pool open
+  }
+}
+
+/** Connecting has a limit. Waiting for a free connection of the pool has none. */
+class Client extends pg.Client {
+  constructor(config?: pg.ClientConfig) {
+    super({ ...config, connectionTimeoutMillis: 30_000 });
+  }
+}
+
+/** The number of the connection in the database. The library has it, its types do not. */
+const processId = (client: pg.ClientBase) => (client as unknown as { processID: number }).processID;
+
+/** Which of these connections the database is running a query for, or `null` if it does not say. */
+async function stillWorking(connectionString: string, pids: number[], answerMs: number): Promise<number[] | null> {
+  let probe: pg.Client | undefined;
+  try {
+    probe = new pg.Client({ connectionString, connectionTimeoutMillis: answerMs, query_timeout: answerMs });
+    probe.on('error', () => {});
+    await probe.connect();
+    const { rows } = await probe.query<{ me: number; working: number[] }>(
+      `SELECT pg_backend_pid() AS me,
+              array(SELECT pid FROM pg_stat_activity
+                    WHERE pid = ANY($1) AND backend_type = 'client backend' AND state NOT LIKE 'idle%') AS working`,
+      [pids],
+    );
+    // Behind a pooler such as PgBouncer, the numbers we know are not those of the database.
+    return rows[0]!.me === processId(probe) ? rows[0]!.working : null;
+  } catch {
+    return null;
+  } finally {
+    probe?.end().catch(() => {});
   }
 }
 

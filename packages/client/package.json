@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-client",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "JavaScript and TypeScript client for Passerelle, the open source API for mobile money in Africa: payments, payouts, refunds and signed webhooks.",
   "license": "Apache-2.0",
   "type": "module",
@@ -39,11 +39,11 @@
   },
   "homepage": "https://github.com/nativia-co/passerelle/tree/main/packages/client#readme",
   "dependencies": {
-    "@nativia/passerelle-core": "0.5.2"
+    "@nativia/passerelle-core": "0.5.3"
   },
   "devDependencies": {
-    "@nativia/passerelle-server": "0.5.2",
-    "@nativia/passerelle-simulator": "0.5.2"
+    "@nativia/passerelle-server": "0.5.3",
+    "@nativia/passerelle-simulator": "0.5.3"
   },
   "publishConfig": {
     "access": "public",

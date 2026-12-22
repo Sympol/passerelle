@@ -24,7 +24,7 @@ import java.util.Set;
 public final class RequestFactory {
 
     /** What this client tells the server it is, so a server can tell which SDK called. */
-    public static final String USER_AGENT = "passerelle-java/0.5.2";
+    public static final String USER_AGENT = "passerelle-java/0.5.3";
 
     private static final Set<String> RESERVED =
             Set.of("authorization", "content-type", "accept", "user-agent", "idempotency-key",

@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-ui",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Web Components of the Passerelle design system. Framework agnostic: plain HTML, React, Vue, Angular, Svelte.",
   "license": "Apache-2.0",
   "type": "module",
@@ -24,8 +24,8 @@
     "./dist/components/**/*.js"
   ],
   "dependencies": {
-    "@nativia/passerelle-core": "0.5.3",
-    "@nativia/passerelle-tokens": "0.5.3",
+    "@nativia/passerelle-core": "0.5.4",
+    "@nativia/passerelle-tokens": "0.5.4",
     "lit": "^3.3.0"
   },
   "repository": {

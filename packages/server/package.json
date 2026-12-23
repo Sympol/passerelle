@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-server",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "HTTP API and signed webhook delivery for Passerelle.",
   "license": "Apache-2.0",
   "type": "module",
@@ -30,10 +30,10 @@
     "directory": "packages/server"
   },
   "dependencies": {
-    "@nativia/passerelle-core": "0.5.4"
+    "@nativia/passerelle-core": "0.6.0"
   },
   "devDependencies": {
-    "@nativia/passerelle-simulator": "0.5.4"
+    "@nativia/passerelle-simulator": "0.6.0"
   },
   "publishConfig": {
     "access": "public",

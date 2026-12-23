@@ -1,4 +1,4 @@
-import type { EventPublisher, PasserelleEvent } from '@nativia/passerelle-core';
+import type { EventPublisher, PasserelleEvent, Store } from '@nativia/passerelle-core';
 import { scenarioFor } from './scenarios.js';
 
 /**
@@ -18,6 +18,14 @@ export class ScenarioWebhookPublisher implements EventPublisher {
     private readonly duplicateDelayMs = 300,
     private readonly lateDelayMs = 15_000,
   ) {}
+
+  get targets() {
+    return this.inner.targets ?? [];
+  }
+
+  start(store: Store, targets: readonly string[]) {
+    this.inner.start?.(store, targets);
+  }
 
   publish(event: PasserelleEvent) {
     const scenario = event.data.livemode ? null : scenarioFor(event.data.phone).name;
@@ -41,7 +49,7 @@ export class ScenarioWebhookPublisher implements EventPublisher {
   close() {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
-    this.inner.close?.();
+    return this.inner.close?.();
   }
 }
 

@@ -1,4 +1,4 @@
-import type { Transaction, TransactionStatus, Transition } from '../domain/transaction.js';
+import type { PasserelleEvent, Transaction, TransactionStatus, Transition } from '../domain/transaction.js';
 
 /** What an Idempotency-Key points to: the request fingerprint and the transaction it created. */
 export interface IdempotencyRecord {
@@ -17,6 +17,28 @@ export interface IdempotencyClaim {
   key: string;
   fingerprint: string;
 }
+
+/** An event that waits until an endpoint accepts it. What it says is read from the transaction when it is sent. */
+export interface Delivery {
+  eventId: string;
+  /** Which endpoint: a name the publisher gives. Not its URL, which can hold a token. */
+  target: string;
+  transactionId: string;
+  type: PasserelleEvent['type'];
+  attempt: number;
+}
+
+/** What `saveIfStatus` queues in the same step as the change of status. */
+export interface Announcement {
+  eventId: string;
+  type: PasserelleEvent['type'];
+  targets: readonly string[];
+}
+
+/** Whoever takes a delivery has this long to try it. Then another server may take it. */
+export const DELIVERY_LEASE_MS = 30_000;
+/** No delivery is put off this long: such a date comes from a clock that was wrong, so it is due. */
+export const DELIVERY_TOO_FAR_MS = 86_400_000;
 
 /**
  * Storage port. Shipped adapters: `MemoryStore` (default) and `SqliteStore` (`@nativia/passerelle-core/sqlite`).
@@ -41,7 +63,16 @@ export interface Store {
    * moved it: nothing is written, and the caller must not emit an event. A refund that ends any
    * other way than `succeeded` gives its amount back to the payment in the same step.
    */
-  saveIfStatus(tx: Transaction, expected: TransactionStatus | 'sending', transition?: Transition): Promise<boolean>;
+  saveIfStatus(tx: Transaction, expected: TransactionStatus | 'sending', transition?: Transition, announce?: Announcement): Promise<boolean>;
+  /** Takes at most `limit` deliveries that are due for `target`, for `DELIVERY_LEASE_MS`, with their transaction as it is now. */
+  takeDeliveries(target: string, limit: number): Promise<{ delivery: Delivery; tx: Transaction | null }[]>;
+  /**
+   * The try is over: nothing left to send (`null`), to try again after `retryInMs`, or given up (`Infinity`: kept,
+   * no longer tried). Once another server took the delivery, only `null` still counts.
+   */
+  endDelivery(delivery: Delivery, retryInMs: number | null): Promise<void>;
+  /** How many deliveries wait for a target that is not one of these. Those given up do not count. */
+  countOtherDeliveries(targets: readonly string[]): Promise<number>;
   /**
    * Records a request about to be sent, in one atomic step with what it takes: the link from its
    * key (`claim`) and, for a refund, its amount on the payment. `amount_refunded` of a succeeded

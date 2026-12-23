@@ -267,7 +267,7 @@ after(async () => {
   mock.timers.reset();
   sqlite.close();
   rmSync(dir, { recursive: true, force: true });
-  await pool?.query(`DROP TABLE IF EXISTS ${prefix}transitions, ${prefix}transactions, ${prefix}idempotency_keys CASCADE`);
+  await pool?.query(`DROP TABLE IF EXISTS ${prefix}transitions, ${prefix}transactions, ${prefix}idempotency_keys, ${prefix}deliveries CASCADE`);
   await pool?.query(`DROP FUNCTION IF EXISTS ${prefix}transitions_append_only() CASCADE`);
   await pool?.end();
 });

@@ -59,7 +59,7 @@ That said, Passerelle is open source (Apache 2.0): you are free to build your ow
 
 - **One API** for payments (collect) and payouts (send), normalized statuses and failure codes.
 - **Local simulator** of every operator, with a dashboard: test insufficient funds, wrong PIN, timeouts, flaky operator APIs and duplicate webhooks, offline.
-- **Signed webhooks** (HMAC-SHA256, replay protection), sent again for a little over an hour while your server does not answer `2xx`.
+- **Signed webhooks** (HMAC-SHA256, replay protection), sent again for 72 hours while your server does not answer `2xx`.
 - **Idempotency keys** on every write. The key and the transaction are saved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one, even if the server stopped in between.
 - **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and never emits two final events for it.
 - **Operator detection** from the phone number (Cameroon, Côte d'Ivoire and Kenya today, more countries welcome).
@@ -201,13 +201,13 @@ sequenceDiagram
     loop until a final status
         P->>Op: status?
     end
-    P->>App: webhook payment.succeeded (signed, retried for a little over an hour)
+    P->>App: webhook payment.succeeded (signed, retried for 72 hours)
 ```
 
 1. **Validate and route.** Passerelle checks the request, normalizes the phone number and picks the operator (guessed from the number when possible).
 2. **Initiate safely.** The call to the operator uses a reference derived from the Passerelle id. It is retried with backoff when the operator is down, but only for operators that deduplicate on that reference (MTN MoMo, Wave): for the others a retry could charge twice.
 3. **Follow up.** Passerelle polls the operator with growing intervals until the transaction succeeds, fails or expires.
-4. **Notify.** One normalized, signed event per final status. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event. Delivery has limits today: see [Webhooks](#webhooks).
+4. **Notify.** One normalized, signed event per final status. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event. It waits in the store until your server accepts it: see [Webhooks](#webhooks).
 
 Passerelle never touches the money: funds go straight from the customer's wallet to your merchant account. It only orchestrates.
 
@@ -269,7 +269,11 @@ app.post('/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
 });
 ```
 
-**What delivery does today.** When your server does not answer a `2xx` within 10 seconds, `passerelle start` sends the event again with growing delays: seven attempts over about 73 minutes (`passerelle dev`: four attempts in about a minute). A `301`, `302` or `303` redirect counts as a failure, because following it would send your server an empty `GET`: configure the final address (`307` and `308` are followed). An event can arrive more than once, so deduplicate on its `id`. It can also be missed: when your server stays down longer than that, when Passerelle restarts while retries are waiting (they are kept in memory), or when it stops right after saving a final status. Treat the webhook as the fast path, and read a transaction with `GET` when you have not heard about it in time. A persistent delivery queue with retries over at least 72 hours is decided ([ADR 0016](docs/adr/0016-webhook-delivery.md)) but not built yet.
+**Delivery.** When your server does not answer a `2xx` within 10 seconds, `passerelle start` sends the event again after 1 second, 5 seconds, 30 seconds and 2 minutes, then every 10 minutes for 72 hours (`passerelle dev`: four attempts in about a minute). A `301`, `302` or `303` redirect counts as a failure, because following it would send your server an empty `GET`: configure the final address (`307` and `308` are followed). An event can arrive more than once, so deduplicate on its `id`.
+
+With a [database](#keep-transactions-across-restarts), an event is saved together with the status it announces and stays there until your server accepts it. If Passerelle stops or restarts, the next one to run on that database sends it, about 30 seconds later when it stopped in the middle of a delivery. Without a database, the events that wait are lost with the payments.
+
+An event only goes to the address it was created for. If you change or remove an address in `PASSERELLE_WEBHOOK_URLS`, those that still wait for it are not sent, and Passerelle says how many when it starts. An event can also be missed when your server stays down for more than 72 hours. So read a transaction with `GET` when you have not heard about it in time. See [ADR 0016](docs/adr/0016-webhook-delivery.md).
 
 A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhook-receiver.mjs).
 
@@ -456,6 +460,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [ ] Refunds and payouts on real connectors
 - [x] Persistent storage with SQLite
 - [x] PostgreSQL storage
+- [x] Webhooks kept in the database until they are delivered
 - [x] Docker image on GitHub Container Registry and npm release workflow
 - [x] First release on npm (`@nativia/passerelle`)
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)

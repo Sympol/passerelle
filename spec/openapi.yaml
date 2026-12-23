@@ -274,7 +274,7 @@ webhooks:
           application/json:
             schema: { $ref: '#/components/schemas/Event' }
       responses:
-        '200': { description: 'Acknowledge with any 2xx within 10 seconds, otherwise Passerelle retries for a little over an hour' }
+        '200': { description: 'Acknowledge with any 2xx within 10 seconds, otherwise Passerelle retries for 72 hours' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }

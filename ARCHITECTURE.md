@@ -78,7 +78,7 @@ Components are polymorphic where it helps (`pas-button` renders a link when give
 | To add | Do |
 | --- | --- |
 | An operator | A class implementing `Connector` in `packages/connectors`. See [docs/writing-a-connector.md](docs/writing-a-connector.md) |
-| A database | A class implementing `Store`, with atomic `saveSending` (transaction, key and refunded amount together) and `saveIfStatus` (status and transition together), scoped by account. Add it to the contract suite in `core/src/adapters/store.test.ts` |
+| A database | A class implementing `Store`, with atomic `saveSending` (transaction, key and refunded amount together) and `saveIfStatus` (status, transition and events to deliver together), scoped by account. Add it to the contract suite in `core/src/adapters/store.test.ts` |
 | A destination for events (queue, audit log) | A class implementing `EventPublisher`, passed in `publishers` |
 | An endpoint | An `HttpRoute`, passed to the server in `routes` |
 | A component | A file in `packages/ui/src/components`, using semantic tokens only, with an entry in the gallery |

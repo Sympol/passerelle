@@ -91,6 +91,8 @@ export class Engine {
   private sweep: NodeJS.Timeout | undefined;
   private closed = false;
   private readonly log: Logger;
+  /** The endpoints that every event is queued for. */
+  private readonly targets: readonly string[];
 
   private get expireAfterMs() {
     return this.options.expireAfterMs ?? 300_000;
@@ -100,6 +102,8 @@ export class Engine {
     for (const c of options.connectors) this.connectors.set(c.operator, c);
     this.store = options.store ?? new MemoryStore();
     this.log = options.logger ?? silentLogger;
+    this.targets = [...new Set((options.publishers ?? []).flatMap((p) => p.targets ?? []))];
+    for (const p of options.publishers ?? []) p.start?.(this.store, this.targets);
   }
 
   listConnectors(): Connector[] {
@@ -475,14 +479,17 @@ export class Engine {
     return this.follow(id);
   }
 
-  /** Stops every follow-up, for good: what is still open is followed again by `resume()` at the next start. */
-  close() {
+  /**
+   * Stops every follow-up, for good: what is still open is followed again by `resume()` at the next start.
+   * Resolves once no event is being sent: close the store after.
+   */
+  close(): Promise<unknown> {
     this.closed = true;
     clearTimeout(this.sweep);
     this.sweep = undefined;
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
-    for (const p of this.options.publishers ?? []) p.close?.();
+    return Promise.all((this.options.publishers ?? []).map((p) => p.close?.()));
   }
 
   private validate(kind: TransactionKind, input: CreateTransactionInput) {
@@ -642,7 +649,7 @@ export class Engine {
   /** Writes a change of status, if nobody moved the transaction meanwhile, and sends its event. */
   private async move(next: Transaction, change: Transition) {
     try {
-      if (!(await this.store.saveIfStatus(next, change.from!, change))) return;
+      if (!(await this.store.saveIfStatus(next, change.from!, change, { eventId: eventId(change), type: eventType(next), targets: this.targets }))) return;
     } catch (err) {
       const key = `${next.id} ${change.from} ${next.status}`;
       this.unsure.set(key, (this.unsure.get(key) ?? new Set()).add(change.id));
@@ -652,10 +659,11 @@ export class Engine {
     this.moved(next, change);
   }
 
-  private moved(next: Transaction, change: Transition) {
+  /** With `late`, publishers with `targets` are left out: their queue has told the event already, or will. */
+  private moved(next: Transaction, change: Transition, late = false) {
     if (next.status === 'unconfirmed') this.log.warn(`${next.object} ${next.id} unconfirmed: the operator has not confirmed the outcome`);
     else this.log.info(`${next.object} ${next.id} ${change.from} -> ${next.status}${next.failure_code ? ` (${next.failure_code})` : ''}`);
-    this.emit(next);
+    this.emit(next, change, late);
   }
 
   /**
@@ -673,7 +681,7 @@ export class Engine {
       if (!ours) return;
       // `next` is the last attempt, and an earlier one may be stored. If the status moved since, it is close enough.
       const now = await this.store.get(next.id).catch(() => null);
-      this.moved(now?.status === ours.to ? now : { ...next, failure_code: ours.failure_code, updated_at: ours.created_at }, ours);
+      this.moved(now?.status === ours.to ? now : { ...next, failure_code: ours.failure_code, updated_at: ours.created_at }, ours, true);
     });
   }
 
@@ -764,16 +772,17 @@ export class Engine {
     this.timers.delete(id);
   }
 
-  private emit(tx: Transaction) {
+  private emit(tx: Transaction, change: Transition, late: boolean) {
     const event: PasserelleEvent = {
-      id: newId('evt'),
+      id: eventId(change),
       object: 'event',
-      type: `${tx.object}.${tx.status}` as PasserelleEvent['type'],
+      type: eventType(tx),
       created_at: tx.updated_at, // when it changed, even if it could only be told later
       data: tx,
     };
     // One that throws must not keep the event from the others: it is sent only once.
-    for (const tell of [...this.listeners, ...(this.options.publishers ?? []).map((p) => (e: PasserelleEvent) => p.publish(e))])
+    const publishers = (this.options.publishers ?? []).filter((p) => !late || !p.targets?.length);
+    for (const tell of [...this.listeners, ...publishers.map((p) => (e: PasserelleEvent) => p.publish(e))])
       try {
         tell(event);
       } catch (err) {
@@ -808,6 +817,10 @@ function withOperator(tx: Transaction, result: ConnectorResult): Transaction {
     next_action: result.redirectUrl ? { type: 'redirect', url: result.redirectUrl } : tx.next_action,
   };
 }
+
+/** One change of status, one event: whoever tells it, and whenever, its id is the same. */
+const eventId = (change: Transition) => change.id.replace(/^tr_/, 'evt_');
+const eventType = (tx: Transaction) => `${tx.object}.${tx.status}` as PasserelleEvent['type'];
 
 function transition(tx: Transaction, from: TransactionStatus | null, source: TransitionSource): Transition {
   return {

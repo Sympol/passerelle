@@ -38,7 +38,7 @@ For a database that vanishes, a time limit on every query was tried first. It al
 
 - This starts with `resume()`, which `passerelle start` calls. An application that runs the engine itself must call it.
 - Clocks more than 2 minutes apart can still cause a false failure. Keep the clocks of your servers synchronized (NTP).
-- A server that dies between the write of a status and its webhook still loses that webhook, and so do the retries waiting in its memory. Only the persistent delivery queue ([0016](0016-webhook-delivery.md)) can prevent it.
+- A server that dies between the write of a status and its webhook does not lose it any more: the delivery queue ([0016](0016-webhook-delivery.md)) keeps it for the others.
 - Each server reads all the open transactions every minute, including the `unconfirmed` ones that are too old to be checked: about half a second for 50,000 of them. Settle them with the operator.
 - To ask its question, the store needs one connection more than its pool: count it if you limit the connections of its role. While the database does not answer, `close()` waits.
 - A database that vanishes while it sends a long answer still counts as working for that connection, until the system of its host notices. A server that vanishes while it creates the tables, or stores a new transaction, can block the others for 10 seconds.

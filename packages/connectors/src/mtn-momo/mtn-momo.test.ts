@@ -329,6 +329,13 @@ describe('MTN MoMo connector, refunds (Disbursement)', () => {
     assert.equal(JSON.parse(String(calls.at(-1)!.init.body)).payeeNote, 'Refund');
   });
 
+  it('reads an unexpected answer without a body (204) as a connector error, not a TypeError', async () => {
+    const { fn } = mockFetch({ 'POST /collection/token/': token, 'POST /disbursement/token/': dtoken,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 204 }), 'POST /disbursement/v1_0/refund': () => new Response(null, { status: 204 }) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    for (const r of [request, refund]) await assert.rejects(c.initiate(r), (e: Error) => e.name !== 'TypeError' && 'retryable' in e);
+  });
+
   it('treats a 409 as a refund MTN already has, and a 5xx as maybe received', async () => {
     let code = 409;
     const { fn } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': () => new Response('x', { status: code }) });

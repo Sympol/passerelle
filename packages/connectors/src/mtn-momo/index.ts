@@ -106,12 +106,11 @@ export class MtnMomoConnector implements Connector {
             { ...amount, payerMessage: request.id, payeeNote: messageFrom(request.description, 'Refund'), referenceIdToRefund: request.paymentOperatorReference };
     const res = await this.call(product, 'POST', PATHS[request.kind], { headers: { 'X-Reference-Id': referenceId }, body });
     if (res.status === 202 || res.status === 409) return { operatorReference: referenceId, status: 'pending' };
-    const text = await res.text().catch(() => '');
     // MTN refuses a refund of a payment it does not know with a 500 (seen in the sandbox): nothing
     // was created, so it is a final answer, not a request that may have gone through.
-    if (request.kind === 'refund' && /"code"\s*:\s*"TRANSACTION_NOT_FOUND"/.test(text))
+    if (request.kind === 'refund' && /"code"\s*:\s*"TRANSACTION_NOT_FOUND"/.test(await res.clone().text().catch(() => '')))
       throw new ConnectorError('MTN does not know the payment to refund (TRANSACTION_NOT_FOUND)', false);
-    throw await unexpected('MTN', new Response(text, { status: res.status }), 'request', { movesMoney: true });
+    throw await unexpected('MTN', res, 'request', { movesMoney: true });
   }
 
   async getStatus(request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {

@@ -80,7 +80,7 @@ A refund uses the same Disbursement credentials as a payout: nothing more to con
 - The `reason` is what the customer reads (MTN's payee note), cleaned like a payment's message, or `Refund` when empty. The refund id goes in the note on your side.
 - The money comes from **your** disbursement account: `insufficient_funds` on a refund means your disbursement balance is too low, as for a payout.
 - A payment without an MTN reference cannot be refunded: the connector refuses it before calling MTN.
-- MTN answers a refund of a payment it does not know with HTTP 500 `TRANSACTION_NOT_FOUND`. Nothing was created, so the connector treats it as a final refusal: the API answers `operator_error` at once and the reserved amount goes back to the payment.
+- In the sandbox, MTN answers a refund of a payment it does not know with HTTP 500 `TRANSACTION_NOT_FOUND`. Nothing was created, so the connector treats it as a final refusal: the API answers `operator_error` at once and the reserved amount goes back to the payment.
 
 Verified on 2026-12-22 against MTN's sandbox, with a Collection payment refunded through Disbursement:
 
@@ -89,7 +89,7 @@ Verified on 2026-12-22 against MTN's sandbox, with a Collection payment refunded
 | Partial refund (4.00 of 10.00 EUR), then the rest | `SUCCESSFUL` both | `succeeded` both; `amount_refunded` is 1000 |
 | A third refund of the same payment | not called | `400 invalid_request`: already fully refunded |
 | The same refund sent twice | `409` the second time | one refund, `pending` then `succeeded`, found by our id |
-| A refund that names an unknown payment | `500 TRANSACTION_NOT_FOUND` | refused at once, amount given back |
+| A refund that names an unknown payment | `500 TRANSACTION_NOT_FOUND` (sandbox) | refused at once, amount given back |
 | Refund of a payment from `+46733123454` (succeeds after a minute) | `SUCCESSFUL` | `succeeded` |
 
 ## Production
@@ -101,4 +101,4 @@ MTN gives you production credentials and a `X-Target-Environment` value (for exa
 - Status is obtained by polling; MTN callbacks are not used yet. MTN sends a callback only once and recommends polling anyway.
 - MTN refuses a `description` with quotes, `!`, `?`, `(`, `)`, `&`, `°`, `€` or emoji. Passerelle replaces them with a space in the message the customer sees; letters with accents are kept.
 - Payments verified on 2026-12-16 against MTN's sandbox: every case in the payments table, the same reference sent twice, wrong keys. Payouts verified on 2026-12-19 against MTN's sandbox: every case in the payouts table, the same payout sent twice (MTN answers 409, the connector treats it as already received, and the transfer is found by our id), a wrong key. Nothing is tested in production yet.
-- Refunds verified on 2026-12-22 against MTN's sandbox (see the table above). Nothing is tested in production yet.
+- Refunds verified on 2026-12-22 against MTN's sandbox (see the table above). A refund that MTN accepts and then fails (a disbursement balance too low, for example) is covered by the unit tests only. Nothing is tested in production yet.

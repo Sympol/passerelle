@@ -90,6 +90,7 @@ Verified on 2026-12-22 against MTN's sandbox, with a Collection payment refunded
 | A third refund of the same payment | not called | `400 invalid_request`: already fully refunded |
 | The same refund sent twice | `409` the second time | one refund, `pending` then `succeeded`, found by our id |
 | A refund that names an unknown payment | `500 TRANSACTION_NOT_FOUND` (sandbox) | refused at once, amount given back |
+| The same refund looked up afterwards (`GET /disbursement/v1_0/refund/{id}`, after 10 s and 60 s, twice) | `404` every time: nothing was created | the final refusal is right |
 | Refund of a payment from `+46733123454` (succeeds after a minute) | `SUCCESSFUL` | `succeeded` |
 
 ## Production

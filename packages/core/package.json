@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-core",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Domain, ports and orchestration engine of Passerelle (Open Mobile Money API).",
   "license": "Apache-2.0",
   "type": "module",

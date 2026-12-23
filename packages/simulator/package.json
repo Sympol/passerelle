@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-simulator",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Offline simulator of every mobile money operator, with reproducible edge cases.",
   "license": "Apache-2.0",
   "type": "module",
@@ -30,7 +30,7 @@
     "directory": "packages/simulator"
   },
   "dependencies": {
-    "@nativia/passerelle-core": "0.5.4"
+    "@nativia/passerelle-core": "0.6.0"
   },
   "publishConfig": {
     "access": "public",

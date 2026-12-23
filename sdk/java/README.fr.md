@@ -25,14 +25,14 @@ Le client est disponible sur Maven Central. Avec Maven :
 <dependency>
   <groupId>co.nativia</groupId>
   <artifactId>passerelle</artifactId>
-  <version>0.5.4</version>
+  <version>0.6.0</version>
 </dependency>
 ```
 
 Avec Gradle :
 
 ```kotlin
-implementation("co.nativia:passerelle:0.5.4")
+implementation("co.nativia:passerelle:0.6.0")
 ```
 
 Rien d'autre n'est nécessaire à l'exécution : le jar n'a aucune dépendance. `junit-jupiter` est

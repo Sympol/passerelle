@@ -19,14 +19,14 @@ The client is on Maven Central. With Maven:
 <dependency>
   <groupId>co.nativia</groupId>
   <artifactId>passerelle</artifactId>
-  <version>0.5.4</version>
+  <version>0.6.0</version>
 </dependency>
 ```
 
 With Gradle:
 
 ```kotlin
-implementation("co.nativia:passerelle:0.5.4")
+implementation("co.nativia:passerelle:0.6.0")
 ```
 
 Nothing else is needed at runtime: the jar has no dependencies. `junit-jupiter` is the only test dependency. The jar is compiled with `--release 11`: it runs on Java 11, 17, 21, and later versions.

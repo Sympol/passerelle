@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Open Mobile Money API (Passerelle)
-  version: 0.5.4
+  version: 0.6.0
   description: |
     One API for mobile money payments and payouts across African operators.
     Amounts are integers in the currency's ISO 4217 minor unit (XAF: none, so 500 is

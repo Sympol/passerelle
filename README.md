@@ -247,7 +247,7 @@ The response is the transaction. When the operator needs the customer to open a 
 
 Send an `Idempotency-Key` header with each write. The same key with the same body returns the first transaction with `200` and `Idempotent-Replayed: true`. The same key with another body, or while the first request is still running, returns `409 idempotency_conflict`.
 
-Refunds send money back to the payer. The body is optional: `amount` (defaults to what is left), `reason`, `metadata`. The amount is reserved on the payment before the operator is called, so refunds never add up to more than was paid, even when two arrive at once; a refund that fails gives its amount back. The payment shows `amount_refunded`, the refund points to it with `payment_id`, and you receive `refund.succeeded` or `refund.failed`. The simulator supports refunds today; real connectors will add them one by one ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+Refunds send money back to the payer. The body is optional: `amount` (defaults to what is left), `reason`, `metadata`. The amount is reserved on the payment before the operator is called, so refunds never add up to more than was paid, even when two arrive at once; a refund that fails gives its amount back. The payment shows `amount_refunded`, the refund points to it with `payment_id`, and you receive `refund.succeeded` or `refund.failed`. The simulator and MTN MoMo (through Disbursement) support refunds today; the other real connectors will add them one by one ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 Statuses: `pending` → `succeeded` | `failed` | `expired`. When the delay passes and the operator has not confirmed whether money moved, the transaction becomes `unconfirmed` instead of being guessed `expired`: do not deliver and do not cancel, Passerelle keeps asking the operator and sends the final event when it knows ([ADR 0014](docs/adr/0014-state-machine-v2.md)). `GET /v1/payments/{id}/transitions` gives the full history, with what caused each change. Every transaction carries an `account_id` (`acct_default` for a single merchant, [ADR 0015](docs/adr/0015-account-everywhere.md)). Failure codes: `insufficient_funds`, `rejected_by_user`, `invalid_account`, `limit_exceeded`, `operator_unavailable`, `operator_error`, `timeout`.
 
@@ -280,7 +280,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Operator | API | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
 | Simulator | built in | all | yes | yes | stable |
-| MTN MoMo | Collection (request to pay), Disbursement (transfer) | Cameroon, then all MTN markets | yes | yes | experimental · [guide](docs/connectors/mtn-momo.md) |
+| MTN MoMo | Collection (request to pay), Disbursement (transfer, refund) | Cameroon, then all MTN markets | yes | yes | experimental · [guide](docs/connectors/mtn-momo.md) |
 | Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | yes | planned | experimental · [guide](docs/connectors/orange-money.md) |
 | Orange Money Senegal | QR Code (Max it app), free sandbox | Senegal | yes | planned | experimental · [guide](docs/connectors/orange-money-senegal.md) |
 | Wave | Checkout | Senegal, Côte d'Ivoire | yes | planned | experimental · [guide](docs/connectors/wave.md) |

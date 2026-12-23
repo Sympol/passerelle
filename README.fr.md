@@ -290,7 +290,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 
 ### Remboursements
 
-`POST /v1/payments/:id/refunds` permet de rembourser le payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant à rembourser est réservé sur le paiement avant l'appel à l'opérateur. Le total des remboursements ne peut donc jamais dépasser le montant payé, même si deux demandes arrivent simultanément. Si un remboursement échoue, le montant correspondant est libéré. Le paiement indique `amount_refunded`, le remboursement contient une référence vers le paiement avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur prend déjà en charge les remboursements. Les connecteurs réels les intégreront progressivement ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+`POST /v1/payments/:id/refunds` permet de rembourser le payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant à rembourser est réservé sur le paiement avant l'appel à l'opérateur. Le total des remboursements ne peut donc jamais dépasser le montant payé, même si deux demandes arrivent simultanément. Si un remboursement échoue, le montant correspondant est libéré. Le paiement indique `amount_refunded`, le remboursement contient une référence vers le paiement avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur et MTN MoMo (via Disbursement) prennent déjà en charge les remboursements. Les autres connecteurs réels les intégreront progressivement ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 ## Feuille de route
 

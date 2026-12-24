@@ -207,9 +207,13 @@ An **`unconfirmed`** transaction may move to the **final** status observed in th
 - the statement row has a final status;
 - there is no conflicting duplicate and no contradicting notification.
 - for a refund, the final status is `succeeded`.
+- the transaction carries no reported amount or currency difference (RFC 0003).
 
 A `pending` transaction is still being followed by the poller; a difference on it is a case
 and waits for the normal operator answer or a person.
+
+The reference implementation currently auto-resolves `pending` transactions too and treats an
+equal normalized merchant reference as proof. Both must change before acceptance.
 
 A `contextual` or `fuzzy` match, a cross reference, a refund link, or anything inferred from
 amount, phone and date **never** changes a payment, even with a high score. The case stays open
@@ -229,7 +233,8 @@ resolution endpoint offers no final-to-final change.
 An operator can also report a success for a different amount or currency than Passerelle
 asked. That is an `amount_mismatch` or `currency_mismatch` case. This RFC neither rewrites the
 amount nor changes a final status to match; the connector-level answer that reported such a
-payment as `failed` is RFC 0003.
+payment as `failed` is RFC 0003. While that reported difference exists, neither automatic
+resolution nor `apply: "operator_status"` may make the transaction final (RFC 0003).
 
 Automatic corrections also cover a refund that is `unconfirmed` internally while the statement
 says `succeeded`; the same proof and ambiguity rules apply. A statement that marks an
@@ -555,7 +560,8 @@ the reference implementation meanwhile. ADR 0017 and ADR 0018 move to Accepted w
    and its update contract.
 2. **Statement formats and matching** — workspace scaffold, canonical hashing, normalization,
    the format adapters, a connector identity mapping backed by a real export fixture for each
-   format, and the pure matcher with fixture tests, including the refund rule of section 4.
+   format, and the pure matcher with fixture tests, including the refund rule of section 4 and
+   a merchant reference that never counts as proof on its own.
 3. **Engine, cases, sealed reports and scheduler** — reconciliation engine, case lifecycle,
    atomic `commitCase` (with the spend reservation when RFC 0001 is accepted), report sealing,
    retries and leases. Automatic corrections apply only to `unconfirmed` transactions and never
@@ -564,6 +570,8 @@ the reference implementation meanwhile. ADR 0017 and ADR 0018 move to Accepted w
    refundable; an open refund is never moved to `failed` or `expired` by reconciliation,
    automatic or manual; and `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` leaves every
    reconciliation finding open to a person, even when the run request sends `auto_resolve: true`.
+   A `pending` transaction is never auto-resolved, and a `pending` payment with only a merchant
+   reference stays a case.
 4. **Server API** — `/v1/reconciliation` routes and `spec/reconciliation.openapi.yaml`.
 5. **Console and operations** — `/reconciliation` page, CLI scheduling, environment reference,
    `docs/reconciliation.md`, README entries and ADRs.

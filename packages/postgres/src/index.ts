@@ -1,8 +1,13 @@
 import {
+  type Announcement,
   DEFAULT_ACCOUNT,
+  DELIVERY_LEASE_MS,
+  DELIVERY_TOO_FAR_MS,
+  type Delivery,
   emptyReconciliationSummary,
+  givesBack,
   type ClaimRunResult,
-  type IdempotencyRecord,
+  type IdempotencyClaim,
   type ReconciliationAuditEvent,
   type ReconciliationAuditFilter,
   type ReconciliationCase,
@@ -19,15 +24,15 @@ import {
   type ReconciliationStatementFilter,
   type ReconciliationStore,
   type ReconciliationTransactionQuery,
+  type SendingOutcome,
   type StatementEntry,
+
   type Store,
   type Transaction,
   type TransactionStatus,
   type Transition,
 } from '@nativia/passerelle-core';
 import pg from 'pg';
-
-const RESERVED = '';
 
 export interface PostgresStoreOptions {
   /** A `postgres://` URL, or your own `pg.Pool` (the store then leaves it open on `close()`). */
@@ -41,10 +46,10 @@ export interface PostgresStoreOptions {
 /**
  * Storage in PostgreSQL, for several Passerelle servers behind a load balancer.
  *
- * `saveIfStatus`, `reserveIdempotency` and `adjustRefunded` are single atomic statements, so
- * two servers handling the same webhook or the same retried request still charge and refund
- * once, and never emit two final events. The tables are created on first use, under an advisory lock so that servers
- * starting together do not race.
+ * Each method is one atomic statement or one database transaction, so two servers handling the
+ * same webhook or the same retried request still charge and refund once, and never emit two final
+ * events. The tables are created on first use, under an advisory lock so that servers starting
+ * together do not race.
  */
 export class PostgresStore implements Store, ReconciliationStore {
   private readonly pool: pg.Pool;
@@ -60,7 +65,12 @@ export class PostgresStore implements Store, ReconciliationStore {
   private readonly reconMatches: string;
   private readonly reconReports: string;
   private readonly reconAudit: string;
+  private readonly deliveries: string;
+
   private ready: Promise<void> | undefined;
+  /** The connections in use, and since when. */
+  private readonly inUse = new Map<pg.PoolClient, number>();
+  private silenceWatch: NodeJS.Timeout | undefined;
 
   constructor(options: PostgresStoreOptions | string) {
     const o = typeof options === 'string' ? { connection: options } : options;
@@ -77,13 +87,41 @@ export class PostgresStore implements Store, ReconciliationStore {
     this.reconMatches = `${prefix}reconciliation_matches`;
     this.reconReports = `${prefix}reconciliation_reports`;
     this.reconAudit = `${prefix}reconciliation_audit`;
+    this.deliveries = `${prefix}deliveries`;
+
     if (typeof o.connection === 'string') {
-      this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10 });
+      const keep = { keepAlive: true, keepAliveInitialDelayMillis: 30_000 }; // the default is 2 hours
+      this.pool = new pg.Pool({ connectionString: o.connection, max: o.max ?? 10, ...keep, Client });
+      // The pool replaces a connection that breaks while idle. Without a listener, it would stop the process.
+      this.pool.on('error', () => {});
+      this.pool.on('acquire', (client) => this.inUse.set(client, performance.now()));
+      this.pool.on('release', (_err, client) => this.inUse.delete(client));
+      this.watchSilence(o.connection);
       this.ownsPool = true;
     } else {
       this.pool = o.connection;
       this.ownsPool = false;
     }
+  }
+
+  /**
+   * A database host that vanishes without closing its connections gives no error: a query would
+   * wait for ever, and what it was doing would never go on. So when connections have been in use
+   * for a while, asks the database on a new one which it still works for, and closes the others:
+   * their queries fail. One that waits for a lock, or reads a large table, is left alone. So are
+   * all of them while the database does not answer: it will be asked again.
+   */
+  private watchSilence(connectionString: string, silentMs = 30_000) {
+    clearInterval(this.silenceWatch);
+    this.silenceWatch = setInterval(async () => {
+      const now = performance.now();
+      const waiting = [...this.inUse].filter(([, since]) => now - since >= silentMs);
+      if (!waiting.length) return;
+      const working = await stillWorking(connectionString, waiting.map(([client]) => processId(client)), silentMs / 6);
+      for (const [client, since] of waiting)
+        if (working && !working.includes(processId(client)) && this.inUse.get(client) === since) void client.end();
+    }, silentMs / 2);
+    this.silenceWatch.unref();
   }
 
   /** Creates or upgrades the tables if needed. Called before the first query; call it yourself to fail fast at startup. */
@@ -95,12 +133,36 @@ export class PostgresStore implements Store, ReconciliationStore {
     return this.ready;
   }
 
-  private async createTables() {
+  /** Runs `write` in one database transaction, kept only if it returns `true`. */
+  private async atomic(write: (client: pg.PoolClient) => Promise<boolean>): Promise<void> {
     const client = await this.pool.connect();
+    let broken: Error | undefined;
+    const onError = (err: Error) => {
+      broken = err;
+    };
+    client.on('error', onError);
     try {
-      await client.query('BEGIN');
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.tx]);
-      await client.query(`
+      await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      // If this server vanishes halfway, the database must not keep its locks for hours.
+      await client.query("SET LOCAL idle_in_transaction_session_timeout = '10s'");
+      await client.query((await write(client)) ? 'COMMIT' : 'ROLLBACK');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(onError);
+      throw err;
+    } finally {
+      client.off('error', onError);
+      client.release(broken); // a broken connection leaves the pool
+    }
+  }
+
+  private async createTables() {
+    const create = (sql: string) =>
+      this.atomic(async (client) => {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.tx]);
+        await client.query(sql);
+        return true;
+      });
+    await create(`
         CREATE TABLE IF NOT EXISTS ${this.tx} (
           id text PRIMARY KEY,
           object text NOT NULL,
@@ -242,13 +304,19 @@ export class PostgresStore implements Store, ReconciliationStore {
         CREATE TRIGGER ${this.reconAudit}_no_delete BEFORE DELETE ON ${this.reconAudit}
           FOR EACH ROW EXECUTE FUNCTION ${this.reconAudit}_append_only();
       `);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
-    }
+    // Apart from the others: holding both locks could deadlock with a running server, which takes them the other way round.
+    await create(`
+        CREATE TABLE IF NOT EXISTS ${this.deliveries} (
+          event_id text NOT NULL,
+          target text NOT NULL,
+          transaction_id text NOT NULL,
+          type text NOT NULL,
+          attempt int NOT NULL,
+          next_at timestamptz,
+          PRIMARY KEY (event_id, target)
+        );
+        CREATE INDEX IF NOT EXISTS ${this.deliveries}_due ON ${this.deliveries} (target, next_at) WHERE next_at IS NOT NULL;
+      `);
   }
 
   private async query<R extends pg.QueryResultRow>(text: string, values: unknown[]) {
@@ -280,38 +348,129 @@ export class PostgresStore implements Store, ReconciliationStore {
     );
   }
 
-  async saveIfStatus(t: Transaction, expected: TransactionStatus, transition?: Transition) {
+  async saveIfStatus(t: Transaction, expected: TransactionStatus | 'sending', transition?: Transition, announce?: Announcement) {
+    const queue = transition && announce?.targets.length ? [announce.eventId, announce.type, DELIVERY_LEASE_MS, announce.targets] : [];
     const json = JSON.stringify(t);
-    if (!transition) {
-      const r = await this.query(`UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4`, [
-        t.status,
-        json,
-        t.id,
-        expected,
-      ]);
-      return r.rowCount === 1;
-    }
     const r = await this.query<{ n: number }>(
       `WITH updated AS (
-         UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4 RETURNING 1
-       ), ins AS (
-         INSERT INTO ${this.transitions} (id, transaction_id, data)
-         SELECT $5, $6, $7 FROM updated
-       )
+         UPDATE ${this.tx} SET status = $1, data = $2 WHERE id = $3 AND status = $4 RETURNING payment_id, data
+       )${givesBack(t) ? `, ${this.giveBack('updated')}` : ''}${
+         transition ? `, ins AS (INSERT INTO ${this.transitions} (id, transaction_id, data) SELECT $5, $6, $7 FROM updated)` : ''
+       }${
+         queue.length
+           ? `, told AS (INSERT INTO ${this.deliveries} (event_id, target, transaction_id, type, attempt, next_at)
+               SELECT $8, target, $3, $9, 1, clock_timestamp() + $10::int * interval '1 ms' FROM updated, unnest($11::text[]) AS target)`
+           : ''
+       }
        SELECT count(*)::int AS n FROM updated`,
-      [t.status, json, t.id, expected, transition.id, transition.transaction_id, JSON.stringify(transition)],
+      [t.status, json, t.id, expected, ...(transition ? [transition.id, transition.transaction_id, JSON.stringify(transition)] : []), ...queue],
     );
     return r.rows[0]?.n === 1;
   }
 
+  // The time is the database's: one clock for all the servers. `SKIP LOCKED` never waits, so a payment that moves is never held.
+  async takeDeliveries(target: string, limit: number) {
+    const r = await this.query<Delivery & { tx: Partial<Transaction> | null }>(
+      `WITH due AS (
+         SELECT event_id FROM ${this.deliveries}
+         WHERE target = $1 AND next_at IS NOT NULL AND (next_at <= now() OR next_at > now() + $2::int * interval '1 ms')
+         ORDER BY next_at LIMIT $3 FOR UPDATE SKIP LOCKED
+       ), taken AS (
+         UPDATE ${this.deliveries} d SET next_at = clock_timestamp() + $4::int * interval '1 ms', attempt = attempt + 1
+         FROM due WHERE d.event_id = due.event_id AND d.target = $1 RETURNING d.*
+       )
+       SELECT d.event_id AS "eventId", d.target, d.transaction_id AS "transactionId", d.type, d.attempt, t.data AS tx
+       FROM taken d LEFT JOIN ${this.tx} t ON t.id = d.transaction_id`,
+      [target, DELIVERY_TOO_FAR_MS, limit, DELIVERY_LEASE_MS],
+    );
+    return r.rows.map(({ tx, ...delivery }) => ({ delivery, tx: tx ? parse(tx) : null }));
+  }
+
+  async endDelivery(d: Delivery, retryInMs: number | null) {
+    const which = 'WHERE event_id = $1 AND target = $2';
+    if (retryInMs === null) await this.query(`DELETE FROM ${this.deliveries} ${which}`, [d.eventId, d.target]);
+    else
+      await this.query(
+        `UPDATE ${this.deliveries} SET next_at = clock_timestamp() + $4::double precision * interval '1 ms' ${which} AND attempt = $3`,
+        [d.eventId, d.target, d.attempt, retryInMs === Infinity ? null : retryInMs],
+      );
+  }
+
+  async countOtherDeliveries(targets: readonly string[]) {
+    const r = await this.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${this.deliveries} WHERE next_at IS NOT NULL AND target <> ALL($1)`, [targets]);
+    return r.rows[0]!.n;
+  }
+
+  async saveSending(t: Transaction, claim?: IdempotencyClaim): Promise<SendingOutcome> {
+    await this.migrate();
+    let outcome: SendingOutcome = 'saved';
+    await this.atomic(async (client) => {
+      if (claim) {
+        const r = await client.query(
+          `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (account_id, key) DO NOTHING`,
+          [t.account_id, claim.key, claim.fingerprint, t.id],
+        );
+        if (r.rowCount !== 1) outcome = 'key_used';
+      }
+      if (outcome === 'saved' && t.object === 'refund') {
+        const r = await client.query(
+          `UPDATE ${this.tx}
+           SET data = jsonb_set(data, '{amount_refunded}', to_jsonb(coalesce((data->>'amount_refunded')::bigint, 0) + $1::bigint))
+           WHERE id = $2 AND object = 'payment' AND status = 'succeeded'
+             AND coalesce((data->>'amount_refunded')::bigint, 0) + $1::bigint BETWEEN 0 AND (data->>'amount')::bigint`,
+          [t.amount, t.payment_id],
+        );
+        if (r.rowCount !== 1) outcome = 'amount_unavailable';
+      }
+      if (outcome !== 'saved') return false;
+      await client.query(
+        `INSERT INTO ${this.tx} (id, object, status, account_id, payment_id, data) VALUES ($1, $2, 'sending', $3, $4, $5)`,
+        [t.id, t.object, t.account_id, t.payment_id, JSON.stringify(t)],
+      );
+      return true;
+    });
+    return outcome;
+  }
+
+  async touchSending(id: string, updatedAt: string) {
+    const r = await this.query(
+      `UPDATE ${this.tx} SET data = jsonb_set(data, '{updated_at}', to_jsonb($1::text)) WHERE id = $2 AND status = 'sending'`,
+      [updatedAt, id],
+    );
+    return r.rowCount === 1;
+  }
+
+  async discardSending(t: Transaction, key?: string) {
+    const r = await this.query<{ n: number }>(
+      `WITH gone AS (
+         DELETE FROM ${this.tx} WHERE id = $1 AND status = 'sending' RETURNING payment_id, data
+       ), freed AS (
+         DELETE FROM ${this.keys} WHERE account_id = $2 AND key = $3 AND EXISTS (SELECT 1 FROM gone)
+       )${t.object === 'refund' ? `, ${this.giveBack('gone')}` : ''}
+       SELECT count(*)::int AS n FROM gone`,
+      [t.id, t.account_id, key ?? null],
+    );
+    return r.rows[0]?.n === 1;
+  }
+
+  // ponytail: without `id`, reads the whole table. The engine spaces these reads out; add an index if they get slow.
+  async listSending(id?: string) {
+    const r = await this.query<{ data: Transaction }>(
+      `SELECT data FROM ${this.tx} WHERE status = 'sending' AND ($1::text IS NULL OR id = $1)`,
+      [id ?? null],
+    );
+    return r.rows.map((row) => parse(row.data));
+  }
+
   async get(id: string) {
-    const r = await this.query<{ data: Transaction }>(`SELECT data FROM ${this.tx} WHERE id = $1`, [id]);
+    const r = await this.query<{ data: Transaction }>(`SELECT data FROM ${this.tx} WHERE id = $1 AND status <> 'sending'`, [id]);
     return r.rows[0] ? parse(r.rows[0].data) : null;
   }
 
   async list(account: string, kind: Transaction['object'], limit: number) {
     const r = await this.query<{ data: Transaction }>(
-      `SELECT data FROM ${this.tx} WHERE account_id = $1 AND object = $2 ORDER BY id DESC LIMIT $3`,
+      `SELECT data FROM ${this.tx} WHERE account_id = $1 AND object = $2 AND status <> 'sending' ORDER BY id DESC LIMIT $3`,
       [account, kind, limit],
     );
     return r.rows.map((row) => parse(row.data));
@@ -342,41 +501,19 @@ export class PostgresStore implements Store, ReconciliationStore {
     return row ? { fingerprint: row.fingerprint, transactionId: row.transaction_id } : null;
   }
 
-  async reserveIdempotency(account: string, key: string, fingerprint: string) {
-    const r = await this.query(
-      `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (account_id, key) DO NOTHING`,
-      [account, key, fingerprint, RESERVED],
-    );
-    return r.rowCount === 1;
-  }
-
-  async completeIdempotency(account: string, key: string, record: IdempotencyRecord) {
-    await this.query(
-      `INSERT INTO ${this.keys} (account_id, key, fingerprint, transaction_id) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (account_id, key) DO UPDATE SET fingerprint = excluded.fingerprint, transaction_id = excluded.transaction_id`,
-      [account, key, record.fingerprint, record.transactionId],
-    );
-  }
-
-  async releaseIdempotency(account: string, key: string) {
-    await this.query(`DELETE FROM ${this.keys} WHERE account_id = $1 AND key = $2`, [account, key]);
-  }
-
-  async adjustRefunded(paymentId: string, delta: number) {
-    const r = await this.query(
-      `UPDATE ${this.tx}
-       SET data = jsonb_set(data, '{amount_refunded}', to_jsonb(coalesce((data->>'amount_refunded')::bigint, 0) + $1::bigint))
-       WHERE id = $2 AND object = 'payment' AND status = 'succeeded'
-         AND coalesce((data->>'amount_refunded')::bigint, 0) + $1::bigint BETWEEN 0 AND (data->>'amount')::bigint`,
-      [delta, paymentId],
-    );
-    return r.rowCount === 1;
+  /** A step of a statement: the refunds that the step `ended` returns give their amount back to their payment. */
+  private giveBack(ended: string) {
+    return `given AS (
+         UPDATE ${this.tx} p
+         SET data = jsonb_set(p.data, '{amount_refunded}', to_jsonb((p.data->>'amount_refunded')::bigint - (r.data->>'amount')::bigint))
+         FROM ${ended} r
+         WHERE p.id = r.payment_id AND (p.data->>'amount_refunded')::bigint >= (r.data->>'amount')::bigint
+       )`;
   }
 
   async listRefunds(paymentId: string) {
     const r = await this.query<{ data: Transaction }>(
-      `SELECT data FROM ${this.tx} WHERE object = 'refund' AND payment_id = $1 ORDER BY id DESC`,
+      `SELECT data FROM ${this.tx} WHERE object = 'refund' AND payment_id = $1 AND status <> 'sending' ORDER BY id DESC`,
       [paymentId],
     );
     return r.rows.map((row) => parse(row.data));
@@ -891,6 +1028,39 @@ export class PostgresStore implements Store, ReconciliationStore {
   /** Closes the pool the store created. A pool you passed in stays open. */
   async close() {
     if (this.ownsPool) await this.pool.end();
+    clearInterval(this.silenceWatch); // after: it ends the queries that would keep the pool open
+  }
+}
+
+/** Connecting has a limit. Waiting for a free connection of the pool has none. */
+class Client extends pg.Client {
+  constructor(config?: pg.ClientConfig) {
+    super({ ...config, connectionTimeoutMillis: 30_000 });
+  }
+}
+
+/** The number of the connection in the database. The library has it, its types do not. */
+const processId = (client: pg.ClientBase) => (client as unknown as { processID: number }).processID;
+
+/** Which of these connections the database is running a query for, or `null` if it does not say. */
+async function stillWorking(connectionString: string, pids: number[], answerMs: number): Promise<number[] | null> {
+  let probe: pg.Client | undefined;
+  try {
+    probe = new pg.Client({ connectionString, connectionTimeoutMillis: answerMs, query_timeout: answerMs });
+    probe.on('error', () => {});
+    await probe.connect();
+    const { rows } = await probe.query<{ me: number; working: number[] }>(
+      `SELECT pg_backend_pid() AS me,
+              array(SELECT pid FROM pg_stat_activity
+                    WHERE pid = ANY($1) AND backend_type = 'client backend' AND state NOT LIKE 'idle%') AS working`,
+      [pids],
+    );
+    // Behind a pooler such as PgBouncer, the numbers we know are not those of the database.
+    return rows[0]!.me === processId(probe) ? rows[0]!.working : null;
+  } catch {
+    return null;
+  } finally {
+    probe?.end().catch(() => {});
   }
 }
 

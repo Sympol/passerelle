@@ -59,8 +59,8 @@ That said, Passerelle is open source (Apache 2.0): you are free to build your ow
 
 - **One API** for payments (collect) and payouts (send), normalized statuses and failure codes.
 - **Local simulator** of every operator, with a dashboard: test insufficient funds, wrong PIN, timeouts, flaky operator APIs and duplicate webhooks, offline.
-- **Signed webhooks** (HMAC-SHA256, replay protection), sent again for a little over an hour while your server does not answer `2xx`.
-- **Idempotency keys** on every write. The key is reserved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one.
+- **Signed webhooks** (HMAC-SHA256, replay protection), sent again for 72 hours while your server does not answer `2xx`.
+- **Idempotency keys** on every write. The key and the transaction are saved before the operator is called, so a retried or doubled request returns the first transaction instead of creating a second one, even if the server stopped in between.
 - **Automatic status tracking**: Passerelle follows each transaction with backoff until it succeeds, fails or expires, and never emits two final events for it.
 - **Reconciliation (proposal under evaluation, not yet accepted)**: import official operator statements, match them against transactions and payment notifications, auto-resolve the safe status differences, and get a case queue with severity levels plus sealed, verifiable reports. See [docs/reconciliation.md](docs/reconciliation.md).
 - **Operator detection** from the phone number (Cameroon, Côte d'Ivoire and Kenya today, more countries welcome).
@@ -138,7 +138,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged once and never gets two final events. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`.
+Several processes can share a SQLite file: idempotency keys and final statuses are atomic, so a payment is still charged once and never gets two final events. For multiple servers behind a load balancer, install `@nativia/passerelle-postgres` and pass a `postgres://` URL to `--db` or `PASSERELLE_DATABASE`. Give all of them the same operator keys and webhook settings: if one stops, the others settle its open payments and send their webhooks.
 
 ## The simulator
 
@@ -161,7 +161,7 @@ Like test card numbers, **the last four digits of the phone number** choose what
 | `0012` | status API down for 8 s | polling continues, then `succeeded` |
 | `0013` | late webhook | `succeeded`, webhook sent 15 s later |
 
-The hard ones (`0010` to `0013`) are what production looks like on a bad day. A payment whose answer was lost is never reported as failed while the operator may still have it: Passerelle asks the operator by its own id, and fails it with `operator_unavailable` only once the operator confirms it never got it.
+The hard ones (`0010` to `0013`) are what production looks like on a bad day. A payment whose answer was lost is not reported as failed right away, because the operator may have it: Passerelle asks the operator by its own id, and fails it with `operator_unavailable` only if the operator still has no record of it 2 minutes after the last attempt (for a payout, at the end of its delay).
 
 `+237670000001` is an MTN Cameroon number that always fails for insufficient funds. Run `passerelle scenarios` to list them.
 
@@ -202,13 +202,13 @@ sequenceDiagram
     loop until a final status
         P->>Op: status?
     end
-    P->>App: webhook payment.succeeded (signed, retried for a little over an hour)
+    P->>App: webhook payment.succeeded (signed, retried for 72 hours)
 ```
 
 1. **Validate and route.** Passerelle checks the request, normalizes the phone number and picks the operator (guessed from the number when possible).
 2. **Initiate safely.** The call to the operator uses a reference derived from the Passerelle id. It is retried with backoff when the operator is down, but only for operators that deduplicate on that reference (MTN MoMo, Wave): for the others a retry could charge twice.
 3. **Follow up.** Passerelle polls the operator with growing intervals until the transaction succeeds, fails or expires.
-4. **Notify.** One normalized, signed event per final status. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event. Delivery has limits today: see [Webhooks](#webhooks).
+4. **Notify.** One normalized, signed event per final status. The store's compare and set makes sure a poll, a refresh and the expiry timer racing each other still produce a single event. It waits in the store until your server accepts it: see [Webhooks](#webhooks).
 
 Passerelle never touches the money: funds go straight from the customer's wallet to your merchant account. It only orchestrates.
 
@@ -248,7 +248,7 @@ The response is the transaction. When the operator needs the customer to open a 
 
 Send an `Idempotency-Key` header with each write. The same key with the same body returns the first transaction with `200` and `Idempotent-Replayed: true`. The same key with another body, or while the first request is still running, returns `409 idempotency_conflict`.
 
-Refunds send money back to the payer. The body is optional: `amount` (defaults to what is left), `reason`, `metadata`. The amount is reserved on the payment before the operator is called, so refunds never add up to more than was paid, even when two arrive at once; a refund that fails gives its amount back. The payment shows `amount_refunded`, the refund points to it with `payment_id`, and you receive `refund.succeeded` or `refund.failed`. The simulator supports refunds today; real connectors will add them one by one ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+Refunds send money back to the payer. The body is optional: `amount` (defaults to what is left), `reason`, `metadata`. The amount is reserved on the payment before the operator is called, so refunds never add up to more than was paid, even when two arrive at once; a refund that fails gives its amount back. The payment shows `amount_refunded`, the refund points to it with `payment_id`, and you receive `refund.succeeded` or `refund.failed`. The simulator and MTN MoMo (through Disbursement) support refunds today; the other real connectors will add them one by one ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 Statuses: `pending` → `succeeded` | `failed` | `expired`. When the delay passes and the operator has not confirmed whether money moved, the transaction becomes `unconfirmed` instead of being guessed `expired`: do not deliver and do not cancel, Passerelle keeps asking the operator and sends the final event when it knows ([ADR 0014](docs/adr/0014-state-machine-v2.md)). `GET /v1/payments/{id}/transitions` gives the full history, with what caused each change. Every transaction carries an `account_id` (`acct_default` for a single merchant, [ADR 0015](docs/adr/0015-account-everywhere.md)). Failure codes: `insufficient_funds`, `rejected_by_user`, `invalid_account`, `limit_exceeded`, `operator_unavailable`, `operator_error`, `timeout`.
 
@@ -278,7 +278,11 @@ app.post('/webhooks', express.raw({ type: 'application/json' }), (req, res) => {
 });
 ```
 
-**What delivery does today.** When your server does not answer a `2xx` within 10 seconds, `passerelle start` sends the event again with growing delays: seven attempts over about 73 minutes (`passerelle dev`: four attempts in about a minute). An event can arrive more than once, so deduplicate on its `id`. It can also be missed: when your server stays down longer than that, when Passerelle restarts while retries are waiting (they are kept in memory), or when it stops right after saving a final status. Treat the webhook as the fast path, and read a transaction with `GET` when you have not heard about it in time. A persistent delivery queue with retries over at least 72 hours is decided ([ADR 0016](docs/adr/0016-webhook-delivery.md)) but not built yet.
+**Delivery.** When your server does not answer a `2xx` within 10 seconds, `passerelle start` sends the event again after 1 second, 5 seconds, 30 seconds and 2 minutes, then every 10 minutes for 72 hours (`passerelle dev`: four attempts in about a minute). A `301`, `302` or `303` redirect counts as a failure, because following it would send your server an empty `GET`: configure the final address (`307` and `308` are followed). An event can arrive more than once, so deduplicate on its `id`.
+
+With a [database](#keep-transactions-across-restarts), an event is saved together with the status it announces and stays there until your server accepts it. If Passerelle stops or restarts, the next one to run on that database sends it, about 30 seconds later when it stopped in the middle of a delivery. Without a database, the events that wait are lost with the payments.
+
+An event only goes to the address it was created for. If you change or remove an address in `PASSERELLE_WEBHOOK_URLS`, those that still wait for it are not sent, and Passerelle says how many when it starts. An event can also be missed when your server stays down for more than 72 hours. So read a transaction with `GET` when you have not heard about it in time. See [ADR 0016](docs/adr/0016-webhook-delivery.md).
 
 A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhook-receiver.mjs).
 
@@ -289,7 +293,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Operator | API | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
 | Simulator | built in | all | yes | yes | stable |
-| MTN MoMo | Collection (request to pay), Disbursement (transfer) | Cameroon, then all MTN markets | yes | yes | experimental · [guide](docs/connectors/mtn-momo.md) |
+| MTN MoMo | Collection (request to pay), Disbursement (transfer, refund) | Cameroon, then all MTN markets | yes | yes | experimental · [guide](docs/connectors/mtn-momo.md) |
 | Orange Money | Web Payment | Cameroon, Côte d'Ivoire, Senegal, Mali... | yes | planned | experimental · [guide](docs/connectors/orange-money.md) |
 | Orange Money Senegal | QR Code (Max it app), free sandbox | Senegal | yes | planned | experimental · [guide](docs/connectors/orange-money-senegal.md) |
 | Wave | Checkout | Senegal, Côte d'Ivoire | yes | planned | experimental · [guide](docs/connectors/wave.md) |
@@ -300,7 +304,7 @@ A dependency free receiver is in [examples/webhook-receiver.mjs](examples/webhoo
 | Aggregator (mobile money only) | Operators reached | Countries | Payments | Payouts | Status |
 | --- | --- | --- | --- | --- | --- |
 | Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroon, Côte d'Ivoire, Senegal, Mali, Ghana, Uganda, Rwanda, Zambia, Kenya, Tanzania | yes | planned | experimental · [guide](docs/connectors/flutterwave.md) |
-| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | yes | | experimental · [guide](docs/connectors/paystack.md) |
 | Notch Pay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroon | planned | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
@@ -335,7 +339,7 @@ A Kotlin SDK with a ready made Jetpack Compose payment sheet: operator choice wi
 ![The Android payment sheet](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.2")
+implementation("co.nativia:passerelle-android:0.6.0")
 ```
 
 Preview, Android 7.0 and newer, on Maven Central. Read [sdk/android](sdk/android/README.md) to add it to your app.
@@ -431,7 +435,7 @@ Preview, Java 11 and newer, on [Maven Central](https://central.sonatype.com/arti
 | --- | --- |
 | [`packages/core`](packages/core) | Domain, ports and the engine. No I/O of its own |
 | [`packages/reconciliation`](packages/reconciliation) | Proposed reconciliation policy: matcher, statement formats, sealed reports, scheduler (depends on core) |
-| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa and Flutterwave adapters |
+| [`packages/connectors`](packages/connectors) | MTN MoMo, Orange Money, Wave, M-Pesa, Flutterwave and Paystack adapters |
 | [`packages/simulator`](packages/simulator) | Offline operators, scenarios, test helpers |
 | [`packages/server`](packages/server) | HTTP API and signed webhook delivery |
 | [`packages/client`](packages/client) | JavaScript client, generated from the OpenAPI contract |
@@ -457,7 +461,8 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [x] Local simulator with 14 scenarios, including lost answers, outages and late webhooks and a dashboard
 - [x] Collections for MTN MoMo, Orange Money, Wave and M-Pesa (experimental)
 - [x] Flutterwave mobile money, the first aggregator connector (experimental)
-- [ ] Paystack, Notch Pay and Campay connectors (mobile money)
+- [x] Paystack mobile money in Ghana and Kenya (experimental)
+- [ ] Notch Pay and Campay connectors (mobile money)
 - [x] Redirect flows (`next_action`) with a simulated customer page
 - [x] Design system: tokens, Web Components, dashboard and website
 - [ ] Validation of each connector against real sandboxes
@@ -466,6 +471,7 @@ Why it is split this way: [ARCHITECTURE.md](ARCHITECTURE.md) and the decision re
 - [ ] Refunds and payouts on real connectors
 - [x] Persistent storage with SQLite
 - [x] PostgreSQL storage
+- [x] Webhooks kept in the database until they are delivered
 - [x] Docker image on GitHub Container Registry and npm release workflow
 - [x] First release on npm (`@nativia/passerelle`)
 - [x] Android (Kotlin) SDK with a ready made payment sheet (preview)
@@ -490,17 +496,7 @@ Passerelle handles payment flows. Please report vulnerabilities privately, as de
 
 Contributions of every size are welcome: a connector for your country, a fix, a translation, a test. No operator account is needed: the simulator covers every flow. Issues and pull requests in French are welcome too.
 
-**Start here.** Each of these issues is small, explains where to look and says when it is done:
-
-| Issue | What you will touch |
-| --- | --- |
-| [#12 Phone prefixes for Senegal](https://github.com/nativia-co/passerelle/issues/12) | One table in the core, with a source |
-| [#15 Swahili text for the payment sheet](https://github.com/nativia-co/passerelle/issues/15) | Customer copy, web and Android |
-| [#17 Share a playground request with a link](https://github.com/nativia-co/passerelle/issues/17) | The website playground |
-| [#18 A minimal shop backend example](https://github.com/nativia-co/passerelle/issues/18) | One example file, no dependency |
-| [#19 French connector guide](https://github.com/nativia-co/passerelle/issues/19) | Documentation |
-| [#24 Paystack connector](https://github.com/nativia-co/passerelle/issues/24), Notch Pay and Campay (same label) | One aggregator connector, with Flutterwave as the model |
-| [#5 Test Orange Money against its sandbox](https://github.com/nativia-co/passerelle/issues/5) | An Orange Money merchant account and a report |
+**Start here.** The [good first issues](https://github.com/nativia-co/passerelle/contribute) are small, explain where to look and say when they are done. GitHub's page lists only the ones still open.
 
 Comment on the issue to take it, so two people do not work on the same thing. Then read [CONTRIBUTING.md](CONTRIBUTING.md): setup takes one `npm install`.
 

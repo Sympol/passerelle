@@ -12,7 +12,7 @@ The library is on [Maven Central](https://central.sonatype.com/artifact/co.nativ
 
 ```kotlin
 dependencies {
-    implementation("co.nativia:passerelle-android:0.5.2")
+    implementation("co.nativia:passerelle-android:0.6.0")
 }
 ```
 

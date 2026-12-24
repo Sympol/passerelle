@@ -277,3 +277,173 @@ describe('MTN MoMo connector, payouts (Disbursement)', () => {
     assert.equal(JSON.parse(String(calls.at(-1)!.init.body)).payeeNote, 'Payout');
   });
 });
+
+describe('MTN MoMo connector, refunds (Disbursement)', () => {
+  const paymentReference = uuidFrom('pay_TEST');
+  const refund: ConnectorRequest = { ...request, id: 're_TEST', kind: 'refund', description: "Commande annulée, désolé", paymentOperatorReference: paymentReference };
+  const disbursement = { subscriptionKey: 'dsub', apiUser: 'du', apiKey: 'dk' };
+  const config = { subscriptionKey: 'csub', apiUser: 'cu', apiKey: 'ck', targetEnvironment: 'sandbox', disbursement };
+  const dtoken = () => Response.json({ access_token: 'dtok', token_type: 'access_token', expires_in: 3600 });
+
+  it('supports refunds only when Disbursement is configured, and refuses one otherwise', async () => {
+    const { fn, calls } = mockFetch({});
+    const collectOnly = new MtnMomoConnector({ subscriptionKey: 's', apiUser: 'u', apiKey: 'k', targetEnvironment: 'sandbox', fetch: fn });
+    assert.equal(collectOnly.supportsRefunds, false);
+    await assert.rejects(collectOnly.initiate(refund), (e: ConnectorError) => !e.retryable && /refunds need its own subscription key/.test(e.message));
+    assert.equal(calls.length, 0, 'nothing is sent to MTN');
+    assert.equal(new MtnMomoConnector({ ...config, fetch: fn }).supportsRefunds, true);
+  });
+
+  it('refuses a refund without the payment reference, before calling MTN', async () => {
+    const { fn, calls } = mockFetch({});
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    for (const paymentOperatorReference of [undefined, ''])
+      await assert.rejects(c.initiate({ ...refund, paymentOperatorReference }), (e: ConnectorError) => !e.retryable && /reference of the payment/.test(e.message));
+    assert.equal(calls.length, 0);
+  });
+
+  it('sends a refund with the Disbursement token, a deterministic reference and the payment to refund', async () => {
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': () => new Response(null, { status: 202 }) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    const r = await c.initiate({ ...refund, amount: 250 });
+    assert.deepEqual(r, { operatorReference: uuidFrom('re_TEST'), status: 'pending' });
+
+    const sent = calls[1]!;
+    const headers = sent.init.headers as Record<string, string>;
+    assert.equal(headers.Authorization, 'Bearer dtok');
+    assert.equal(headers['Ocp-Apim-Subscription-Key'], 'dsub');
+    assert.equal(headers['X-Reference-Id'], uuidFrom('re_TEST'));
+    assert.deepEqual(JSON.parse(String(sent.init.body)), {
+      amount: '2.50',
+      currency: 'EUR',
+      externalId: 're_TEST',
+      payerMessage: 're_TEST',
+      payeeNote: 'Commande annulée, désolé',
+      referenceIdToRefund: paymentReference,
+    });
+  });
+
+  it('writes "Refund" when the reason leaves nothing to show', async () => {
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': () => new Response(null, { status: 202 }) });
+    await new MtnMomoConnector({ ...config, fetch: fn }).initiate({ ...refund, description: null });
+    assert.equal(JSON.parse(String(calls.at(-1)!.init.body)).payeeNote, 'Refund');
+  });
+
+  it('reads an unexpected answer without a body (204) as a connector error, not a TypeError', async () => {
+    const { fn } = mockFetch({ 'POST /collection/token/': token, 'POST /disbursement/token/': dtoken,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 204 }), 'POST /disbursement/v1_0/refund': () => new Response(null, { status: 204 }) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    for (const r of [request, refund]) await assert.rejects(c.initiate(r), (e: Error) => e.name !== 'TypeError' && 'retryable' in e);
+  });
+
+  it('treats a 409 as a refund MTN already has, and a 5xx as maybe received', async () => {
+    let code = 409;
+    const { fn } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': () => new Response('x', { status: code }) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    assert.deepEqual(await c.initiate(refund), { operatorReference: uuidFrom('re_TEST'), status: 'pending' });
+    code = 504;
+    await assert.rejects(c.initiate(refund), (e: ConnectorError) => e.retryable && e.maybeReceived);
+    code = 400;
+    await assert.rejects(c.initiate(refund), (e: ConnectorError) => !e.retryable);
+  });
+
+  it('fails at once when MTN does not know the payment to refund, and gives the amount back', async () => {
+    const notFound = () => Response.json({ message: 'The transaction could not be found', code: 'TRANSACTION_NOT_FOUND' }, { status: 500 });
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'POST /disbursement/v1_0/refund': notFound });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    await assert.rejects(c.initiate(refund), (e: ConnectorError) => !e.retryable && !e.maybeReceived && /TRANSACTION_NOT_FOUND/.test(e.message));
+
+    const { fn: engineFetch } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /disbursement/token/': dtoken,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 202 }),
+      'GET /collection/v1_0/requesttopay/': () => Response.json({ status: 'SUCCESSFUL' }),
+      'POST /disbursement/v1_0/refund': () => {
+        calls.push({ url: 'refund', init: {} });
+        return notFound();
+      },
+    });
+    const connector = new MtnMomoConnector({ ...config, currencies: ['EUR'], fetch: engineFetch });
+    const engine = new Engine({ connectors: [connector], logger: silentLogger, pollIntervalMs: 5, maxPollIntervalMs: 10, initiateRetryDelayMs: 1 });
+    try {
+      const { transaction: payment } = await engine.execute('payment', { amount: 1000, currency: 'EUR', phone: '+46733123400', operator: 'mtn_momo' });
+      const deadline = Date.now() + 2000;
+      while ((await engine.get(payment.id)).status === 'pending' && Date.now() < deadline) await new Promise((r) => setTimeout(r, 10));
+      const before = calls.length;
+      await assert.rejects(engine.refund(payment.id), /TRANSACTION_NOT_FOUND/);
+      assert.equal(calls.length - before, 1, 'asked once, not retried');
+      assert.equal((await engine.get(payment.id)).amount_refunded, 0, 'the reserved amount is given back');
+    } finally {
+      engine.close();
+    }
+  });
+
+  it('reads the status of a refund, and says whose balance is too low', async () => {
+    let answer: unknown = {};
+    const { fn, calls } = mockFetch({ 'POST /disbursement/token/': dtoken, 'GET /disbursement/v1_0/refund/': () => Response.json(answer) });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    answer = { status: 'SUCCESSFUL' };
+    assert.equal((await c.getStatus(refund, 'ref')).status, 'succeeded');
+    assert.equal(new URL(calls.at(-1)!.url).pathname, '/disbursement/v1_0/refund/ref');
+    answer = { status: 'PENDING' };
+    assert.equal((await c.getStatus(refund, 'ref')).status, 'pending');
+    answer = { status: 'FAILED', reason: 'NOT_ENOUGH_FUNDS' };
+    assert.equal((await c.getStatus(refund, 'ref')).failureMessage, 'Your MTN disbursement balance is too low');
+  });
+
+  it('finds a refund whose answer was lost by our id', async () => {
+    let found = false;
+    const { fn, calls } = mockFetch({
+      'POST /disbursement/token/': dtoken,
+      'GET /disbursement/v1_0/refund/': () => (found ? Response.json({ status: 'SUCCESSFUL' }) : new Response(null, { status: 404 })),
+    });
+    const c = new MtnMomoConnector({ ...config, fetch: fn });
+    assert.equal(await c.findByRequestId(refund), null);
+    found = true;
+    assert.deepEqual(await c.findByRequestId(refund), { operatorReference: uuidFrom('re_TEST'), status: 'succeeded' });
+    assert.equal(new URL(calls.at(-1)!.url).pathname, `/disbursement/v1_0/refund/${uuidFrom('re_TEST')}`);
+  });
+
+  it('refunds a payment end to end through the engine, and gives the amount back when MTN refuses', async () => {
+    let refundStatus = 'SUCCESSFUL';
+    const { fn, calls } = mockFetch({
+      'POST /collection/token/': token,
+      'POST /disbursement/token/': dtoken,
+      'POST /collection/v1_0/requesttopay': () => new Response(null, { status: 202 }),
+      'GET /collection/v1_0/requesttopay/': () => Response.json({ status: 'SUCCESSFUL' }),
+      'POST /disbursement/v1_0/refund': () => new Response(null, { status: 202 }),
+      'GET /disbursement/v1_0/refund/': () => Response.json(refundStatus === 'SUCCESSFUL' ? { status: 'SUCCESSFUL' } : { status: 'FAILED', reason: 'NOT_ENOUGH_FUNDS' }),
+    });
+    const connector = new MtnMomoConnector({ ...config, currencies: ['EUR'], fetch: fn });
+    const engine = new Engine({ connectors: [connector], logger: silentLogger, pollIntervalMs: 5, maxPollIntervalMs: 10 });
+    const settle = async (id: string) => {
+      const deadline = Date.now() + 2000;
+      let tx = await engine.get(id);
+      while (tx.status === 'pending' && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 10));
+        tx = await engine.get(id);
+      }
+      return tx;
+    };
+    try {
+      const { transaction: payment } = await engine.execute('payment', { amount: 1000, currency: 'EUR', phone: '+46733123454', operator: 'mtn_momo' });
+      assert.equal((await settle(payment.id)).status, 'succeeded');
+
+      const { transaction: first } = await engine.refund(payment.id, { amount: 400, reason: 'Article manquant' });
+      assert.equal((await settle(first.id)).status, 'succeeded');
+      const sent = calls.find((c) => c.init.method === 'POST' && c.url.endsWith('/disbursement/v1_0/refund'))!;
+      assert.equal(JSON.parse(String(sent.init.body)).referenceIdToRefund, uuidFrom(payment.id), 'MTN is told which payment to refund');
+      assert.equal((await engine.get(payment.id)).amount_refunded, 400);
+
+      refundStatus = 'FAILED';
+      const { transaction: second } = await engine.refund(payment.id);
+      assert.equal(second.amount, 600, 'the rest of the payment');
+      const failed = await settle(second.id);
+      assert.equal(failed.status, 'failed');
+      assert.equal(failed.failure_code, 'insufficient_funds');
+      assert.equal((await engine.get(payment.id)).amount_refunded, 400, 'a failed refund gives its amount back');
+    } finally {
+      engine.close();
+    }
+  });
+});

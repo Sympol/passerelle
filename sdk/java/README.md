@@ -19,14 +19,14 @@ The client is on Maven Central. With Maven:
 <dependency>
   <groupId>co.nativia</groupId>
   <artifactId>passerelle</artifactId>
-  <version>0.5.2</version>
+  <version>0.6.0</version>
 </dependency>
 ```
 
 With Gradle:
 
 ```kotlin
-implementation("co.nativia:passerelle:0.5.2")
+implementation("co.nativia:passerelle:0.6.0")
 ```
 
 Nothing else is needed at runtime: the jar has no dependencies. `junit-jupiter` is the only test dependency. The jar is compiled with `--release 11`: it runs on Java 11, 17, 21, and later versions.
@@ -403,7 +403,7 @@ server.createContext("/passerelle/webhook", exchange -> {
 server.start();
 ```
 
-- **The same event can arrive multiple times**: process each `event.id()` only once (store processed identifiers; a payout or delivery is not idempotent in itself). Passerelle resends an event when your server does not answer a 2xx within 10 seconds, for a little over an hour (see [Handling webhooks](#handling-webhooks)).
+- **The same event can arrive multiple times**: process each `event.id()` only once (store processed identifiers; a payout or delivery is not idempotent in itself). Passerelle resends an event when your server does not answer a 2xx within 10 seconds, for 72 hours (see [Handling webhooks](#handling-webhooks)).
 - `payment.unconfirmed` / `payout.unconfirmed` / `refund.unconfirmed` are not failures: do not deliver, do not cancel. Wait for the final event. `event.type().isFinal()` distinguishes them.
 - **Rotate a secret** without interruption: pass the old and new secret, `Webhook.parse(body, signature, oldSecret, newSecret)`, until the old one disappears.
 - `Webhook.parse(body, signature, Duration.ofSeconds(60), secret)` changes the accepted age. Keep the server clock accurate (NTP): the window is compared to `Instant.now()`.
@@ -554,7 +554,7 @@ Never generate a new key simply because the response to the previous attempt was
 
 **Treat webhooks as notifications that may be sent multiple times.**
 
-The same event can arrive more than once: while your server does not answer 2xx, Passerelle sends it again, for a little over an hour. It can also be missed, for example when Passerelle restarts while retries are still waiting: they are kept in memory. When you have not heard about a transaction in time, read it with `getPayment(id)`, `getPayout(id)` or `getRefund(id)`.
+The same event can arrive more than once: while your server does not answer 2xx, Passerelle sends it again, for 72 hours. It can still be missed, for example when your server stays down longer. When you have not heard about a transaction in time, read it with `getPayment(id)`, `getPayout(id)` or `getRefund(id)`.
 
 To handle these notifications correctly, follow these steps:
 

@@ -94,8 +94,8 @@ export const CONNECTOR_REGISTRY: readonly ConnectorManifest[] = [
     id: 'paystack',
     name: 'Paystack',
     kind: 'aggregator',
-    status: 'wanted',
-    docs: 'docs/connectors/writing-an-aggregator-connector.md',
+    status: 'experimental',
+    docs: 'docs/connectors/paystack.md',
     routes: [
       { country: 'GH', currency: 'GHS', operators: ['mtn_momo', 'airtel_money'] },
       { country: 'KE', currency: 'KES', operators: ['mpesa'] },

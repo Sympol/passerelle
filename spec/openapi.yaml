@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Open Mobile Money API (Passerelle)
-  version: 0.5.2
+  version: 0.6.0
   description: |
     One API for mobile money payments and payouts across African operators.
     Amounts are integers in the currency's ISO 4217 minor unit (XAF: none, so 500 is
@@ -25,8 +25,8 @@ paths:
         Usually answers `pending`: the customer confirms on their phone, then a webhook tells you
         the final status. If the operator's answer was lost (timeout, connection cut), the payment
         is still created with `operator_reference: null`: Passerelle asks the operator by its own id
-        when it can, and either goes on or fails it with `operator_unavailable` once the operator
-        confirms it never got it. When the operator cannot confirm, the payment becomes
+        when it can, and either goes on or fails it with `operator_unavailable` if the operator still
+        has no record of it 2 minutes after the last attempt. When the operator cannot confirm, the payment becomes
         `unconfirmed` at its delay: do not deliver, do not cancel, wait for the final webhook.
         A `502 operator_error` means the operator was never reached and nothing was created.
       operationId: createPayment
@@ -276,7 +276,7 @@ webhooks:
           application/json:
             schema: { $ref: '#/components/schemas/Event' }
       responses:
-        '200': { description: 'Acknowledge with any 2xx within 10 seconds, otherwise Passerelle retries for a little over an hour' }
+        '200': { description: 'Acknowledge with any 2xx within 10 seconds, otherwise Passerelle retries for 72 hours' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }

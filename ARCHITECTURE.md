@@ -34,7 +34,8 @@ flowchart TB
 
 Rules the engine guarantees, whatever the adapters:
 
-- **One debit per Idempotency-Key.** The key is reserved in the store before the operator is called (`reserveIdempotency`), then linked to the transaction. Concurrent duplicates get `409`, later ones get the first transaction back.
+- **One debit per Idempotency-Key.** The transaction and its key are stored in one write (`saveSending`) before the operator is called. Concurrent duplicates get `409`, later ones get the first transaction back.
+- **No request without a trace.** A transaction being sent is hidden until the operator answers, and disappears if the operator refuses it. If the server dies meanwhile, another one, or the same one once restarted, takes it over and settles it like any lost answer ([ADR 0019](docs/adr/0019-save-before-sending.md)). The transactions it was following are checked by the others too ([ADR 0020](docs/adr/0020-look-after-other-servers.md)).
 - **Never guess an outcome.** At its delay, a pending transaction gets a last status check. If the operator has not confirmed a final status, it becomes `unconfirmed` (one event), keeps being checked during the reconciliation window, and only the operator decides the final status ([ADR 0014](docs/adr/0014-state-machine-v2.md)).
 - **A history that cannot be rewritten.** Every status change appends a `Transition` in the same atomic step as the compare and set. SQLite triggers refuse updates and deletes on that table.
 - **An account on every record.** Transactions, transitions and idempotency keys carry `account_id`; lists and keys are scoped by account ([ADR 0015](docs/adr/0015-account-everywhere.md)). The server maps its API key to one account, `acct_default` by default.
@@ -86,7 +87,7 @@ Components are polymorphic where it helps (`pas-button` renders a link when give
 | To add | Do |
 | --- | --- |
 | An operator | A class implementing `Connector` in `packages/connectors`. See [docs/writing-a-connector.md](docs/writing-a-connector.md) |
-| A database | A class implementing `Store`, with atomic `saveIfStatus` (status and transition together) and `reserveIdempotency`, scoped by account. Add it to the contract suite in `core/src/adapters/store.test.ts` |
+| A database | A class implementing `Store`, with atomic `saveSending` (transaction, key and refunded amount together) and `saveIfStatus` (status, transition and events to deliver together), scoped by account. Add it to the contract suite in `core/src/adapters/store.test.ts` |
 | A destination for events (queue, audit log) | A class implementing `EventPublisher`, passed in `publishers` |
 | An endpoint | An `HttpRoute`, passed to the server in `routes` |
 | A component | A file in `packages/ui/src/components`, using semantic tokens only, with an entry in the gallery |

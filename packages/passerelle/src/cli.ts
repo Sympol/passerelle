@@ -11,12 +11,20 @@ import {
   type Store,
 } from '@nativia/passerelle-core';
 import { ReconciliationEngine, ReconciliationScheduler } from '@nativia/passerelle-reconciliation';
-import { MpesaConnector, MtnMomoConnector, OrangeMoneyConnector, OrangeMoneySenegalConnector, WaveConnector, flutterwaveConnectors } from '@nativia/passerelle-connectors';
+import {
+  MpesaConnector,
+  MtnMomoConnector,
+  OrangeMoneyConnector,
+  OrangeMoneySenegalConnector,
+  WaveConnector,
+  flutterwaveConnectors,
+  paystackConnectors,
+} from '@nativia/passerelle-connectors';
 import { dashboardAssets } from '@nativia/passerelle-dashboard';
 import { createPasserelleServer, WebhookDispatcher, type WebhookEndpoint } from '@nativia/passerelle-server';
 import { ScenarioWebhookPublisher, SCENARIOS, SimulatedNetwork, simulatorRoutes } from '@nativia/passerelle-simulator';
 
-const VERSION = '0.5.2';
+const VERSION = '0.6.0';
 const DEV_KEY = 'sk_test_passerelle';
 
 const HELP = `Passerelle ${VERSION} · one open source API for mobile money
@@ -119,9 +127,8 @@ async function main() {
     if (store) await engine.resume();
     shutdownOn(() => {
       scheduler?.stop();
-      engine.close();
       server.close();
-      store?.close();
+      return engine.close().then(() => store?.close());
     });
     return;
   }
@@ -221,6 +228,21 @@ async function main() {
         }).filter((c) => !direct.has(c.operator)),
       );
     }
+    if (process.env.PAYSTACK_SECRET_KEY) {
+      // Same rule as Flutterwave: a direct contract, or Flutterwave, wins for its operators.
+      const taken = new Set(connectors.map((c) => c.operator));
+      const operators = process.env.PAYSTACK_OPERATORS?.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean) as Operator[] | undefined;
+      connectors.push(
+        ...paystackConnectors({
+          secretKey: required('PAYSTACK_SECRET_KEY'),
+          country: required('PAYSTACK_COUNTRY'),
+          customerEmail: required('PAYSTACK_CUSTOMER_EMAIL'),
+          ...(operators?.length ? { operators } : {}),
+        }).filter((c) => !taken.has(c.operator)),
+      );
+    }
     let network: SimulatedNetwork | undefined;
     if (process.env.PASSERELLE_SIMULATOR === 'true') {
       network = new SimulatedNetwork();
@@ -228,7 +250,7 @@ async function main() {
       connectors.push(...network.connectors(OPERATORS.filter((o) => !covered.has(o))));
     }
     if (!connectors.length) {
-      console.error('No connector configured. Set MTN_MOMO_*, ORANGE_MONEY_*, WAVE_*, MPESA_* or FLUTTERWAVE_* variables (see .env.example), or PASSERELLE_SIMULATOR=true.');
+      console.error('No connector configured. Set MTN_MOMO_*, ORANGE_MONEY_*, WAVE_*, MPESA_*, FLUTTERWAVE_* or PAYSTACK_* variables (see .env.example), or PASSERELLE_SIMULATOR=true.');
       process.exit(1);
     }
     const urls = (process.env.PASSERELLE_WEBHOOK_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -265,9 +287,8 @@ async function main() {
     scheduler = startReconciliationScheduler(reconciliation, connectors.map((c) => c.operator));
     shutdownOn(() => {
       scheduler?.stop();
-      engine.close();
       server.close();
-      store?.close();
+      return engine.close().then(() => store?.close());
     });
     return;
   }
@@ -371,11 +392,11 @@ function required(name: string): string {
   return v;
 }
 
-function shutdownOn(stop: () => void) {
+function shutdownOn(stop: () => Promise<unknown>) {
   for (const sig of ['SIGINT', 'SIGTERM'] as const)
     process.once(sig, () => {
-      stop();
-      process.exit(0);
+      void stop().finally(() => process.exit(0));
+      setTimeout(() => process.exit(0), 15_000); // a database that vanished never answers
     });
 }
 

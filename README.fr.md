@@ -56,8 +56,8 @@ Passerelle est toutefois open source (Apache 2.0) : vous êtes libre de dévelop
 
 - **Une seule API** pour encaisser des paiements et effectuer des versements, avec des statuts et des codes d'échec normalisés.
 - **Un simulateur local** pour tous les opérateurs, avec un tableau de bord : solde insuffisant, code secret incorrect, délai expiré, API opérateur instable, webhook reçu en double. Tout fonctionne hors ligne.
-- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant un peu plus d'une heure tant que votre serveur ne répond pas `2xx`.
-- **Des clés d'idempotence** : chaque clé est réservée avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle.
+- **Des webhooks signés** (HMAC-SHA256, protection contre les rejeux), renvoyés pendant 72 heures tant que votre serveur ne répond pas `2xx`.
+- **Des clés d'idempotence** : la clé et la transaction sont enregistrées avant l'appel à l'opérateur. Une requête renvoyée ou envoyée deux fois retourne donc la transaction initiale au lieu d'en créer une nouvelle, même si le serveur s'est arrêté entre-temps.
 - **Le suivi automatique** de chaque transaction jusqu'à son statut final, sans jamais émettre deux événements finaux pour elle.
 - **La réconciliation (proposition en cours d’évaluation, non encore acceptée)** : importez les relevés officiels des opérateurs, confrontez-les aux transactions et aux notifications, résolvez automatiquement les écarts de statut sûrs, puis traitez les cas par gravité et obtenez des rapports scellés et vérifiables. Voir [docs/reconciliation.md](docs/reconciliation.md).
 - **La détection de l'opérateur** à partir du numéro de téléphone (Cameroun, Côte d'Ivoire et Kenya pour l'instant, les contributions pour d'autres pays sont les bienvenues).
@@ -95,7 +95,11 @@ Pour recevoir les webhooks dans votre application :
 npm run dev -- --forward-to http://localhost:3000/webhooks
 ```
 
-Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie pendant un peu plus d'une heure (`passerelle dev` : quatre tentatives en une minute environ). Il peut aussi ne jamais arriver, par exemple si Passerelle redémarre pendant ce temps : les nouvelles tentatives sont gardées en mémoire. Quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Une file d'envoi persistante, avec au moins 72 heures de tentatives, est décidée ([ADR 0016](docs/adr/0016-webhook-delivery.md)) mais pas encore construite.
+Un même événement peut arriver plusieurs fois : dédupliquez-le sur son `id`. Si votre serveur ne répond pas `2xx` en moins de 10 secondes, `passerelle start` le renvoie après 1 seconde, 5 secondes, 30 secondes et 2 minutes, puis toutes les 10 minutes pendant 72 heures (`passerelle dev` : quatre tentatives en une minute environ). Une redirection `301`, `302` ou `303` compte comme un échec, car la suivre enverrait un `GET` vide à votre serveur : configurez l'adresse finale (`307` et `308` sont suivies).
+
+Avec une base de données, l'événement est enregistré en même temps que le statut qu'il annonce, et il y reste jusqu'à ce que votre serveur l'accepte. Si Passerelle s'arrête ou redémarre, le prochain à tourner sur cette base l'envoie, au bout de 30 secondes environ si l'arrêt a coupé un envoi. Sans base de données, les événements en attente sont perdus en même temps que les paiements.
+
+Un événement n'est envoyé qu'à l'adresse pour laquelle il a été créé. Si vous changez ou retirez une adresse dans `PASSERELLE_WEBHOOK_URLS`, ceux qui l'attendent encore ne partent pas, et Passerelle indique leur nombre au démarrage. Un événement peut aussi ne jamais arriver si votre serveur reste arrêté plus de 72 heures : quand une transaction tarde à donner des nouvelles, lisez-la avec `GET`. Voir l'[ADR 0016](docs/adr/0016-webhook-delivery.md).
 
 Avec Docker, depuis GitHub Container Registry (`:latest` correspond à la dernière version publiée, `:edge` suit `main`) :
 
@@ -115,7 +119,7 @@ PASSERELLE_DATABASE=/var/lib/passerelle.db npm start     # production
 docker run -p 8787:8787 -v passerelle:/data -e PASSERELLE_DATABASE=/data/passerelle.db ghcr.io/nativia-co/passerelle
 ```
 
-Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité qu'une seule fois et ne reçoit jamais deux événements finaux. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`.
+Plusieurs processus peuvent partager le même fichier SQLite : les clés d'idempotence et les statuts finaux sont traités de manière atomique, ce qui garantit qu'un paiement n'est débité qu'une seule fois et ne reçoit jamais deux événements finaux. Pour plusieurs serveurs derrière un répartiteur de charge, installez `@nativia/passerelle-postgres` et passez une URL `postgres://` à `--db` ou `PASSERELLE_DATABASE`. Donnez-leur à tous les mêmes clés d'opérateur et les mêmes réglages de webhook : si l'un s'arrête, les autres suivent ses paiements en cours jusqu'au bout et envoient leurs webhooks.
 
 Les montants sont des entiers exprimés dans la plus petite unité de la devise, conformément à la norme ISO 4217 : le XAF et le XOF n'ont pas de décimales (`500` correspond à 500 FCFA), tandis que le KES en a deux (`50000` correspond à 500,00 KES).
 
@@ -140,7 +144,7 @@ Comme pour les numéros de carte de test, **les quatre derniers chiffres du num�
 | `0012` | API de consultation du statut indisponible pendant 8 s | le suivi continue, puis `succeeded` |
 | `0013` | webhook reçu en retard | `succeeded`, webhook envoyé 15 s plus tard |
 
-Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir lors d'une mauvaise journée en production. Un paiement dont la réponse a été perdue n'est jamais déclaré en échec tant que l'opérateur peut encore l'avoir reçu. Passerelle l'interroge à partir de son identifiant et ne le passe à `operator_unavailable` que lorsque l'opérateur confirme ne jamais avoir reçu la demande.
+Les scénarios `0010` à `0013` reproduisent les situations qui peuvent survenir lors d'une mauvaise journée en production. Un paiement dont la réponse a été perdue n'est pas déclaré en échec tout de suite, car l'opérateur l'a peut-être reçu. Passerelle interroge l'opérateur à partir de son propre identifiant et ne déclare l'échec `operator_unavailable` que si l'opérateur n'a toujours aucune trace de la demande 2 minutes après la dernière tentative (pour un versement, à la fin de son délai).
 
 Par exemple, `+237670000001` est un numéro MTN Cameroun qui provoque systématiquement un échec pour solde insuffisant.
 
@@ -169,7 +173,7 @@ Cette page ne demande jamais de code secret et ne reçoit jamais votre clé API 
 | Agrégateur (mobile money uniquement) | Opérateurs | Pays | Encaissement | Versement | Statut |
 | --- | --- | --- | --- | --- | --- |
 | Flutterwave | MTN MoMo, Orange Money, Moov Money, Airtel Money, M-Pesa | Cameroun, Côte d'Ivoire, Sénégal, Mali, Ghana, Ouganda, Rwanda, Zambie, Kenya, Tanzanie | oui | prévu | expérimental · [guide](docs/connectors/flutterwave.md) |
-| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
+| Paystack | MTN MoMo, AirtelTigo, M-Pesa | Ghana, Kenya | oui | | expérimental · [guide](docs/connectors/paystack.md) |
 | Notch Pay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 | Campay | MTN MoMo, Orange Money | Cameroun | prévu | | [good first issue](https://github.com/nativia-co/passerelle/issues?q=is%3Aopen+label%3Aconnector+label%3A%22good+first+issue%22) |
 
@@ -196,7 +200,7 @@ Un SDK Kotlin qui fournit une interface de paiement Jetpack Compose prête à l'
 ![L'interface de paiement Android](https://nativia-co.github.io/passerelle/readme/android-sheet.png)
 
 ```kotlin
-implementation("co.nativia:passerelle-android:0.5.2")
+implementation("co.nativia:passerelle-android:0.6.0")
 ```
 
 Version préliminaire disponible sur Maven Central, compatible avec Android 7.0 et versions ultérieures. Instructions d'intégration dans [sdk/android](sdk/android/README.md).
@@ -291,7 +295,7 @@ La documentation de référence complète (en anglais) se trouve dans le [README
 
 ### Remboursements
 
-`POST /v1/payments/:id/refunds` permet de rembourser le payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant à rembourser est réservé sur le paiement avant l'appel à l'opérateur. Le total des remboursements ne peut donc jamais dépasser le montant payé, même si deux demandes arrivent simultanément. Si un remboursement échoue, le montant correspondant est libéré. Le paiement indique `amount_refunded`, le remboursement contient une référence vers le paiement avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur prend déjà en charge les remboursements. Les connecteurs réels les intégreront progressivement ([#8](https://github.com/nativia-co/passerelle/issues/8)).
+`POST /v1/payments/:id/refunds` permet de rembourser le payeur, en totalité ou en partie (`amount` facultatif, `reason`, `metadata`). Le montant à rembourser est réservé sur le paiement avant l'appel à l'opérateur. Le total des remboursements ne peut donc jamais dépasser le montant payé, même si deux demandes arrivent simultanément. Si un remboursement échoue, le montant correspondant est libéré. Le paiement indique `amount_refunded`, le remboursement contient une référence vers le paiement avec `payment_id`, et vous recevez `refund.succeeded` ou `refund.failed`. Le simulateur et MTN MoMo (via Disbursement) prennent déjà en charge les remboursements. Les autres connecteurs réels les intégreront progressivement ([#8](https://github.com/nativia-co/passerelle/issues/8)).
 
 ### Réconciliation
 
@@ -308,7 +312,8 @@ La page `/reconciliation` (servie par `passerelle dev` et `passerelle start`) im
 - [x] Simulateur local avec 14 scénarios, dont les réponses perdues, les pannes et les webhooks en retard, ainsi qu'un tableau de bord
 - [x] Encaissement MTN MoMo, Orange Money, Wave et M-Pesa (expérimental)
 - [x] Mobile money via Flutterwave, premier connecteur agrégateur (expérimental)
-- [ ] Connecteurs Paystack, Notch Pay et Campay (mobile money)
+- [x] Mobile money via Paystack au Ghana et au Kenya (expérimental)
+- [ ] Connecteurs Notch Pay et Campay (mobile money)
 - [x] Parcours avec redirection (`next_action`) et page client simulée
 - [x] Design system : tokens, Web Components, tableau de bord et site web
 - [ ] Validation de chaque connecteur sur de véritables environnements de test
@@ -317,6 +322,7 @@ La page `/reconciliation` (servie par `passerelle dev` et `passerelle start`) im
 - [ ] Remboursements et versements sur les connecteurs réels
 - [x] Stockage persistant avec SQLite
 - [x] Stockage PostgreSQL
+- [x] Webhooks gardés en base de données jusqu'à leur livraison
 - [x] Image Docker sur GitHub Container Registry et publication npm automatisée
 - [x] Première version sur npm (`@nativia/passerelle`)
 - [x] SDK Android (Kotlin) avec interface de paiement prête à l'emploi (version préliminaire)
@@ -335,17 +341,7 @@ La page `/reconciliation` (servie par `passerelle dev` et `passerelle start`) im
 
 Chaque contribution compte : un connecteur pour votre pays, un correctif, une traduction ou un test. Aucun compte opérateur n'est nécessaire : le simulateur couvre tous les parcours. Les issues et les pull requests en français sont les bienvenues.
 
-**Par où commencer ?** Chacune de ces issues est courte, indique où intervenir et précise ce qui permettra de considérer le travail comme terminé :
-
-| Issue | Ce que vous modifierez |
-| --- | --- |
-| [#12 Préfixes téléphoniques du Sénégal](https://github.com/nativia-co/passerelle/issues/12) | Une table du moteur, avec une source |
-| [#15 Textes en swahili pour l'interface de paiement](https://github.com/nativia-co/passerelle/issues/15) | Les textes destinés aux clients, sur le web et Android |
-| [#17 Partager une requête du playground avec un lien](https://github.com/nativia-co/passerelle/issues/17) | Le playground du site |
-| [#18 Un exemple minimal de backend marchand](https://github.com/nativia-co/passerelle/issues/18) | Un seul fichier d'exemple, sans dépendance |
-| [#19 Guide des connecteurs en français](https://github.com/nativia-co/passerelle/issues/19) | La documentation |
-| [#24 Connecteur Paystack](https://github.com/nativia-co/passerelle/issues/24), Notch Pay et Campay (même étiquette) | Un connecteur agrégateur, sur le modèle de Flutterwave |
-| [#5 Tester Orange Money sur son environnement de test](https://github.com/nativia-co/passerelle/issues/5) | Un compte marchand Orange Money et un compte rendu |
+**Par où commencer ?** Les [issues pour débuter](https://github.com/nativia-co/passerelle/contribute) sont courtes, indiquent où intervenir et précisent ce qui permettra de considérer le travail comme terminé. Cette page de GitHub n'affiche que celles qui sont encore ouvertes ; leurs titres sont en anglais, mais vous pouvez y répondre en français.
 
 Commentez l'issue pour signaler que vous souhaitez vous en charger. Cela évitera que deux personnes travaillent sur la même tâche. Consultez ensuite [CONTRIBUTING.md](CONTRIBUTING.md) : l'installation se résume à un `npm install`.
 

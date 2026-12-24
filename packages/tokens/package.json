@@ -1,6 +1,6 @@
 {
   "name": "@nativia/passerelle-tokens",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Design tokens of the Passerelle design system: colors, typography, spacing, radii, shadows, light and dark themes.",
   "license": "Apache-2.0",
   "type": "module",

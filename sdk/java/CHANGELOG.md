@@ -1,3 +1,15 @@
+## 0.6.0
+
+- README only: `passerelle start` sends a webhook again for 72 hours, instead of a little over an hour. No change in the client.
+
+## 0.5.4
+
+- No change in the SDK: published with Passerelle 0.5.4.
+
+## 0.5.3
+
+- Javadoc and README only: they say what webhook delivery does today. No change in behaviour.
+
 ## 0.5.2
 
 - No change in the SDK: published with Passerelle 0.5.2.

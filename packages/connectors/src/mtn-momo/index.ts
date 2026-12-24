@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import { ConnectorError, toMajorString } from '@nativia/passerelle-core';
-import type { Currency, FailureCode } from '@nativia/passerelle-core';
-import { send, unexpected } from '../http.js';
+import type { Currency, FailureCode, TransactionKind } from '@nativia/passerelle-core';
+import { send, TokenCache, unexpected } from '../http.js';
 
 /**
- * MTN MoMo Collection API (requesttopay), and Disbursement API (transfer) for payouts. Status: experimental.
+ * MTN MoMo Collection API (requesttopay) for payments, and Disbursement API for payouts (transfer)
+ * and refunds (refund). Status: experimental.
  * Get free sandbox credentials at https://momodeveloper.mtn.com (see docs/connectors/mtn-momo.md).
  */
 export interface MtnMomoConfig {
@@ -20,8 +21,8 @@ export interface MtnMomoConfig {
   /** Accepted currencies. The sandbox only accepts EUR. Default: XAF, or EUR in sandbox. */
   currencies?: Currency[];
   /**
-   * Disbursement product, for payouts. MTN gives it its own subscription key, API user and API key.
-   * Without it, the connector only collects payments.
+   * Disbursement product, for payouts and refunds. MTN gives it its own subscription key, API user and
+   * API key. Without it, the connector only collects payments.
    */
   disbursement?: MtnMomoProductCredentials;
   fetch?: typeof fetch;
@@ -37,10 +38,11 @@ export interface MtnMomoProductCredentials {
 type Product = 'collection' | 'disbursement';
 
 /** Where each kind of transaction lives at MTN: a payment is a request to pay, a payout a transfer. */
-const PATHS = {
-  collection: '/collection/v1_0/requesttopay',
-  disbursement: '/disbursement/v1_0/transfer',
-} as const;
+const PATHS: Record<TransactionKind, string> = {
+  payment: '/collection/v1_0/requesttopay',
+  payout: '/disbursement/v1_0/transfer',
+  refund: '/disbursement/v1_0/refund',
+};
 
 const SANDBOX_URL = 'https://sandbox.momodeveloper.mtn.com';
 const PRODUCTION_URL = 'https://proxy.momoapi.mtn.com';
@@ -66,12 +68,14 @@ export class MtnMomoConnector implements Connector {
   readonly currencies: readonly Currency[];
   /** `true` when the Disbursement product is configured. */
   readonly supportsPayouts: boolean;
+  /** `true` when the Disbursement product is configured: MTN refunds from the disbursement account. */
+  readonly supportsRefunds: boolean;
   /** X-Reference-Id is derived from our id: MTN refuses a second request with the same one. */
   readonly idempotentInitiate = true;
   private readonly baseUrl: string;
   private readonly http: typeof fetch;
   /** One token per product: a collection token is refused by the Disbursement API, and the reverse. */
-  private readonly tokens: Partial<Record<Product, { value: string; expiresAt: number }>> = {};
+  private readonly tokens: Record<Product, TokenCache> = { collection: new TokenCache(), disbursement: new TokenCache() };
 
   constructor(private readonly config: MtnMomoConfig) {
     const sandbox = config.targetEnvironment === 'sandbox';
@@ -81,27 +85,37 @@ export class MtnMomoConnector implements Connector {
     this.currencies = config.currencies ?? (sandbox ? ['EUR'] : ['XAF']);
     this.http = config.fetch ?? fetch;
     this.supportsPayouts = config.disbursement !== undefined;
+    this.supportsRefunds = config.disbursement !== undefined;
   }
 
   async initiate(request: ConnectorRequest): Promise<ConnectorResult> {
     const product = this.productFor(request);
-    // Deterministic reference: a retried request cannot create a second debit, or a second transfer.
+    if (request.kind === 'refund' && !request.paymentOperatorReference)
+      throw new ConnectorError('MTN needs the reference of the payment to refund, and this payment has none', false);
+    // Deterministic reference: a retried request cannot create a second debit, a second transfer or a second refund.
     const referenceId = uuidFrom(request.id);
     const amount = { amount: toMajorString(request.amount, request.currency), currency: request.currency, externalId: request.id };
-    const msisdn = request.phone.replace(/^\+/, '');
+    const party = { partyIdType: 'MSISDN', partyId: request.phone.replace(/^\+/, '') };
+    // On a transfer or a refund the merchant pays: the customer is the payee and reads the payee note.
     const body =
-      product === 'collection'
-        ? { ...amount, payer: { partyIdType: 'MSISDN', partyId: msisdn }, payerMessage: messageFrom(request.description), payeeNote: request.id }
-        : // On a transfer the merchant pays: the customer is the payee and reads the payee note.
-          { ...amount, payee: { partyIdType: 'MSISDN', partyId: msisdn }, payerMessage: request.id, payeeNote: messageFrom(request.description, 'Payout') };
-    const res = await this.call(product, 'POST', PATHS[product], { headers: { 'X-Reference-Id': referenceId }, body });
+      request.kind === 'payment'
+        ? { ...amount, payer: party, payerMessage: messageFrom(request.description), payeeNote: request.id }
+        : request.kind === 'payout'
+          ? { ...amount, payee: party, payerMessage: request.id, payeeNote: messageFrom(request.description, 'Payout') }
+          : // MTN sends a refund back to the payer of the payment it names: no number to give.
+            { ...amount, payerMessage: request.id, payeeNote: messageFrom(request.description, 'Refund'), referenceIdToRefund: request.paymentOperatorReference };
+    const res = await this.call(product, 'POST', PATHS[request.kind], { headers: { 'X-Reference-Id': referenceId }, body });
     if (res.status === 202 || res.status === 409) return { operatorReference: referenceId, status: 'pending' };
+    // MTN refuses a refund of a payment it does not know with a 500 (seen in the sandbox): nothing
+    // was created, so it is a final answer, not a request that may have gone through.
+    if (request.kind === 'refund' && /"code"\s*:\s*"TRANSACTION_NOT_FOUND"/.test(await res.clone().text().catch(() => '')))
+      throw new ConnectorError('MTN does not know the payment to refund (TRANSACTION_NOT_FOUND)', false);
     throw await unexpected('MTN', res, 'request', { movesMoney: true });
   }
 
   async getStatus(request: ConnectorRequest, operatorReference: string): Promise<ConnectorResult> {
     const product = this.productFor(request);
-    const res = await this.call(product, 'GET', `${PATHS[product]}/${operatorReference}`);
+    const res = await this.call(product, 'GET', `${PATHS[request.kind]}/${operatorReference}`);
     if (res.status !== 200) throw await unexpected('MTN', res);
     return this.parseStatus(res, operatorReference, product);
   }
@@ -118,7 +132,7 @@ export class MtnMomoConnector implements Connector {
       return { operatorReference, status: 'expired', failureCode: 'timeout', failureMessage: message ?? reason };
     if (status === 'REJECTED') return { operatorReference, status: 'failed', failureCode: 'rejected_by_user', failureMessage: message ?? reason };
     const failureCode = REASONS[reason] ?? 'operator_error';
-    // On a transfer the merchant pays: a lack of funds is in their disbursement account, not the customer's.
+    // On a transfer or a refund the merchant pays: a lack of funds is in their disbursement account, not the customer's.
     if (product === 'disbursement' && failureCode === 'insufficient_funds')
       return { operatorReference, status: 'failed', failureCode, failureMessage: 'Your MTN disbursement balance is too low' };
     return { operatorReference, status: 'failed', failureCode, failureMessage: message ?? (reason || `MTN status ${status}`) };
@@ -128,37 +142,36 @@ export class MtnMomoConnector implements Connector {
   async findByRequestId(request: ConnectorRequest): Promise<ConnectorResult | null> {
     const product = this.productFor(request);
     const referenceId = uuidFrom(request.id);
-    const res = await this.call(product, 'GET', `${PATHS[product]}/${referenceId}`);
+    const res = await this.call(product, 'GET', `${PATHS[request.kind]}/${referenceId}`);
     if (res.status === 404) return null;
     if (res.status !== 200) throw await unexpected('MTN', res);
     return this.parseStatus(res, referenceId, product);
   }
 
-  /** A payment goes through Collection, a payout through Disbursement. Refunds are not supported yet. */
+  /** A payment goes through Collection; a payout and a refund through Disbursement. */
   private productFor(request: ConnectorRequest): Product {
     if (request.kind === 'payment') return 'collection';
-    if (request.kind === 'payout' && this.config.disbursement) return 'disbursement';
-    if (request.kind === 'payout') throw new ConnectorError('MTN Disbursement is not configured: payouts need its own subscription key, API user and API key', false);
-    throw new ConnectorError(`MTN MoMo connector: ${request.kind} is not supported yet`, false);
+    if (!this.config.disbursement)
+      throw new ConnectorError(`MTN Disbursement is not configured: ${request.kind}s need its own subscription key, API user and API key`, false);
+    return 'disbursement';
   }
 
   private credentials(product: Product): MtnMomoProductCredentials {
     return product === 'disbursement' && this.config.disbursement ? this.config.disbursement : this.config;
   }
 
-  private async accessToken(product: Product): Promise<string> {
-    const cached = this.tokens[product];
-    if (cached && cached.expiresAt > Date.now() + 30_000) return cached.value;
-    const { apiUser, apiKey, subscriptionKey } = this.credentials(product);
-    const basic = Buffer.from(`${apiUser}:${apiKey}`).toString('base64');
-    const res = await this.send(`${this.baseUrl}/${product}/token/`, {
-      method: 'POST',
-      headers: { Authorization: `Basic ${basic}`, 'Ocp-Apim-Subscription-Key': subscriptionKey },
+  private accessToken(product: Product): Promise<string> {
+    return this.tokens[product].get(async () => {
+      const { apiUser, apiKey, subscriptionKey } = this.credentials(product);
+      const basic = Buffer.from(`${apiUser}:${apiKey}`).toString('base64');
+      const res = await this.send(`${this.baseUrl}/${product}/token/`, {
+        method: 'POST',
+        headers: { Authorization: `Basic ${basic}`, 'Ocp-Apim-Subscription-Key': subscriptionKey },
+      });
+      if (res.status !== 200) throw await unexpected('MTN', res, `${product} token`);
+      const body = (await res.json()) as { access_token: string; expires_in: number };
+      return { value: body.access_token, expiresInSeconds: body.expires_in };
     });
-    if (res.status !== 200) throw await unexpected('MTN', res, `${product} token`);
-    const body = (await res.json()) as { access_token: string; expires_in: number };
-    this.tokens[product] = { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 };
-    return body.access_token;
   }
 
   private async call(product: Product, method: string, path: string, opts: { headers?: Record<string, string>; body?: unknown } = {}) {

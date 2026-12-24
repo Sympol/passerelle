@@ -7,7 +7,8 @@ export { newId } from './domain/ids.js';
 export { normalizePhone, detectOperator } from './domain/phone.js';
 // Ports
 export type { Connector, ConnectorRequest, ConnectorResult } from './ports/connector.js';
-export type { Store, IdempotencyRecord } from './ports/store.js';
+export type { Announcement, Delivery, Store, IdempotencyClaim, IdempotencyRecord, SendingOutcome } from './ports/store.js';
+export { DELIVERY_LEASE_MS, DELIVERY_TOO_FAR_MS } from './ports/store.js';
 export type {
   ClaimRunResult,
   ReconciliationAuditFilter,

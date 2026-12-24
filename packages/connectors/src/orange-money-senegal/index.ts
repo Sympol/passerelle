@@ -1,7 +1,7 @@
 import type { Connector, ConnectorRequest, ConnectorResult } from '@nativia/passerelle-core';
 import type { Currency } from '@nativia/passerelle-core';
 import { ConnectorError } from '@nativia/passerelle-core';
-import { send, TokenCache, unexpected } from '../http.js';
+import { linkFrom, send, TokenCache, unexpected } from '../http.js';
 
 /**
  * Orange Money Senegal, QR Code API (Orange Sonatel). Status: experimental.
@@ -87,7 +87,7 @@ export class OrangeMoneySenegalConnector implements Connector {
       ...(cancelUrl ? { callbackCancelUrl: cancelUrl } : {}),
     });
     if (!res.ok) throw await unexpected('Orange Money Senegal', res, 'qrcode');
-    const qr = (await res.json()) as { qrId: string; deepLink: string };
+    const qr = await linkFrom<{ qrId: string; deepLink: string }>('Orange Money Senegal', res, 'deepLink');
     return { operatorReference: qr.qrId, status: 'pending', redirectUrl: qr.deepLink };
   }
 

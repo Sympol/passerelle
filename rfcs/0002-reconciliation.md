@@ -1,6 +1,6 @@
 # RFC 0002: Reconciliation of transactions with operator statements
 
-**Status:** in discussion · **Revised:** 2026-12-21, after the reviews in [#92](https://github.com/nativia-co/passerelle/pull/92): polling model, final-status boundary, connector identity mapping, statement revisions and retention · **Discussed in:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Reference implementation:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Comments until:** 2027-01-04
+**Status:** in discussion · **Revised:** 2026-12-24, after the reviews in [#92](https://github.com/nativia-co/passerelle/pull/92): polling model, final-status boundary, connector identity mapping, statement revisions, retention, duplicate rows and late notifications · **Discussed in:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Reference implementation:** [#88](https://github.com/nativia-co/passerelle/pull/88) · **Comments until:** 2027-01-04
 
 ## Summary
 
@@ -123,7 +123,9 @@ absent from the statement.
 A normalized notification can be recorded through the API. It is deduplicated per account. It
 is corroborating evidence: a notification that contradicts the statement creates a
 `notification_conflict` case and blocks automatic resolution; a notification with no
-counterpart creates `unmatched_notification`.
+counterpart creates `unmatched_notification`. A notification may arrive after the run that
+would have used it: recording one changes the scheduler's notification watermark and wakes a
+pass for its operator and product (section 8), so a late conflict is seen.
 
 #### Statement revisions and product
 
@@ -192,9 +194,11 @@ change.
 
 The 0–1 score adds corroboration (equal amount and currency, date in tolerance, phone). Two
 candidates less than 0.02 apart produce `ambiguous_match`; the engine does not choose. Equal
-`operator_reference` values duplicated in a statement produce `duplicate_statement_entry`; only
-the first row is matched, and contradictory duplicate values make the case `high` and forbid
-automatic resolution. The date tolerance is 24 hours by default; a larger gap creates a
+`operator_reference` values duplicated in a statement produce `duplicate_statement_entry`, but
+so do two rows that designate the same transaction at a proof tier through an exact Passerelle
+id, or through one of each form. Only the first row is matched; a differing status, amount,
+currency or date makes the case `high` and forbids automatic resolution. The date tolerance is
+24 hours by default; a larger gap creates a
 `date_mismatch` (`low`) without blocking a status correction that has an identifying proof.
 
 ### 4. What changes automatically, and what waits
@@ -394,13 +398,15 @@ rather than redacting afterwards. The default period is open to comment.
 
 `ReconciliationScheduler` runs in `passerelle dev` and `passerelle start` when the feature is
 enabled. For each `{ account, operator, product }` target it selects statements whose period
-overlaps the last `lookback_days` (31 by default), hashes the set of statement ids into a
-dedupe key `scheduled:<operator>:<product>:<hash>`, and calls `reconcile()` with `max_attempts`, a lease
-(`lease_ms`) and `trigger: "scheduled"`. The same statement set produces one run across
-processes; a new statement changes the key and starts a new run. Failed runs are retried after a
-delay, runs whose lease expired are taken over, and the number of attempts is bounded. All
-decisions are persisted and deduplicated, so a resumed run replaces its matches, updates the
-same cases, and changes a transaction at most once through compare-and-set.
+overlaps the last `lookback_days` (31 by default), hashes the set of statement ids together with
+a notification watermark (the latest received notification and a count) into a dedupe key
+`scheduled:<operator>:<product>:<hash>`, and calls `reconcile()` with `max_attempts`, a lease
+(`lease_ms`) and `trigger: "scheduled"`. The same statement set and notification watermark
+produce one run across processes; a new statement or notification changes the key and starts a
+new run. Ingesting a notification also wakes a pass for that target. Failed runs are retried
+after a delay, runs whose lease expired are taken over, and the number of attempts is bounded.
+All decisions are persisted and deduplicated, so a resumed run replaces its matches, updates
+the same cases, and changes a transaction at most once through compare-and-set.
 
 The 20 000-line, 4 MiB, 24-hour and 31-day limits are targets, not measurements. The matcher is
 synchronous and, for a row with no direct candidate, compares its reference with every
@@ -571,7 +577,9 @@ the reference implementation meanwhile. ADR 0017 and ADR 0018 move to Accepted w
    automatic or manual; and `PASSERELLE_RECONCILIATION_AUTO_RESOLVE=false` leaves every
    reconciliation finding open to a person, even when the run request sends `auto_resolve: true`.
    A `pending` transaction is never auto-resolved, and a `pending` payment with only a merchant
-   reference stays a case.
+   reference stays a case. Two rows that designate the same transaction at a proof tier and
+   differ in status are a conflicting duplicate, and a notification received after a run starts
+   a new run that sees the `notification_conflict`.
 4. **Server API** — `/v1/reconciliation` routes and `spec/reconciliation.openapi.yaml`.
 5. **Console and operations** — `/reconciliation` page, CLI scheduling, environment reference,
    `docs/reconciliation.md`, README entries and ADRs.

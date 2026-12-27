@@ -1,6 +1,6 @@
 # RFC 0003: Report a different amount or currency from the operator as unconfirmed
 
-**Status:** in discussion · **Discussion:** [RFC 0003](https://github.com/nativia-co/passerelle/discussions/99) · **Comments until:** 2027-01-04 · **Revised:** 2026-12-24, after the discussion: higher amounts stay `succeeded` with the reported amount, reported values survive later answers, and a decided case shows on the transaction · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95), [#93](https://github.com/nativia-co/passerelle/pull/93)
+**Status:** in discussion · **Discussion:** [RFC 0003](https://github.com/nativia-co/passerelle/discussions/99) · **Comments until:** 2027-01-04 · **Revised:** 2026-12-27, after the discussion: servers without reconciliation, the limit when no outcome is recorded, and mixed-version deployments · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95), [#93](https://github.com/nativia-co/passerelle/pull/93)
 
 ## Summary
 
@@ -153,6 +153,19 @@ it knows the operator's units and the fields to read. A connector that returns t
 must say so in its documentation and tests. The merged connector guide (#95) changes from "a
 lower amount is `failed`" to this answer once this RFC is accepted.
 
+### 5. Servers without reconciliation
+
+These connector answers apply to every server. Reconciliation is optional and RFC 0002 is still
+in discussion, so a server that does not enable it also moves a lower amount or another
+currency from `failed` to `unconfirmed` and exposes the reported values. There is no case, so
+`kept_partial` and `refunded_outside` cannot be recorded. The payment stays `unconfirmed` and
+the merchant settles it outside Passerelle.
+
+Nothing records the decision. If the operator later reports the full requested amount, the
+payment becomes `succeeded` and can be refunded in full, even if the merchant already refunded
+the customer outside. The documentation must say so. A way to record an outcome without a case
+would remove this limit; it is an open question, not a precondition for this RFC.
+
 ## Compatibility
 
 - **No new status or event type.** `unconfirmed` and `payment.unconfirmed` already exist. The
@@ -171,6 +184,12 @@ lower amount is `failed`" to this answer once this RFC is accepted.
 - **Versioning.** Changing an existing connector's result from final `failed` to open
   `unconfirmed` is a behaviour change for clients and needs a release note. Before 1.0, ADR
   0012 allows this in a minor version with a changeset that says so.
+- **Mixed-version deployments.** A 0.6.0 server still returns `failed` for a lower amount. Every
+  server also checks the open payments of the other servers on its database, about once a
+  minute; an old server can therefore pick up a payment that a new one has just left
+  `unconfirmed` and close it as a final `failed`. Stop every old server of a database before
+  starting the new ones, and take the same precaution after a rollback to an older version. The
+  release note must say so.
 - Connectors outside the repository that still return the old `failed` answer remain valid, but
   they do not get the new fields and still make a false statement when money moved.
 
@@ -240,10 +259,18 @@ lower amount is `failed`" to this answer once this RFC is accepted.
 6. **Reconciliation resolution.** Are `kept_partial` and `refunded_outside` the right outcome
    values? Does the audit need the actor and a note as it does for other resolutions, and
    should a later operator answer be allowed to change the outcome?
+7. **An outcome without a case.** A server without reconciliation can show the reported values
+   but has no case in which to record `kept_partial` or `refunded_outside`; without that record,
+   a later full `succeeded` can still lead to a full refund. Should the transaction carry an
+   outcome even without a reconciliation case? This would remove the limit in section 5 and is
+   not a precondition for the connector change.
 
 ## Rollout
 
 If accepted:
+
+Steps 1–3 can ship before RFC 0002 is accepted; the case outcomes and `resolution_outcome` in
+step 4 depend on it.
 
 1. **Contract and core** — the optional reported answer on `ConnectorResult`; store and expose
    `reported_amount`/`reported_currency`; accept the `pending` and `unconfirmed` entry points,
@@ -255,8 +282,9 @@ If accepted:
    paths, and repeated polls or workers; the guide (#95) and connector pages change.
 3. **Docs and clients** — keep "No money was taken" for real failures; add reason-dependent
    `unconfirmed` copy in English and French to the payment sheet, the Web Components and the
-   SDKs; document the new fields and `resolution_outcome`; regenerate the SDKs; release note for
-   the changed outcome.
+   SDKs; document the new fields; regenerate the SDKs; release note for
+   the changed outcome and for mixed-version deployments (stop old servers first; the same
+   risk applies after a rollback).
 4. **Reconciliation** — add the two case outcomes with audit and the same-commit transaction
    field. Refuse every automatic or manual final-status path for a transaction with a reported
    difference; `amount_unreadable` remains eligible for the normal RFC 0002 rules.
@@ -273,3 +301,4 @@ payment the merchant keeps deserves one, and what its refundable amount is.
 - 2026-12-21 — first draft, from the comment in #92 and the merged amount rule in #95.
 - 2026-12-21 — opened the RFC discussion [#99](https://github.com/nativia-co/passerelle/discussions/99); comments until 2027-01-04.
 - 2026-12-24 — revised after the discussion: higher amounts stay `succeeded` with the reported amount; the answer reaches both `pending` and `unconfirmed`; currency validation, unreadable amounts, customer copy and a transaction-level decision field are specified.
+- 2026-12-27 — revised after comments 8 and 9: servers without reconciliation, the limit when no outcome is recorded, and mixed-version deployments.

@@ -1,6 +1,6 @@
 # RFC 0003: Report a different amount or currency from the operator as unconfirmed
 
-**Status:** in discussion · **Discussion:** [RFC 0003](https://github.com/nativia-co/passerelle/discussions/99) · **Comments until:** 2027-01-04 · **Revised:** 2026-12-27, after the discussion: servers without reconciliation, the limit when no outcome is recorded, and mixed-version deployments · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95), [#93](https://github.com/nativia-co/passerelle/pull/93)
+**Status:** in discussion · **Discussion:** [RFC 0003](https://github.com/nativia-co/passerelle/discussions/99) · **Comments until:** 2027-01-04 · **Revised:** 2026-12-29, after the discussion: a decision blocks every later final write, a higher or unreadable amount after a lower one, and reading the reason from the public page · **Origin:** [comment in #92](https://github.com/nativia-co/passerelle/pull/92#issuecomment-7927379563) · **Related:** [#92](https://github.com/nativia-co/passerelle/pull/92), [#95](https://github.com/nativia-co/passerelle/pull/95), [#93](https://github.com/nativia-co/passerelle/pull/93)
 
 ## Summary
 
@@ -18,10 +18,13 @@ This RFC proposes:
   what was paid. The merchant received at least what was asked and can deliver.
 - A transaction that carries a reported difference is never made final by reconciliation,
   automatic or manual. A person records whether the merchant kept the partial payment or
-  refunded it outside Passerelle, or closes the case without changing the status.
-- The transaction keeps the requested amount and currency, and exposes the reported ones. The
-  answer reaches the record from both `pending` and `unconfirmed`, once, with a transition and
-  another `payment.unconfirmed` event when the reported values change.
+  refunded it outside Passerelle. Once such a decision is recorded, no later answer from the
+  operator makes the transaction final; it only updates the stored answer so the case can be
+  looked at again, and only a person can change or remove the decision.
+- The transaction keeps the requested amount and currency, and exposes the reported ones in a
+  single `reported` object, written and cleared as a whole. The answer reaches the record from
+  both `pending` and `unconfirmed`, once, with a transition and another `payment.unconfirmed`
+  event when the reported values change.
 
 This changes the `Connector` contract and part of the meaning of `unconfirmed`. It adds no new
 final status.
@@ -56,7 +59,8 @@ the shape of the answer, which cannot be fixed in an individual connector.
 ### 1. Connector answers for a different settlement
 
 `ConnectorResult` carries an optional reported answer: the reason and the amount and currency
-the operator reported. The exact field names are open. The result depends on what was
+the operator reported. The exact field names on the connector are open; section 2 turns them
+into a single `reported` object on the transaction. The result depends on what was
 reported:
 
 | Requested | Operator reports | Result |
@@ -89,10 +93,13 @@ poller still stops at the end of its window; the transaction then stays `unconfi
 
 ### 2. Getting the reported answer onto the record
 
-`amount` and `currency` stay the values Passerelle requested. Two new optional fields on the
-transaction carry the operator's answer: `reported_amount` and `reported_currency` (names open).
-They appear in `GET /v1/payments/{id}`, in the list response and in the transaction's events as
-part of the same object.
+`amount` and `currency` stay the values Passerelle requested. The operator's answer is a single
+`reported` object on the transaction: `{ reason, amount, currency }`, written and cleared as a
+whole (reasons below). It appears in `GET /v1/payments/{id}`, in the list response and in the
+transaction's events as part of the same object. The public view, `GET /v1/checkout/{id}`, gives
+**only the reason**: the payment page needs it to pick its copy, but not the amounts, and anyone
+with the link can read that view without a key. `reason` is null for a higher amount, because the
+payment is `succeeded`. This answers open questions 2 and 3.
 
 The answer may arrive while the payment is `pending` or after the timer has already made it
 `unconfirmed` (Orange Money Senegal reads a lower amount only after its link has died, at the
@@ -103,22 +110,33 @@ end of the delay). The engine handles both:
 - On an already `unconfirmed` transaction, the first reported values are stored with a
   transition. If new values replace them, that write is recorded too. When the reason and the
   reported values (if any) are already stored, there is no write and no event.
-- Every such write compares the whole reported answer, not only the status: a repeated poll or
-  two workers must not write the same values twice. A changed answer replaces the values and
-  sends another `payment.unconfirmed`, so the merchant's webhook sees what was reported. That
-  event is not a final event.
+- Every such write compares the whole `reported` object, not only the status: a repeated poll or
+  two workers must not write the same values twice. A changed answer replaces the object whole
+  and sends another `payment.unconfirmed`, so the merchant's webhook sees what was reported.
+  That event is not a final event.
 
-A later operator answer may close the transaction only when it is a `succeeded` for the
-**requested** amount and currency; that write clears the reported values in the same step. A
-`failed` or `expired` that arrives after a reported difference does not close it: the operator
-already said money moved. Another `succeeded` for a different amount updates the reported
-values instead. The above applies to polling and `refresh` alike.
+A later operator answer closes the transaction only when it is a `succeeded` in the **requested**
+currency for **at least the requested amount**, and a person has **not made a decision**
+(section 3). The exact amount clears `reported` in the same step; a higher one replaces the
+reported values but keeps `reason` null, because the payment is `succeeded`. The above applies
+to polling and `refresh` alike.
+
+After a reported difference or an `amount_unreadable`, a `failed` or `expired` that arrives later
+does not close the transaction by itself, whether from polling, `refresh` or a statement: the
+operator already said money moved. Only a statement that shows the payment as **paid** can close
+it then. `amount_unreadable` itself has two consequences:
+
+- It never replaces a difference that is already stored. After a reported 5 000, a single
+  unreadable answer must not erase that difference, or reconciliation could close the payment
+  again; an unreadable answer only writes a transition and a `payment.unconfirmed` when there is
+  nothing stored yet.
+- It does not stop the normal RFC 0002 rules from closing the transaction through an official
+  statement (it reported no difference), with the `failed`/`expired` caveat above.
 
 While a transaction carries a reported difference (`amount_mismatch`, or `currency_mismatch`
 even without an amount), reconciliation never applies a final status to it, automatically or
 through `apply: "operator_status"`. The difference stays a case and a person records the
-outcome (section 3). An `amount_unreadable` answer did not report a difference, so the normal
-RFC 0002 rules can still close the transaction from an official statement.
+outcome (section 3).
 
 ### 3. Closing the case truthfully
 
@@ -140,10 +158,36 @@ case. That lets a dashboard or a merchant tell "decided" from "still unknown"; w
 decided case would leave an `unconfirmed` transaction that polling no longer follows. The
 transaction stays `unconfirmed` and sends no final event.
 
+#### A decision makes the case theirs
+
+Once `resolution_outcome` is set, **no later operator answer makes the transaction final** — not
+polling, not `refresh`, not reconciliation, automatic or by hand. A new success from the operator
+is only stored as the reported values, with its transition and its `payment.unconfirmed`, so a
+person can look again. An answer for **at least the requested amount** changes the reported
+amounts but **keeps the reason**, so the page does not go back to "waiting for the operator".
+When the connector reads no amount, only the transition and the event are written, once. This
+closes the money-comes-back-twice case: without it, a refresh that reads the full requested
+amount would turn the payment `succeeded`, clear `reported`, and a refund that only looks at
+the status and `amount_refunded` could pay the full 10 000 on top of the 5 000 already given
+back outside. Removing the decision works the reason out again from the stored amounts.
+
+Only a person can **change or remove** the outcome, with the same audit as the decision.
+Removing it reopens the case in the same commit, and the ordinary rules apply again; without
+this a mistake could never be corrected.
+
+Every write on an open transaction — final or not, `commitCase` included — reads the current
+`reported` values **and** the `resolution_outcome` before writing, and checks that they are still
+the ones it read. If either changed, it reads again and starts over. Comparing the status is not
+enough, because a write replaces the whole record.
+
 These outcomes belong to the case and to this new field, not to the transaction's final status.
 Neither writes `succeeded` at the amount asked, so the record no longer says the customer paid
 in full. What a partial payment should eventually mean in the payment ledger (for example a
 final `partially_paid` status) is a larger decision, left open below.
+
+The documentation must ask a merchant to record `refunded_outside` **before** sending the money
+back outside Passerelle: between the refund outside and the decision, a later success could
+still close the payment.
 
 ### 4. Connectors that carry the check
 
@@ -175,9 +219,9 @@ would remove this limit; it is an open question, not a precondition for this RFC
 - **Lower amounts and other currencies change outcome.** A payment that was a final `failed`
   can now stay open. Consumers that treat every `unconfirmed` as "no money moved" must be
   updated; they may not deliver or cancel, and must check the reported amount before acting.
-- **Higher amounts keep `succeeded`.** The status does not change; `reported_amount` and
-  `reported_currency` are added to what the API and events return. The refund path still caps
-  at the amount asked; a surplus is returned outside Passerelle.
+- **Higher amounts keep `succeeded`.** The status does not change; a `reported` object with
+  `reason: null` and the higher amount is added to what the API and events return. The refund
+  path still caps at the amount asked; a surplus is returned outside Passerelle.
 - **The transaction's request is unchanged.** `amount` and `currency` remain the request's
   values. The new optional fields are additive; a transaction without a reported difference has
   none.
@@ -211,10 +255,18 @@ would remove this limit; it is an open question, not a precondition for this RFC
   amount asked, not the surplus. If a later decision allows a partial-payment final status, its
   refundable amount must be what was actually paid, never the amount asked.
 - **A later answer overwrites the difference.** A later final answer must not silently close a
-  transaction that carries one. Only a `succeeded` for the requested amount/currency clears
-  the reported values; `failed`/`expired` after a difference is not applied, and a new
-  different `succeeded` replaces the reported values. These writes check the whole reported
-  answer so repeated polls or workers do not produce duplicates.
+  transaction that carries one. Only a `succeeded` in the requested currency for **at least** the
+  requested amount clears the reported values, and only when nobody has decided; the exact amount
+  clears it, a higher one replaces the amounts and keeps `reason` null. `amount_unreadable` never
+  replaces a stored difference. `failed`/`expired` after a difference is not applied. These writes
+  check the whole `reported` object so repeated polls or workers do not produce duplicates.
+- **Money comes back twice.** After a person records `refunded_outside`, a bespoke refresh or a
+  race with the poller must not turn the payment `succeeded`, clear `reported` and let a refund
+  pay the full requested amount on top of the amount already given back outside. Once
+  `resolution_outcome` is set, no answer is final; every write on an open transaction checks that
+  `reported` and the outcome are still the ones it read, and restarts if either changed. The
+  documentation asks merchants to record `refunded_outside` before sending money back outside
+  Passerelle.
 - **No new trust boundary.** The operator and connector were already trusted for the amount on
   a success; this answer makes the same information visible instead of hiding it in a failure
   message.
@@ -246,19 +298,21 @@ would remove this limit; it is an open question, not a precondition for this RFC
 1. **Final outcome.** Should a partial payment the merchant keeps become a new final status
    (`partially_paid`) later, or can it stay `unconfirmed` with the case outcome? The same
    question applies when the customer was refunded outside Passerelle.
-2. **Representation in the API.** Are `reported_amount` and `reported_currency` the right fields,
-   or should they sit in a `reported` object with the reason? Is `resolution_outcome` the right
-   name and should it be in the event payload as well as the transaction?
+2. **Representation in the API.** Settled here: one `reported` object `{ reason, amount, currency }`,
+   written and cleared as a whole; `GET /v1/checkout/{id}` exposes only the reason. Is
+   `resolution_outcome` the right name and should it be in the event payload as well as the
+   transaction?
 3. **Reason names.** `amount_mismatch` and `currency_mismatch` intersect the reconciliation case
-   names. Should `amount_unreadable` be a third reason? Should they be a new `FailureCode`, a
-   separate field, or a small enum on the transaction?
+   names, and `amount_unreadable` is a third reason. `reason` is null for a higher amount. Should
+   they be a new `FailureCode`, a separate field, or a small enum on the transaction?
 4. **Payouts and refunds.** They share `ConnectorResult`. Should they ever use the new answer,
    and if so when? This RFC changes payments only.
 5. **Which connectors.** Should Flutterwave, Orange Money Senegal and Paystack be the first;
    should any other connector that reads an amount back follow before acceptance?
 6. **Reconciliation resolution.** Are `kept_partial` and `refunded_outside` the right outcome
-   values? Does the audit need the actor and a note as it does for other resolutions, and
-   should a later operator answer be allowed to change the outcome?
+   values? The audit keeps the actor and a note as it does for other resolutions. Settled here:
+   a later operator answer is **not** allowed to change the outcome — only a person can, with the
+   same audit, and removing it reopens the case.
 7. **An outcome without a case.** A server without reconciliation can show the reported values
    but has no case in which to record `kept_partial` or `refunded_outside`; without that record,
    a later full `succeeded` can still lead to a full refund. Should the transaction carry an
@@ -273,9 +327,12 @@ Steps 1–3 can ship before RFC 0002 is accepted; the case outcomes and `resolut
 step 4 depend on it.
 
 1. **Contract and core** — the optional reported answer on `ConnectorResult`; store and expose
-   `reported_amount`/`reported_currency`; accept the `pending` and `unconfirmed` entry points,
-   make the write compare the whole answer (no duplicate transition or event), and handle later
-   operator answers as in section 2. Keep `amount`, `currency` and `amount_refunded` unchanged.
+   it as one `reported` object `{ reason, amount, currency }`; accept the `pending` and
+   `unconfirmed` entry points; make the write compare the whole object and the outcome (no
+   duplicate transition or event); handle later operator answers as in section 2, with a
+   `succeeded` for at least the requested amount closing it when nobody has decided, and
+   `amount_unreadable` never replacing a stored difference. Keep `amount`, `currency` and
+   `amount_refunded` unchanged.
 2. **Connectors** — Flutterwave, Orange Money Senegal and Paystack apply the new rule. Tests
    cover a lower amount, a higher amount (stays `succeeded`), another currency, a currency
    outside Passerelle's table, an unreadable amount, both the `pending` and `unconfirmed`
@@ -287,11 +344,18 @@ step 4 depend on it.
    risk applies after a rollback).
 4. **Reconciliation** — add the two case outcomes with audit and the same-commit transaction
    field. Refuse every automatic or manual final-status path for a transaction with a reported
-   difference; `amount_unreadable` remains eligible for the normal RFC 0002 rules.
+   difference, and refuse every final write once `resolution_outcome` is set; only a person can
+   change or remove the outcome (reopening the case), and every write on an open transaction
+   checks `reported` and the outcome before committing. `amount_unreadable` remains eligible for
+   the normal RFC 0002 rules.
 5. **Tests** — a `pending` payment becomes `unconfirmed` with the reported values, an already
-   `unconfirmed` payment stores the answer once, a later exact `succeeded` closes and clears, a
-   later `failed` does not, a `currency_mismatch` without an amount still blocks reconciliation,
-   and an unknown currency keeps its code without an amount.
+   `unconfirmed` payment stores the answer once, a later `succeeded` for at least the requested
+   amount closes and clears (exact clears, higher replaces and keeps `reason` null), a later
+   `failed`/`expired` does not, a single `amount_unreadable` never erases a stored difference, a
+   `currency_mismatch` without an amount still blocks reconciliation, an unknown currency keeps
+   its code without an amount, and once a person has decided: no polling, `refresh` or
+   reconciliation write makes the payment final, the reported values update in place keeping the
+   reason, and a write that reads a changed outcome restarts.
 
 The first version deliberately adds no final status. A later RFC can decide whether a partial
 payment the merchant keeps deserves one, and what its refundable amount is.
@@ -302,3 +366,4 @@ payment the merchant keeps deserves one, and what its refundable amount is.
 - 2026-12-21 — opened the RFC discussion [#99](https://github.com/nativia-co/passerelle/discussions/99); comments until 2027-01-04.
 - 2026-12-24 — revised after the discussion: higher amounts stay `succeeded` with the reported amount; the answer reaches both `pending` and `unconfirmed`; currency validation, unreadable amounts, customer copy and a transaction-level decision field are specified.
 - 2026-12-27 — revised after comments 8 and 9: servers without reconciliation, the limit when no outcome is recorded, and mixed-version deployments.
+- 2026-12-29 — revised after the remaining points 4–6: a `resolution_outcome` blocks every later final write (only a person changes it, with audit, reopening the case; every write checks `reported` and the outcome); a `succeeded` for at least the requested amount closes unless already decided, `amount_unreadable` never replaces a stored difference, and a `failed`/`expired` does not close alone; the answer becomes one `reported` object and the public page reads only its reason.

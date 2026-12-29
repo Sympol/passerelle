@@ -14,7 +14,7 @@ import type {
   StatementEntry,
 } from '../domain/reconciliation.js';
 import type { Transaction, TransactionStatus, Transition } from '../domain/transaction.js';
-import type { Store } from './store.js';
+import type { Announcement, Store } from './store.js';
 
 export interface ReconciliationTransactionQuery {
   account: string;
@@ -67,6 +67,12 @@ export interface ReconciliationTransactionCommit {
    * negative); a failed refund that becomes succeeded reserves it again (delta is positive).
    */
   refund_adjustment?: { payment_id: string; delta: number };
+  /**
+   * The webhook delivery to queue in the same atomic step as the status change, exactly as the
+   * normal status path does (`saveIfStatus`). Its `eventId` is derived from the transition's id,
+   * so the event is persisted and retried — not only published in memory.
+   */
+  announce?: Announcement;
 }
 
 /** Everything a case transition writes. Either all of it lands, or none of it. */
@@ -138,8 +144,9 @@ export interface ReconciliationStore extends Store {
 
   /**
    * Compare-and-set on the case revision and (when present) on the transaction status. Writes the
-   * case, optional transaction + transition, optional refund cache adjustment and optional audit
-   * atomically. Returns `false` when any precondition no longer holds: nothing is written.
+   * case, optional transaction + transition, the optional webhook delivery for that transition,
+   * optional refund cache adjustment and optional audit atomically. Returns `false` when any
+   * precondition no longer holds: nothing is written.
    */
   commitCase(commit: ReconciliationCommit): Promise<boolean>;
 }

@@ -273,6 +273,38 @@ describe('ReconciliationEngine: matching and resolution', () => {
     assert.equal((await engine.listCases(ACCOUNT)).length, 1);
   });
 
+  test('a manual operator_status change commits the webhook delivery with the status and retries it after a 500', async () => {
+    const { store, engine } = setup({ publishers: [{ publish() {}, targets: ['webhook-a'] }] });
+    const t = tx({ status: 'succeeded', operator_reference: 'OP-2', reference: 'CMD-2' });
+    await store.save(t);
+    await importEntries(engine, [entry({ operator_reference: 'OP-2', reference: 'CMD-2', status: 'failed' })]);
+    await run(engine);
+    const [c] = await engine.listCases(ACCOUNT);
+    assert.ok(c, 'a status_mismatch case is detected');
+    assert.equal(c.observed_status, 'failed');
+
+    await engine.resolveCase(ACCOUNT, c.id, { actor: 'reviewer', apply: 'operator_status' });
+    assert.equal((await store.get(t.id))!.status, 'failed', 'the transaction is changed by the resolution');
+
+    // The delivery was written atomically with the status, with an id derived from the transition.
+    const deliveries = (store as unknown as { deliveries: Map<string, { eventId: string; target: string; transactionId: string; type: string; attempt: number }> }).deliveries;
+    const stored = [...deliveries.values()].find((d) => d.target === 'webhook-a');
+    assert.ok(stored, 'commitCase wrote the webhook delivery, not just an in-memory event');
+    assert.match(stored.eventId, /^evt_/, 'the event id is the transition id rewritten, like the main engine');
+    assert.equal(stored.type, 'payment.failed');
+    assert.equal(stored.transactionId, t.id);
+
+    // First attempt fails (HTTP 500): endDelivery schedules a retry; nothing is lost, the event is re-taken.
+    await store.endDelivery({ eventId: stored.eventId, target: 'webhook-a', transactionId: t.id, type: 'payment.failed', attempt: stored.attempt }, 0);
+    const given = await store.takeDeliveries('webhook-a', 10);
+    assert.equal(given.length, 1, 'the persisted event is sent again after the first 500');
+    assert.equal(given[0]!.delivery.eventId, stored.eventId);
+
+    // The next attempt is accepted: endDelivery(null) removes it.
+    await store.endDelivery(given[0]!.delivery, null);
+    assert.equal((await store.takeDeliveries('webhook-a', 10)).length, 0, 'an accepted delivery is removed');
+  });
+
   test('detects missing entries in both directions and unrecorded refunds with severity levels', async () => {
     const { store, engine } = setup();
     const t = tx({ operator_reference: 'OP-3', reference: 'CMD-3', status: 'succeeded' });

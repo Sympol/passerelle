@@ -13,6 +13,7 @@ import {
   RECONCILIATION_SEVERITIES,
   RECONCILIATION_SEVERITY_RANK,
   silentLogger,
+  type Announcement,
   type Currency,
   type EventPublisher,
   type EventType,
@@ -161,10 +162,14 @@ const MAX_ACTOR_LENGTH = 200;
 export class ReconciliationEngine {
   readonly store: ReconciliationStore;
   private readonly log: Logger;
+  /** Webhook endpoints that must survive a crash: their deliveries are queued with the status change. */
+  private readonly targets: readonly string[];
 
   constructor(private readonly options: ReconciliationEngineOptions) {
     this.store = options.store;
     this.log = options.logger ?? silentLogger;
+    this.targets = [...new Set((options.publishers ?? []).flatMap((p) => p.targets ?? []))];
+    for (const p of options.publishers ?? []) p.start?.(this.store, this.targets);
   }
 
   private get tolerance(): number {
@@ -807,13 +812,14 @@ export class ReconciliationEngine {
               expected_status: tx.status,
               transition,
               ...(refundAdjustment ? { refund_adjustment: refundAdjustment } : {}),
+              ...(this.targets.length ? { announce: this.announcement(transition, nextTx) } : {}),
             },
           }
         : {}),
     });
     if (!ok)
       throw new ApiError(409, 'invalid_request', 'The case or its transaction changed while it was being resolved. Reload and retry.');
-    if (nextTx) this.emitTransaction(nextTx, at);
+    if (nextTx && transition) this.emitTransaction(nextTx, transition, at);
     return next;
   }
 
@@ -1108,6 +1114,7 @@ export class ReconciliationEngine {
               expected_status: tx.status,
               transition,
               ...(refundAdjustment ? { refund_adjustment: refundAdjustment } : {}),
+              ...(this.targets.length ? { announce: this.announcement(transition, nextTx) } : {}),
             },
           }
         : {}),
@@ -1116,14 +1123,14 @@ export class ReconciliationEngine {
       this.log.warn(`automatic resolution of case ${c.id} lost a concurrent update; it stays open`);
       return;
     }
-    if (nextTx) this.emitTransaction(nextTx, at);
+    if (nextTx && transition) this.emitTransaction(nextTx, transition, at);
   }
 
-  private emitTransaction(tx: Transaction, at: string): void {
+  private emitTransaction(tx: Transaction, change: Transition, at: string): void {
     const event: PasserelleEvent = {
-      id: newId('evt'),
+      id: eventId(change),
       object: 'event',
-      type: `${tx.object}.${tx.status}` as EventType,
+      type: eventType(tx),
       created_at: at,
       data: tx,
     };
@@ -1132,7 +1139,9 @@ export class ReconciliationEngine {
     } catch (err) {
       this.log.warn(`reconciliation event listener failed for ${tx.id}: ${err instanceof Error ? err.message : String(err)}`);
     }
-    for (const publisher of this.options.publishers ?? []) {
+    // Publishers with targets were told through the deliveries committed with the status; only the
+    // direct listener and target-free publishers are published in memory now.
+    for (const publisher of (this.options.publishers ?? []).filter((p) => !p.targets?.length)) {
       try {
         publisher.publish(event);
       } catch (err) {
@@ -1140,10 +1149,24 @@ export class ReconciliationEngine {
       }
     }
   }
+
+  /** The webhook delivery to queue with a status change: one event id per transition, like the main engine. */
+  private announcement(change: Transition, next: Transaction): Announcement {
+    return { eventId: eventId(change), type: eventType(next), targets: this.targets };
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
 // Pure helpers
+
+/** One change of status, one event: whoever tells it, and whenever, its id is the same. */
+function eventId(change: Transition): string {
+  return change.id.replace(/^tr_/, 'evt_');
+}
+
+function eventType(tx: Transaction): EventType {
+  return `${tx.object}.${tx.status}` as EventType;
+}
 
 function summarize(args: {
   statements: ReconciliationStatement[];

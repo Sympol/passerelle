@@ -367,6 +367,12 @@ export class MemoryStore implements ReconciliationStore {
     if (txc) {
       this.txs.set(txc.next.id, structuredClone(txc.next));
       this.append(txc.transition);
+      if (txc.announce) {
+        const { eventId, type, targets } = txc.announce;
+        const nextAt = Date.now() + DELIVERY_LEASE_MS;
+        for (const target of targets)
+          this.deliveries.set(`${eventId} ${target}`, { eventId, target, transactionId: txc.next.id, type, attempt: 1, nextAt });
+      }
       if (payment && txc.refund_adjustment)
         payment.amount_refunded = (payment.amount_refunded ?? 0) + txc.refund_adjustment.delta;
     }

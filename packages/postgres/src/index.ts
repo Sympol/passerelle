@@ -992,6 +992,14 @@ export class PostgresStore implements Store, ReconciliationStore {
           `INSERT INTO ${this.transitions} (id, transaction_id, data) VALUES ($1, $2, $3)`,
           [transition.id, transition.transaction_id, JSON.stringify(transition)],
         );
+        const insDelivery = async () => {
+          const { eventId, type, targets } = commit.transaction!.announce!;
+          const insert = `INSERT INTO ${this.deliveries} (event_id, target, transaction_id, type, attempt, next_at)
+            VALUES ($1, $2, $3, $4, 1, clock_timestamp() + $5::int * interval '1 ms')`;
+          for (const target of targets)
+            await client.query(insert, [eventId, target, next.id, type, DELIVERY_LEASE_MS]);
+        };
+        if (commit.transaction.announce?.targets.length) await insDelivery();
       }
 
       const updatedCase = await client.query(

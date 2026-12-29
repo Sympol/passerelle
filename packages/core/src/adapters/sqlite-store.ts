@@ -609,6 +609,11 @@ export class SqliteStore implements Store, ReconciliationStore {
           .run(next.status, JSON.stringify(next), next.id, expected_status);
         if (Number(updatedTx.changes) !== 1) return false;
         this.append(transition);
+        const insert = this.db.prepare(
+          'INSERT INTO deliveries (event_id, target, transaction_id, type, attempt, next_at) VALUES (?, ?, ?, ?, 1, ?)',
+        );
+        for (const target of commit.transaction.announce?.targets ?? [])
+          insert.run(commit.transaction.announce!.eventId, target, next.id, commit.transaction.announce!.type, Date.now() + DELIVERY_LEASE_MS);
       }
 
       const updatedCase = this.db
